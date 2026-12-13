@@ -1,3 +1,4 @@
+import { filteredContentMessage, isFiltered } from '@/utils/moderation';
 import { uuid } from 'expo-modules-core';
 
 import { supabase } from '@/data/supabase';
@@ -12,6 +13,7 @@ async function call<T>(name: string, params = {}): Promise<T> {
   if (!supabase) throw new Error(messagingUnavailable);
   const { data, error } = await runMessagingRequest(supabase.rpc(name, params));
   if (error) {
+    if (isFiltered(error)) throw new MessageRejectedError(filteredContentMessage);
     if (['PGRST202', 'PGRST205', '42883', '42P01'].includes(error.code ?? '')) throw new MessageRejectedError(messagingUnavailable);
     if (error.code === '42501') throw new MessageRejectedError('暂时无法进行此操作，请重新加载聊天。');
     if (error.code === '22023') throw new MessageRejectedError('内容或请求无效，请重新加载后检查。');

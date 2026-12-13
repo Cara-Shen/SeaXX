@@ -1,3 +1,4 @@
+import { filteredContentMessage } from '@/utils/moderation';
 import { PostMediaSelection } from '@/components/post-media-selection';
 import { usePublishEntry } from '@/components/publish-entry';
 import type { EditablePostImage } from '@/data/image-edit';
@@ -165,6 +166,7 @@ function OwnedPostEditor({ post, authorId }: { post: PostPreview; authorId: stri
       await communityRepository.updateOwnedPost(authorId, post.id, title, serializeBodyReferences(body, writing.references), taxonomy, coverChanged ? coverText : undefined, mentionService.phase === 'ready', ordinary && postService.phase === 'ready' && postService.state?.section === 'active' && postService.state.manageable);
       setSaved(true);
     } catch (reason) {
+      if (reason instanceof Error && reason.message === filteredContentMessage) setMediaIntent(null);
       setMessage(reason instanceof Error ? reason.message : '保存失败，请稍后再试。');
     } finally {
       setIsSaving(false);

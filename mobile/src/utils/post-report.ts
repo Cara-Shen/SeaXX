@@ -5,7 +5,7 @@ export type PostReportReceipt = {
   id: string; status: 'submitted' | 'reviewing' | 'resolved' | 'dismissed'; createdAt: string;
 };
 export const postReportStatusLabels: Record<PostReportReceipt['status'], string> = {
-  submitted: '已收集', reviewing: '记录状态：处理中', resolved: '记录状态：已处理', dismissed: '记录状态：已结束',
+  submitted: '已提交', reviewing: '审核中', resolved: '已处理', dismissed: '经审核未发现违规',
 };
 export const postReportsUnavailable = '帖子举报尚待启用，暂时不能提交。';
 export const postReportUnconfirmed = '举报结果尚未确认，原因仍保留。请核对结果或重试本次提交。';

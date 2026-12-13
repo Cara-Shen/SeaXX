@@ -8,6 +8,7 @@ import { MobileTopBar } from '@/components/product-ui';
 import { SocialIcon } from '@/components/social-icon';
 import { ThemedText } from '@/components/themed-text';
 import { requireSignOutSuccess } from '@/utils/profile-edit';
+import { moderationRepository } from '@/data/moderation-repository';
 import { RecommendationPreferences } from '@/components/recommendation-preferences';
 
 export default function SettingsScreen() {
@@ -19,6 +20,12 @@ function SettingsAccount() {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [suspended, setSuspended] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (session) void moderationRepository.membership().then(row => { if (active) setSuspended(row?.status === 'inactive'); }).catch(() => {});
+    return () => { active = false; };
+  }, [session]);
   const locked = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -38,6 +45,8 @@ function SettingsAccount() {
       <View style={styles.group}>
         <View style={styles.row}><View style={styles.icon}><SocialIcon name="settings" color={Brand.blueStrong} size={21} /></View><View style={styles.copy}><ThemedText style={styles.label}>登录账号</ThemedText><ThemedText style={styles.hint}>{session?.user.email ?? '尚未登录'}</ThemedText></View></View>
         <Pressable accessibilityRole="button" disabled={busy} onPress={() => router.push(session ? '/forgot-password' : '/sign-in')} style={styles.row}><View style={[styles.icon, { backgroundColor: Brand.blueSoft }]}><SocialIcon name="edit" color={Brand.blueStrong} size={21} /></View><View style={styles.copy}><ThemedText style={styles.label}>{session ? '重设密码' : '登录 / 注册'}</ThemedText><ThemedText style={styles.hint}>{session ? '通过注册邮箱找回或重设密码' : '进入你的主页和会话'}</ThemedText></View><ThemedText style={styles.arrow}>›</ThemedText></Pressable>
+        {suspended && <View style={styles.about}><ThemedText style={styles.exitLabel}>账号已因违规被暂停</ThemedText></View>}
+        {session && (['blocks', 'receipts'] as const).map(mode => <Pressable key={mode} accessibilityRole="button" disabled={busy} onPress={() => router.push({ pathname: '/safety-history', params: { mode } })} style={styles.row}><View style={styles.copy}><ThemedText style={styles.label}>{mode === 'blocks' ? '黑名单' : '我的举报'}</ThemedText></View><ThemedText style={styles.arrow}>›</ThemedText></Pressable>)}
         {session && <Pressable accessibilityRole="button" disabled={busy} onPress={() => router.push('/delete-account')} style={styles.row}><View style={styles.copy}><ThemedText style={styles.exitLabel}>注销账号</ThemedText></View><ThemedText style={styles.arrow}>›</ThemedText></Pressable>}
       </View>
       <RecommendationPreferences accountId={session?.user.id} />

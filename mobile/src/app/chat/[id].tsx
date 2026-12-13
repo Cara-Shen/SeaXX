@@ -74,6 +74,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
   const [relationshipFailed, setRelationshipFailed] = useState(false);
   const [relationRevision, setRelationRevision] = useState(0);
   const [reportReason, setReportReason] = useState('');
+  const [reportedMessage, setReportedMessage] = useState<string | null>(null);
   const reportIntent = useRef<{ token: string; reason: string } | null>(null);
   const [revision, setRevision] = useState(0);
   const [actions] = useState(createInteractionGate);
@@ -281,8 +282,10 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
       const reason = prepareReport(reportReason);
       if (reportIntent.current && reportIntent.current.reason !== reason) throw new Error('请先重试或关闭本次举报，再修改原因。');
       const intent = reportIntent.current ?? (reportIntent.current = { token: newMessageToken(), reason });
-      await actions.run(() => messagingRepository.report(thread.thread_id!, intent.token, reason), {
-        ...handlers, onSuccess: () => { reportIntent.current = null; setReportReason(''); setMenu('closed'); setFeedback('举报记录已收集，评判机制后续完善。'); },
+      await actions.run(() => messagingRepository.report(thread.thread_id!, intent.token, reason, reportedMessage), {
+        ...handlers, onSuccess: () => { reportIntent.current = null; setReportReason(''); setMenu('closed'); setFeedback('举报已提交。');
+          if (reportedMessage) { hiddenIds.current.add(reportedMessage); messagesRef.current = messagesRef.current.filter(item => item.id !== reportedMessage); setMessages(messagesRef.current); }
+          if (!thread.peer_deleted && !thread.own_block) router.push({ pathname: '/person-actions', params: { id: thread.peer_id, mode: 'reported' } }); },
       });
     } catch (reason) { setFeedback(reason instanceof Error ? reason.message : '请检查原因。'); }
   };
@@ -313,20 +316,20 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
               ListFooterComponent={<View><ThemedText type="small" themeColor="textSecondary" style={styles.safety}>勿发送密码、验证码或付款信息。</ThemedText>{hasOlder ? control(olderLoading ? '正在加载…' : '加载更早消息', () => { void loadOlder(); }, olderLoading) : null}</View>}
               ListEmptyComponent={<ThemedText themeColor="textSecondary" style={styles.empty}>发送第一句，开始认识彼此。</ThemedText>}
               renderItem={({ item }) => <View style={[styles.messageRow, item.sender_id === ownerId && styles.mineRow]}>
-                {item.recalled ? <ThemedText style={styles.recalled}>消息已撤回</ThemedText> : <Pressable accessibilityRole="button" accessibilityLabel={`消息操作：${chatPreview(item.body).slice(0, 60)}`} accessibilityHint="长按打开消息菜单" accessibilityActions={[{ name: 'longpress', label: '打开消息菜单' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'longpress' && !busy && !pendingSend && actionsEnabled) setChosenMessage(item); }} onLongPress={() => { if (!busy && !pendingSend && actionsEnabled) setChosenMessage(item); }} delayLongPress={450} style={[styles.bubble, { backgroundColor: item.sender_id === ownerId ? Brand.blueSoft : '#FFFFFF' }]}>
+                {item.removed ? <ThemedText style={styles.recalled}>该消息因违反社区规则已被移除</ThemedText> : item.recalled ? <ThemedText style={styles.recalled}>消息已撤回</ThemedText> : <Pressable accessibilityRole="button" accessibilityLabel={`消息操作：${chatPreview(item.body).slice(0, 60)}`} accessibilityHint="长按打开消息菜单" accessibilityActions={[{ name: 'longpress', label: '打开消息菜单' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'longpress' && !busy && !pendingSend && actionsEnabled) setChosenMessage(item); }} onLongPress={() => { if (!busy && !pendingSend && actionsEnabled) setChosenMessage(item); }} delayLongPress={450} style={[styles.bubble, { backgroundColor: item.sender_id === ownerId ? Brand.blueSoft : '#FFFFFF' }]}>
                   {item.quote ? <View style={styles.quotedMessage}><ThemedText numberOfLines={2} style={styles.quoteText}>{item.quote.unavailable ? '原消息已不可查看' : chatPreview(item.quote.body ?? '')}</ThemedText></View> : null}<ChatMessageContent body={item.body} mine={item.sender_id === ownerId} /></Pressable>}
                 <ThemedText type="small" themeColor="textSecondary" style={styles.time}>{new Date(item.created_at).toLocaleString('zh-CN', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' })}</ThemedText>
               </View>} />
             <Modal transparent visible={menu !== 'closed'} animationType="slide" onRequestClose={() => { if (!busy) setMenu('closed'); }} onDismiss={() => { const next = pickerAfterDismiss.current; pickerAfterDismiss.current = null; if (activeScope.current) next?.(); }}><SafeAreaProvider><KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><SafeAreaView edges={['top', 'bottom']} style={styles.sheet}><View style={styles.sheetHeading}><ThemedText style={styles.sheetTitle}>{menu === 'actions' ? '聊天资料' : menu === 'posts' ? '分享帖子' : menu === 'add' ? '添加内容' : '聊天设置'}</ThemedText>{control('关闭', () => setMenu('closed'))}</View><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.panel}>
               {menu === 'actions' && thread?.peer_deleted ? <View style={styles.menuGroup}>
                 <ThemedText style={styles.peerName}>已注销用户</ThemedText>
-                {thread.thread_id ? control('举报聊天', () => setMenu('report')) : null}
+                {thread.thread_id ? control('举报聊天', () => { setReportedMessage(null); setMenu('report'); }) : null}
               </View> : null}
               {menu === 'actions' && thread && !thread.peer_deleted ? <>
                 <Pressable accessibilityRole="link" accessibilityLabel={`查看${thread.name}的主页`} onPress={() => { setMenu('closed'); router.push({ pathname: '/person/[id]', params: { id: thread.peer_id } }); }} style={styles.peerCard}><UserAvatar profileId={thread.peer_id} size={68} /><ThemedText style={styles.peerName}>{thread.name}</ThemedText>{thread.role ? <ThemedText style={styles.peerRole}>{displayRole(thread.role)}</ThemedText> : null}<ThemedText style={styles.relation}>{relationship ? relationship.following && relationship.followed_by ? '互相关注' : relationship.following ? '你已关注对方' : relationship.followed_by ? '对方关注了你' : '尚未互关' : relationshipFailed ? '关系状态暂不可用' : '正在读取关系…'}</ThemedText></Pressable>
                 {relationshipFailed ? control('重新读取关系', () => setRelationRevision(value => value + 1)) : null}
                 {relationship?.following && relationship.followed_by ? <View style={styles.mutualHint}><ThemedText style={styles.peerRole}>已经彼此关注，继续聊聊最近在做的事。</ThemedText></View> : <View style={styles.mutualHint}><ThemedText style={styles.peerRole}>无需互关也能聊天。初次交流请留意个人信息。</ThemedText><View style={styles.followRow}><PersonFollowButton profileId={thread.peer_id} accountId={ownerId ?? undefined} name={thread.name} onConfirmed={() => setRelationRevision(value => value + 1)} /></View></View>}
-                <View style={styles.menuGroup}>{control(thread.own_block ? '解除拉黑' : '加入黑名单', () => setMenu('block'))}{thread.thread_id ? control('举报聊天', () => setMenu('report')) : null}</View>
+                <View style={styles.menuGroup}>{control(thread.own_block ? '解除拉黑' : '加入黑名单', () => setMenu('block'))}{thread.thread_id ? control('举报聊天', () => { setReportedMessage(null); setMenu('report'); }) : null}</View>
               </> : null}
               {menu === 'add' ? <><View style={styles.addOptions}>
                 <Pressable accessibilityRole="button" accessibilityLabel="相册" disabled={busy || selecting || pendingSend} onPress={() => queuePhoto(false)} style={styles.addOption}><View style={styles.addIcon}><SocialIcon name="image" color={Brand.blueStrong} size={27} /></View><ThemedText style={styles.optionLabel}>相册</ThemedText></Pressable>
@@ -334,7 +337,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
                 <Pressable accessibilityRole="button" accessibilityLabel="分享帖子" disabled={busy || selecting || pendingSend} onPress={() => { setMenu('closed'); if (Platform.OS === 'ios') pickerAfterDismiss.current = () => setPostPickerOpen(true); else setPostPickerOpen(true); }} style={styles.addOption}><View style={[styles.addIcon, { backgroundColor: Brand.yellowSoft }]}><SocialIcon name="share" color="#A07835" size={27} /></View><ThemedText style={styles.optionLabel}>分享帖子</ThemedText></Pressable>
               </View><ThemedText style={styles.peerRole}>相册中可勾选最多 9 张图片，确认后发送。每张 JPG / PNG / WebP，≤5 MB；原先输入的文字保留。</ThemedText></> : null}
 
-              {menu === 'block' ? <><ThemedText type="small">{thread?.own_block ? '解除你设置的拉黑？对方仍可独立限制聊天。' : '拉黑后停止双方新消息，已有记录不会删除。'}</ThemedText><View style={styles.controls}>{control('确认', () => { void block(); })}{control('取消', () => setMenu('actions'))}</View></> : null}
+              {menu === 'block' ? <><ThemedText type="small">{thread?.own_block ? '解除你设置的拉黑？对方仍可独立限制聊天。' : '拉黑后会解除双方关注、停止新私信，并屏蔽对方的帖子、评论和群消息。'}</ThemedText><View style={styles.controls}>{control('确认', () => { void block(); })}{control('取消', () => setMenu('actions'))}</View></> : null}
               {menu === 'report' ? <><TextInput accessibilityLabel="举报原因" value={reportReason} onChangeText={setReportReason} editable={!busy && !reportIntent.current} placeholder="举报原因" multiline style={[styles.reportInput, { color:theme.text, borderColor:theme.border }]} /><View style={styles.controls}>{control('提交举报', () => { void report(); })}{control('关闭', () => { reportIntent.current = null; setMenu('closed'); })}</View></> : null}
               {menu === 'discard' ? <><ThemedText type="small">取消本地重试不会撤回可能已经发出的消息；请先重新加载核对。</ThemedText><View style={styles.controls}>{control('重新加载', () => { setMenu('closed'); setRevision(value => value + 1); })}{control('取消本地重试', () => { delivery.discard(); setPendingSend(false); photoQueue.current = []; setPhoto(null); setAttachment(null); candidate.current = null; setMenu('closed'); setFeedback('文字已保留；此操作没有撤回服务器消息。'); })}</View></> : null}
             </ScrollView></SafeAreaView></KeyboardAvoidingView></SafeAreaProvider></Modal>
@@ -351,7 +354,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
             </View>
           </>
         )}
-        {ownerId ? <DirectMessageActions message={chosenMessage} ownerId={ownerId} onClose={() => setChosenMessage(null)} onQuote={message => { setQuoteId(message.id); input.current?.focus(); }} onForward={setForwardSource} onChanged={state => {
+        {ownerId ? <DirectMessageActions message={chosenMessage} ownerId={ownerId} onClose={() => setChosenMessage(null)} onQuote={message => { setQuoteId(message.id); input.current?.focus(); }} onForward={setForwardSource} onReport={message => { setReportedMessage(message.id); setMenu('report'); }} onChanged={state => {
           if (state.hidden) { hiddenIds.current.add(state.id); messagesRef.current = messagesRef.current.filter(message => message.id !== state.id); setMessages(messagesRef.current); }
           else if (state.recalled) updateMessages(messagesRef.current.filter(message => message.id === state.id).map(message => ({ ...message, body: '消息已撤回', recalled: true, quote: null })));
           setRevision(value => value + 1);

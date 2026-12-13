@@ -1,3 +1,4 @@
+import { filteredContentMessage } from '@/utils/moderation';
 import { Brand } from '@/constants/brand';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -47,6 +48,7 @@ function EventChat({ id, ownerId, authLoading }: { id: string; ownerId: string |
   const [target, setTarget] = useState<GroupMember | null>(null);
   const [reason, setReason] = useState('');
   const [reportLocked, setReportLocked] = useState(false);
+  const [reportedMessage, setReportedMessage] = useState<GroupMessage | null>(null);
   const reportIntent = useRef<{ token: string; reason: string } | null>(null);
   const focused = useRef(false);
   const active = useRef(true);
@@ -93,18 +95,18 @@ function EventChat({ id, ownerId, authLoading }: { id: string; ownerId: string |
       await actions.waitForIdle();
       const generation = epoch.current;
       const next = await groups.snapshot(id);
-      const previous = cache.current.at(-1);
-      if (next.membership === 'active' && previous) {
-        let after = previous.id;
-        for (let page = 0; page < 100; page++) {
-          const update = await groups.snapshot(id, null, after);
-          if (!focused.current || generation !== epoch.current) return { next: update, generation };
-          if (update.membership !== 'active') return { next: update, generation };
-          next.page.messages = mergeDirectMessages(next.page.messages, update.page.messages) as GroupMessage[];
-          if (!update.has_newer || !update.page.messages.length) break;
-          if (page === 99) throw new Error('消息较多，请重新加载后继续同步。');
-          after = update.page.messages.at(-1)!.id;
-        }
+      // Revalidate already displayed history. A fresh page can omit a reported
+      // message or replace its body after a block or review on another device.
+      const oldest = cache.current[0]?.seq;
+      let first = next.page.messages[0];
+      const loadedPages = Math.ceil(cache.current.length / 50);
+      for (let page = 1; page < loadedPages && next.membership === 'active' && oldest && first && BigInt(first.seq) > BigInt(oldest) && next.page.has_older; page++) {
+        const older = await groups.snapshot(id, first.id);
+        if (!focused.current || generation !== epoch.current || older.membership !== 'active') return { next: older, generation };
+        if (!older.page.messages.length) break;
+        next.page.messages = [...older.page.messages, ...next.page.messages];
+        next.page.has_older = older.page.has_older;
+        first = next.page.messages[0];
       }
       return { next, generation };
     }, {
@@ -118,7 +120,8 @@ function EventChat({ id, ownerId, authLoading }: { id: string; ownerId: string |
         }
         setSnapshot(next); setReady(true); setLoading(false); setError(null);
         if (next.membership !== 'active') { clearPrivate(); setMenu('closed'); setHasOlder(false); return; }
-        if (!cache.current.length) setHasOlder(next.page.has_older);
+        cache.current = [];
+        setHasOlder(next.page.has_older);
         merge(next.page.messages);
         if (next.page.messages.some(message => delivery.confirm(message, ownerId))) { setPending(false); setDraft(''); setFeedback('已发送。'); }
       },
@@ -142,7 +145,7 @@ function EventChat({ id, ownerId, authLoading }: { id: string; ownerId: string |
     await actions.run(task, {
       onStart: () => { setBusy(true); setFeedback(null); },
       onSuccess: value => { done(value); setRevision(value => value + 1); },
-      onError: failure => { setFeedback(failure instanceof Error ? failure.message : '结果未确认，请重新加载。'); },
+      onError: failure => { if (failure instanceof Error && failure.message === filteredContentMessage) { delivery.discard(); setPending(false); } setFeedback(failure instanceof Error ? failure.message : '结果未确认，请重新加载。'); },
       onSettled: () => setBusy(false),
     });
   };
@@ -185,7 +188,10 @@ function EventChat({ id, ownerId, authLoading }: { id: string; ownerId: string |
       if (reportIntent.current && reportIntent.current.reason !== clean) throw new Error('请先重试或关闭本次举报。');
       const intent = reportIntent.current ?? (reportIntent.current = { token: newMessageToken(), reason: clean });
       setReportLocked(true);
-      await run(() => groups.report(id, intent.token, intent.reason), () => { setMenu('closed'); setReason(''); reportIntent.current = null; setReportLocked(false); setFeedback('举报记录已收集，评判机制后续完善。'); });
+      await run(() => groups.report(id, intent.token, intent.reason, reportedMessage?.id), () => { setMenu('closed'); setReason(''); reportIntent.current = null; setReportLocked(false); setFeedback('举报已提交。'); if (reportedMessage) {
+        cache.current = cache.current.filter(item => item.id !== reportedMessage.id); setMessages(cache.current);
+        if (!reportedMessage.sender_deleted) router.push({ pathname: '/person-actions', params: { id: reportedMessage.sender_id, mode: 'reported' } });
+      } });
     } catch (failure) { setFeedback(failure instanceof Error ? failure.message : '请检查原因。'); }
   };
   const member = snapshot?.membership === 'active';
@@ -199,11 +205,11 @@ function EventChat({ id, ownerId, authLoading }: { id: string; ownerId: string |
       </View> : <>
         <FlatList style={styles.root} inverted data={[...messages].reverse()} keyExtractor={item => item.id} contentContainerStyle={styles.list}
           viewabilityConfig={viewConfig} onViewableItemsChanged={onVisible} keyboardShouldPersistTaps="handled"
-          ListFooterComponent={<View><ThemedText type="small" themeColor="textSecondary" style={styles.notice}>活动群内成员可查看历史消息；私聊拉黑不屏蔽群内内容。勿发送密码或付款信息。</ThemedText>{hasOlder ? <GroupControl label="加载更早消息" disabled={busy} onPress={() => { void older(); }} /> : null}</View>}
+          ListFooterComponent={<View><ThemedText type="small" themeColor="textSecondary" style={styles.notice}>活动群内成员可查看历史消息。勿发送密码或付款信息。</ThemedText>{hasOlder ? <GroupControl label="加载更早消息" disabled={busy} onPress={() => { void older(); }} /> : null}</View>}
           ListEmptyComponent={<ThemedText themeColor="textSecondary" style={styles.notice}>还没有消息，聊聊这次活动吧。</ThemedText>}
           renderItem={({ item }) => <View style={[styles.row, item.sender_id === ownerId && styles.mine]}>
             {item.sender_id !== ownerId && !item.sender_deleted ? <UserAvatar profileId={item.sender_id} size={30} /> : null}
-            <View style={styles.message}><ThemedText type="small" themeColor="textSecondary">{item.sender_id === ownerId ? '我' : displayNameOrDefault(item.sender_name)}</ThemedText><View style={[styles.bubble, { backgroundColor: item.sender_id === ownerId ? theme.primary : theme.backgroundElement }]}><ThemedText style={item.sender_id === ownerId ? styles.white : undefined}>{item.body}</ThemedText></View><ThemedText type="small" themeColor="textSecondary">{new Date(item.created_at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</ThemedText></View>
+            <View style={styles.message}><ThemedText type="small" themeColor="textSecondary">{item.sender_id === ownerId ? '我' : displayNameOrDefault(item.sender_name)}</ThemedText><Pressable accessibilityRole="button" accessibilityHint="长按举报消息" disabled={item.sender_id === ownerId || item.removed} onLongPress={() => { setReportedMessage(item); setMenu('report'); }} style={[styles.bubble, { minHeight: 44, minWidth: 44, justifyContent: 'center' }, { backgroundColor: item.sender_id === ownerId ? theme.primary : theme.backgroundElement }]}><ThemedText style={item.sender_id === ownerId ? styles.white : undefined}>{item.removed ? '该消息因违反社区规则已被移除' : item.body}</ThemedText></Pressable><ThemedText type="small" themeColor="textSecondary">{new Date(item.created_at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</ThemedText></View>
           </View>} />
         {pending && !busy ? <View style={styles.panel}><ActionNotice tone="uncertain" message="发送结果待核对，文字已保留。请先重新加载，不必重新输入或新建消息。" /><View style={styles.controls}><GroupControl label="重新加载核对" onPress={() => setRevision(value => value + 1)} /><GroupControl label="重试发送" onPress={() => { void send(); }} disabled={!ready} /><GroupControl label="取消本地重试" onPress={() => setMenu('discard')} /></View></View> : null}
         <View style={[styles.composer, { backgroundColor: theme.backgroundElement }]}>
@@ -221,7 +227,7 @@ function EventChat({ id, ownerId, authLoading }: { id: string; ownerId: string |
           </View>)}</ScrollView>
           {memberError ? <GroupControl label="成员加载失败 · 重试" disabled={busy} onPress={() => { void loadMembers(); }} /> : null}
           {membersMore ? <GroupControl label="更多成员" disabled={busy} onPress={() => { void loadMembers(true); }} /> : null}
-          <View style={styles.controls}><GroupControl label="举报群聊" disabled={busy} onPress={() => setMenu('report')} /><GroupControl label="退出活动群" disabled={busy} onPress={() => setMenu('leave')} /><GroupControl label="重新加载" disabled={busy} onPress={() => { setMenu('closed'); setRevision(value => value + 1); }} /></View>
+          <View style={styles.controls}><GroupControl label="举报群聊" disabled={busy} onPress={() => { setReportedMessage(null); setMenu('report'); }} /><GroupControl label="退出活动群" disabled={busy} onPress={() => setMenu('leave')} /><GroupControl label="重新加载" disabled={busy} onPress={() => { setMenu('closed'); setRevision(value => value + 1); }} /></View>
         </> : null}
         {menu === 'leave' ? <><ThemedText type="small">退出后不可查看成员及历史，再次加入可恢复。不会删除你已发出的消息。</ThemedText><GroupControl label="确认退出" disabled={busy} onPress={() => { void run(() => groups.leave(id), () => { clearPrivate(); setMenu('closed'); setReady(false); }); }} /></> : null}
         {menu === 'remove' && target ? <><ThemedText type="small">将 {target.name} 移出？对方不能自行重新加入，已有消息保留。</ThemedText><GroupControl label="确认移出" disabled={busy} onPress={() => { void run(() => groups.remove(id, target.profile_id), () => { setMembers([]); setMenu('closed'); setFeedback('已移出该成员。'); }); }} /></> : null}

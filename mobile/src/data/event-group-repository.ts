@@ -1,3 +1,4 @@
+import { filteredContentMessage, isFiltered } from '@/utils/moderation';
 import { supabase } from './supabase';
 import { newMessageToken } from './messaging-repository';
 import { prepareDirectMessage, prepareReport, requireUuid } from '@/utils/direct-messaging';
@@ -9,6 +10,7 @@ async function call<T>(name: string, params: Record<string, unknown> = {}): Prom
   if (!supabase) throw new Error(eventGroupsUnavailable);
   const { data, error } = await runMessagingRequest(supabase.rpc(name, params));
   if (error) {
+    if (isFiltered(error)) throw Error(filteredContentMessage);
     if (['PGRST202', 'PGRST205', '42883', '42P01'].includes(error.code ?? '')) throw new Error(eventGroupsUnavailable);
     if (error.code === '42501') throw new Error('当前无法访问或操作此活动群，请重新加载。');
     if (error.code === '22023') throw new Error('请求内容无效，请重新加载后检查。');

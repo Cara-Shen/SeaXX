@@ -11,7 +11,7 @@ import { CommentText } from './comment-text';
 import { SocialIcon, type SocialIconName } from './social-icon';
 import { ThemedText } from './themed-text';
 
-type Props = { targetId?: string; comments: PostComment[]; postAuthorId?: string; states: Map<string, CommentEngagement>; ready: boolean;
+type Props = { accountId?: string; onBlock: (comment: PostComment) => void; targetId?: string; comments: PostComment[]; postAuthorId?: string; states: Map<string, CommentEngagement>; ready: boolean;
   pendingId: string | null; canReply: boolean; onReply: (comment: PostComment) => void;
   onLike: (comment: PostComment) => void; onHide: (comment: PostComment) => void; onSave: (comment: PostComment) => void;
   onShare: (comment: PostComment) => void; onReport: (comment: PostComment) => void; onMenuOpen?: () => void };
@@ -25,10 +25,10 @@ export function CommentThreadList(props: Props) {
   const openMenu = (comment: PostComment) => { props.onMenuOpen?.(); setMenu(comment); };
   const menuState = menu ? props.states.get(menu.id) : undefined;
   const threads = commentThreads(props.comments);
-  const select = (action: 'reply' | 'hide' | 'report' | 'save' | 'share') => {
+  const select = (action: 'reply' | 'hide' | 'block' | 'report' | 'save' | 'share') => {
     if (!menu) return;
     const target = menu;
-    const run = () => ({ reply: props.onReply, hide: props.onHide, report: props.onReport, save: props.onSave, share: props.onShare })[action](target);
+    const run = () => ({ reply: props.onReply, hide: props.onHide, block: props.onBlock, report: props.onReport, save: props.onSave, share: props.onShare })[action](target);
     // iOS waits for native dismissal; Web must also release its focus trap
     // before focusing the composer (otherwise it restores focus to More).
     if (Platform.OS !== 'android') pendingAction.current = run;
@@ -62,6 +62,7 @@ export function CommentThreadList(props: Props) {
             </View>
             <View style={styles.actionGroup}>
               <Pressable accessibilityRole="button" accessibilityLabel="菜单不喜欢或恢复评论" disabled={!props.ready || !menuState || Boolean(props.pendingId)} onPress={() => select('hide')} style={[styles.menuAction, (!props.ready || !menuState || Boolean(props.pendingId)) && styles.disabled]}><MenuIcon name="hide" tone="quiet" /><ThemedText style={styles.menuLabel}>{menuState?.hidden ? '恢复显示' : '不喜欢'}</ThemedText><ThemedText style={styles.menuHint}>仅对我折叠</ThemedText></Pressable>
+              {props.accountId && menu?.authorId && menu.authorId !== props.accountId && <Pressable accessibilityRole="button" onPress={() => select('block')} style={styles.menuAction}><MenuIcon name="hide" tone="quiet" /><ThemedText style={styles.menuLabel}>拉黑作者</ThemedText></Pressable>}
               <Pressable accessibilityRole="button" accessibilityLabel="举报这条评论" onPress={() => select('report')} style={styles.menuAction}><View style={[styles.menuIcon, { backgroundColor: '#FFE9E3' }]}><ThemedText style={styles.reportMark}>!</ThemedText></View><ThemedText style={styles.menuLabel}>举报</ThemedText></Pressable>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="取消评论菜单" onPress={() => setMenu(null)} style={styles.cancel}><ThemedText style={styles.cancelLabel}>取消</ThemedText></Pressable>
