@@ -38,6 +38,7 @@ function SettingsAccount() {
       <View style={styles.group}>
         <View style={styles.row}><View style={styles.icon}><SocialIcon name="settings" color={Brand.blueStrong} size={21} /></View><View style={styles.copy}><ThemedText style={styles.label}>登录账号</ThemedText><ThemedText style={styles.hint}>{session?.user.email ?? '尚未登录'}</ThemedText></View></View>
         <Pressable accessibilityRole="button" disabled={busy} onPress={() => router.push(session ? '/forgot-password' : '/sign-in')} style={styles.row}><View style={[styles.icon, { backgroundColor: Brand.blueSoft }]}><SocialIcon name="edit" color={Brand.blueStrong} size={21} /></View><View style={styles.copy}><ThemedText style={styles.label}>{session ? '重设密码' : '登录 / 注册'}</ThemedText><ThemedText style={styles.hint}>{session ? '通过注册邮箱找回或重设密码' : '进入你的主页和会话'}</ThemedText></View><ThemedText style={styles.arrow}>›</ThemedText></Pressable>
+        {session && <Pressable accessibilityRole="button" disabled={busy} onPress={() => router.push('/delete-account')} style={styles.row}><View style={styles.copy}><ThemedText style={styles.exitLabel}>注销账号</ThemedText></View><ThemedText style={styles.arrow}>›</ThemedText></Pressable>}
       </View>
       <RecommendationPreferences accountId={session?.user.id} />
       <ThemedText style={styles.section}>关于</ThemedText>

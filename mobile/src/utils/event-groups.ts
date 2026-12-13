@@ -1,6 +1,6 @@
 import type { DirectMessage, MessagePage } from './direct-messaging.ts';
 
-export type GroupMessage = DirectMessage & { sender_name?: string };
+export type GroupMessage = DirectMessage & { sender_deleted?: boolean; sender_name?: string };
 export type EventGroupSnapshot = {
   event_id: string; title: string; organizer_id: string; enabled: boolean;
   membership: 'active' | 'left' | 'removed' | null;

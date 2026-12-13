@@ -93,7 +93,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
 
   useFocusEffect(useCallback(() => {
     void relationRevision;
-    if (menu !== 'actions' || !thread || !ownerId) return;
+    if (menu !== 'actions' || !thread || thread.peer_deleted || !ownerId) return;
     return startFocusedRequest(() => messagingRepository.relationship(thread.peer_id), { onStart: () => { setRelationship(null); setRelationshipFailed(false); }, onData: setRelationship, onError: () => { setRelationship(null); setRelationshipFailed(true); }, onSettled: () => {} });
   }, [menu, thread, ownerId, relationRevision]));
 
@@ -318,7 +318,11 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
                 <ThemedText type="small" themeColor="textSecondary" style={styles.time}>{new Date(item.created_at).toLocaleString('zh-CN', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' })}</ThemedText>
               </View>} />
             <Modal transparent visible={menu !== 'closed'} animationType="slide" onRequestClose={() => { if (!busy) setMenu('closed'); }} onDismiss={() => { const next = pickerAfterDismiss.current; pickerAfterDismiss.current = null; if (activeScope.current) next?.(); }}><SafeAreaProvider><KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><SafeAreaView edges={['top', 'bottom']} style={styles.sheet}><View style={styles.sheetHeading}><ThemedText style={styles.sheetTitle}>{menu === 'actions' ? '聊天资料' : menu === 'posts' ? '分享帖子' : menu === 'add' ? '添加内容' : '聊天设置'}</ThemedText>{control('关闭', () => setMenu('closed'))}</View><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.panel}>
-              {menu === 'actions' && thread ? <>
+              {menu === 'actions' && thread?.peer_deleted ? <View style={styles.menuGroup}>
+                <ThemedText style={styles.peerName}>已注销用户</ThemedText>
+                {thread.thread_id ? control('举报聊天', () => setMenu('report')) : null}
+              </View> : null}
+              {menu === 'actions' && thread && !thread.peer_deleted ? <>
                 <Pressable accessibilityRole="link" accessibilityLabel={`查看${thread.name}的主页`} onPress={() => { setMenu('closed'); router.push({ pathname: '/person/[id]', params: { id: thread.peer_id } }); }} style={styles.peerCard}><UserAvatar profileId={thread.peer_id} size={68} /><ThemedText style={styles.peerName}>{thread.name}</ThemedText>{thread.role ? <ThemedText style={styles.peerRole}>{displayRole(thread.role)}</ThemedText> : null}<ThemedText style={styles.relation}>{relationship ? relationship.following && relationship.followed_by ? '互相关注' : relationship.following ? '你已关注对方' : relationship.followed_by ? '对方关注了你' : '尚未互关' : relationshipFailed ? '关系状态暂不可用' : '正在读取关系…'}</ThemedText></Pressable>
                 {relationshipFailed ? control('重新读取关系', () => setRelationRevision(value => value + 1)) : null}
                 {relationship?.following && relationship.followed_by ? <View style={styles.mutualHint}><ThemedText style={styles.peerRole}>已经彼此关注，继续聊聊最近在做的事。</ThemedText></View> : <View style={styles.mutualHint}><ThemedText style={styles.peerRole}>无需互关也能聊天。初次交流请留意个人信息。</ThemedText><View style={styles.followRow}><PersonFollowButton profileId={thread.peer_id} accountId={ownerId ?? undefined} name={thread.name} onConfirmed={() => setRelationRevision(value => value + 1)} /></View></View>}

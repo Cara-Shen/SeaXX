@@ -53,7 +53,7 @@ export function CommentThreadList(props: Props) {
         <SafeAreaView edges={['bottom']} style={styles.menu}>
           <View style={styles.handle} />
           <View style={styles.menuHeading}><View style={styles.menuAccent} /><ThemedText style={styles.menuTitle}>这条评论</ThemedText></View>
-          <View style={styles.menuPreviewCard}><UserAvatar profileId={menu?.authorId} size={32} /><View style={styles.copy}><ThemedText numberOfLines={1} style={styles.menuAuthor}>{menu?.author}</ThemedText><ThemedText numberOfLines={2} style={styles.menuPreview}>{menu?.body}</ThemedText></View></View>
+          <View style={styles.menuPreviewCard}>{menu?.authorId ? <UserAvatar profileId={menu.authorId} size={32} /> : null}<View style={styles.copy}><ThemedText numberOfLines={1} style={styles.menuAuthor}>{menu?.author}</ThemedText><ThemedText numberOfLines={2} style={styles.menuPreview}>{menu?.body}</ThemedText></View></View>
           <ScrollView contentContainerStyle={styles.menuBody}>
             <View style={styles.actionGroup}>
               <Pressable accessibilityRole="button" accessibilityLabel="菜单回复评论" disabled={!props.canReply} onPress={() => select('reply')} style={[styles.menuAction, !props.canReply && styles.disabled]}><MenuIcon name="comment" tone="blue" /><ThemedText style={styles.menuLabel}>回复</ThemedText><ThemedText style={styles.menuHint}>继续交流</ThemedText></Pressable>
@@ -81,10 +81,10 @@ function CommentRow({ comment, nested = false, onMenu, ...props }: Props & { com
   const target = props.comments.find(item => item.id === comment.replyToId);
   return <View style={[styles.row, props.targetId === comment.id && styles.highlighted]} testID={`comment-${comment.id}`}>
     <Pressable accessibilityRole="link" accessibilityLabel={`查看${comment.author}的主页`} disabled={!comment.authorId} onPress={() => comment.authorId && router.push({ pathname: '/person/[id]', params: { id: comment.authorId } })} style={styles.avatar}>
-      <UserAvatar profileId={comment.authorId} size={nested ? 26 : 34} />
+      {comment.authorId ? <UserAvatar profileId={comment.authorId} size={nested ? 26 : 34} /> : null}
     </Pressable>
     <View style={styles.copy}>
-      <View style={styles.nameRow}><ThemedText style={styles.name}>{comment.author}</ThemedText>{comment.authorId === props.postAuthorId ? <ThemedText style={styles.badge}>作者</ThemedText> : null}</View>
+      <View style={styles.nameRow}><ThemedText style={styles.name}>{comment.author}</ThemedText>{comment.authorId && comment.authorId === props.postAuthorId ? <ThemedText style={styles.badge}>作者</ThemedText> : null}</View>
       {state?.hidden ? <View style={styles.folded}><ThemedText style={styles.time}>已对你折叠</ThemedText><Pressable accessibilityRole="button" accessibilityLabel={`恢复${comment.author}的评论`} disabled={disabled} onPress={() => props.onHide(comment)} style={styles.reply}><ThemedText style={styles.blue}>恢复显示</ThemedText></Pressable></View> : <Pressable accessibilityRole="button" accessibilityLabel={`${comment.author}的评论：${comment.body}`} accessibilityHint="点按回复，长按打开评论菜单" onPress={() => props.onReply(comment)} onLongPress={onMenu} delayLongPress={450}
         accessibilityActions={[{ name: 'longpress', label: '打开评论菜单' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'longpress') onMenu(); }}>
         {nested && comment.replyToId !== comment.parentId ? <ThemedText style={styles.replyTo}>回复 {target?.author ?? '原评论'}：</ThemedText> : null}

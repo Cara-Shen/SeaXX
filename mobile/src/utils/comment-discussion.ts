@@ -5,7 +5,7 @@ import { displayNameOrDefault } from './display-name.ts';
 
 export const commentDiscussionUnavailable = '评论点赞、收藏、折叠和回复尚待启用，原有评论仍可使用。';
 export type CommentEngagement = { liked: boolean; hidden: boolean; saved: boolean; count: number };
-export type SavedComment = { id: string; postId: string; postTitle: string; body: string; author: string; authorId: string; savedAt: string };
+export type SavedComment = { id: string; postId: string; postTitle: string; body: string; author: string; authorId: string | null; savedAt: string };
 export type SavedCommentCursor = { savedAt: string; id: string };
 export function commentShareContent(comment: PostComment, postId: string, postTitle: string) {
   reportUuid(postId);
@@ -16,9 +16,9 @@ export function parseSavedComments(value: unknown, owner: string) {
   const ids = new Set<string>();
   const rows: SavedComment[] = value.map(row => {
     if (!row || row.profile_id !== owner || typeof row.id !== 'string' || typeof row.post_id !== 'string'
-      || typeof row.author_id !== 'string' || typeof row.body !== 'string' || typeof row.post_title !== 'string'
+      || (row.author_id !== null && typeof row.author_id !== 'string') || typeof row.body !== 'string' || typeof row.post_title !== 'string'
       || typeof row.saved_at !== 'string' || !Number.isFinite(Date.parse(row.saved_at)) || ids.has(row.id)) throw new Error('评论收藏未能确认。');
-    reportUuid(row.id); reportUuid(row.post_id); reportUuid(row.author_id); ids.add(row.id);
+    reportUuid(row.id); reportUuid(row.post_id); if (row.author_id !== null) reportUuid(row.author_id); ids.add(row.id);
     return { id: row.id, postId: row.post_id, postTitle: row.post_title, body: row.body, authorId: row.author_id,
       author: displayNameOrDefault(typeof row.display_name === 'string' ? row.display_name : null), savedAt: row.saved_at };
   });
