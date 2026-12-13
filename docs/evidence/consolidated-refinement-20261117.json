@@ -1,0 +1,166 @@
+{
+  "decision": "D-082",
+  "date_local": "2026-11-17",
+  "verified_at_utc": "2026-11-18T04:41:56.503045+00:00",
+  "status": "TestFlight1.0.0(8) installed by owner; three approved Dev migrations active and independently verified; consolidated phone retest pending",
+  "scope": [
+    "E–H nine-image posts/events, per-image free crop/pinch, cover-first selection, durable ordered draft originals, paged Detail, revision-checked owned-media save, manual/calendar event time",
+    "I–K quiet confirmed-state feedback and refocus, Profile masonry, picker-confirmed private-photo batches, independent post/recipient sharing, same-thread quote, personal delete, sender recall <=5 minutes with notice",
+    "M mounted-screen account/query-scoped retained content on read failure; cold starts still online; group membership fail-closed"
+  ],
+  "deferred": [
+    "new login providers",
+    "account closure/retention",
+    "admin roles/operations",
+    "filters/stickers",
+    "voice/emoji/quick replies/calls",
+    "L two-account acceptance (owner deferred)",
+    "phone/native gesture/keyboard/relevance acceptance"
+  ],
+  "verification": {
+    "node": {
+      "passed": 505,
+      "failed": 0,
+      "log": "/tmp/seaxx-batch-node-20261117.log"
+    },
+    "typecheck_lint": {
+      "passed": true,
+      "log": "/tmp/seaxx-batch-check-20261117.log"
+    },
+    "react_browser": {
+      "total": 236,
+      "publish_drafts": 109,
+      "chat_sharing": 32,
+      "profile": 32,
+      "post_comment": 47,
+      "image_editor_actual_expo_web_pixels": 16,
+      "boundaries": "actual React/components; synthetic auth/router/repositories/native event boundaries; not live cloud or native acceptance"
+    },
+    "indexeddb_full_reload": "ordered two-image bytes, originals, text/user references/only_me and pending receipt restored; exact synthetic row cleaned",
+    "guarded_sql": {
+      "media": {
+        "passed": true,
+        "independent_functions": 2,
+        "log": "/tmp/seaxx-media-sql-20261117.log"
+      },
+      "messages": {
+        "passed": true,
+        "independent_functions": 12,
+        "log": "/tmp/seaxx-message-actions-sql-20261117.log"
+      },
+      "environment": "fresh PostgreSQL15 socket-only synthetic databases; all transactions rolled back; no hosted connections"
+    },
+    "exports": {
+      "ios_web": "/tmp/seaxx-batch-export-20261117",
+      "passed": true,
+      "not_a_native_binary_or_uploaded_build": true
+    },
+    "visual": {
+      "actual_exported_components": true,
+      "isolated_synthetic_data": true,
+      "no_backend_configuration": true,
+      "sizes": [
+        [
+          393,
+          852
+        ],
+        [
+          320,
+          640
+        ]
+      ],
+      "no_horizontal_overflow": true,
+      "media_edit_actions_min_height": 44,
+      "calendar_date_320_width_height": [
+        44,
+        44
+      ],
+      "delete_confirm_320_height": 48,
+      "checked": [
+        "multi-image cover reorder/preview",
+        "free crop controls",
+        "event calendar",
+        "Profile masonry",
+        "message menu/delete confirmation",
+        "independent post sharing picker"
+      ],
+      "native_acceptance": false
+    }
+  },
+  "backend": {
+    "project": "hvzsbfvbepvcmofinexr",
+    "approved_this_batch": true,
+    "applied_this_batch": true,
+    "prerequisite": "Owner confirmed build8 installed and explicitly requested activation on2026-11-19.",
+    "migrations": [
+      {
+        "file": "202611160005_owned_posts.sql",
+        "sha256": "8804b2d6e46dfd4b0ccb8ffaa3287d04f16f49e7e870c7586a6d4b79a2d392eb",
+        "applied": true
+      },
+      {
+        "file": "202611170001_post_media_edits.sql",
+        "sha256": "2e5d54e2f9620d3da19328e294fb919ea01801621bcc4740fced51f8a9709ea8",
+        "applied": true
+      },
+      {
+        "file": "202611170002_direct_message_actions.sql",
+        "sha256": "0b72a57dd0fa4152224b74196b0ae4b4a92adada5ad4e64666820d5d8df37e3d",
+        "applied": true
+      }
+    ],
+    "review_artifacts": [
+      {
+        "path": "/tmp/seaxx-owned-controls-activation-20261117.sql",
+        "sha256": "1551de23869965dc4f9d4c55415c06712c96f6dd46871257ca84eb335bda2a43"
+      },
+      {
+        "path": "/tmp/seaxx-media-edits-activation-20261117.sql",
+        "sha256": "56e3de8a3bf3c7240c961c24a8ff57fae04dcdddbce6de56c34625422d6811df"
+      },
+      {
+        "path": "/tmp/seaxx-media-edits-verification-20261117.sql",
+        "sha256": "e165e37a9a2f9d95625c8a22cbac9dd59ddc75958634cc9fbe43cf755de71e3d"
+      },
+      {
+        "path": "/tmp/seaxx-message-actions-activation-20261117.sql",
+        "sha256": "15ca89fa600a378493079cc7811c34e4363088a0b893f136760b5d62600e8969"
+      },
+      {
+        "path": "/tmp/seaxx-message-actions-verification-20261117.sql",
+        "sha256": "7501f87a0928cc01597b3589b36721f43a285747d684c38d494f2849f59a4086"
+      }
+    ],
+    "preservation": "guarded transactions fingerprint old public/auth/storage rows and security; only intended reader/helper/policy changes allowed; no physical message/file deletion or old-content backfill",
+    "retention": "new action/context records do not introduce automatic purge or cleanup deadlines; existing FK rules remain; obtained/forwarded copies cannot be recalled",
+    "approval_date_local": "2026-11-18",
+    "approval_question_id": "call_e86d3c6cfcea4d16a19fd1666af35f74",
+    "approval_answer": "批准整包上传；确认安装后再启用三项变更",
+    "activation_condition_satisfied": true,
+    "installation_confirmed_date_local": "2026-11-19",
+    "activated_at_utc": "2026-11-19T11:13:36.75699+00:00",
+    "verified_at_utc": "2026-11-19T11:15:38.22096+00:00"
+  },
+  "source_sha256": "56c326c0214cb2747882433b87353f9b8bf703ec078dc27d3e9593a045783150",
+  "original_004_and_005_sources_preserved": true,
+  "checklist": "original Google Doc checks and notes unchanged",
+  "real_content_auth_upload_send_report_delete_actions": false,
+  "cloud_changes": true,
+  "uploaded_new_package": true,
+  "phone_acceptance": false,
+  "screenshots": [
+    "refinement-media-20261117.png",
+    "refinement-calendar-20261117.png",
+    "refinement-message-menu-320-20261117.png",
+    "refinement-share-picker-320-20261117.png",
+    "refinement-profile-320-20261117.png",
+    "refinement-crop-320-20261117.png"
+  ],
+  "next": [
+    "owner restarts SeaXX8 to refresh service capability reads",
+    "one consolidated phone retest; L two-account checks remain owner-deferred",
+    "record real native findings without overwriting existing checklist notes"
+  ],
+  "delivery_receipt": "consolidated-delivery-20261118.json",
+  "activation_receipt": "consolidated-activation-20261119.json"
+}

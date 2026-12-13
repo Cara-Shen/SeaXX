@@ -1,0 +1,15 @@
+{
+  "decision": "D-073",
+  "local_date": "2026-11-10",
+  "timezone": "America/Los_Angeles",
+  "status": "local_verified_dev_activated_read_only_checks_passed_native_acceptance_pending",
+  "scope": ["optional_rule_tag_suggestions", "active_hashtag_prefix_lookup", "explicit_draft_parser_hints", "seven_day_topic_aggregates", "qualified_authenticated_detail_views", "future_commercialization_plan"],
+  "tests": { "node_pass": 437, "node_fail": 0, "node_skipped": 0, "typecheck": "pass", "lint": "pass", "isolated_postgresql": "pass", "concurrent_same_ticket": "exactly_one_increment" },
+  "ios_export": { "path": "/tmp/seaxx-discovery-verified-ios-20261110", "bundle": "entry-ee77dd31c15406daff0ca6b2faf8fcca.hbc", "native_install_or_upload": false },
+  "migration": { "file": "202611100002_discovery_metrics.sql", "sha256": "2df3d2fe12c3323cf429ea54af841abdd144cc27d674dba8901c64b4b2f58148", "hosted_executed": true, "project": "hvzsbfvbepvcmofinexr", "activated_at": "2026-11-11T02:30:41.428142+00:00", "artifact_sha256": "9d37aac87e40169969f5b2e342700e8f914dfb5b100ed74a7331f071714e55ac", "new_tables": ["discovery_exclusions", "post_view_windows", "post_view_totals"], "existing_rows_or_grants_modified": false, "dedup_logical_expiry_days": 30, "physical_cleanup": "bounded_lazy_only_not_a_fixed_30_day_erasure_guarantee" },
+  "hosted_read_only_verification": { "checked_at": "2026-11-11T02:32:49.963488+00:00", "function_count": 6, "new_table_count": 3, "function_bodies_exact": true, "function_security_definer": true, "function_fixed_empty_path": true, "execute_grants_exact": true, "new_tables_rls": true, "raw_tables_private": true, "sequence_private": true, "old_rows_security_fingerprints_preserved_in_transaction": true, "counts": { "profiles": 19, "posts": 41, "tags": 17, "post_tags": 60, "comments": 9, "saved_items": 1, "auth_users": 19, "stored_files": 7, "view_rows": 0, "totals": 0, "exclusions": 0 }, "screenshot": "discovery-activation-20261110.jpg" },
+  "unchanged": { "testflight": "1.0.0(5)", "home_layout_and_order": true, "mvp_archive_sha256": "f935661322ea64332ae0f860fef475219c723342d10cf15aae7621ba227a3090" },
+  "actions_not_taken": ["real_view_write", "real_publication_or_profile_or_auth_change", "real_QA_exclusion_write", "ai_provider_call", "advertising_or_payment_integration", "native_build_or_upload", "app_browser_or_phone_acceptance"],
+  "logs": ["/tmp/seaxx-discovery-tests-final-20261110.log", "/tmp/seaxx-discovery-check-20261110.log", "/tmp/seaxx-discovery-sql-final-20261110.log", "/tmp/seaxx-discovery-verified-ios-20261110.log"],
+  "pending": ["unmarked_QA_exclusion_manifest", "physical_keyboard_and_cursor_and_lifecycle", "authorized_real_two_account_counts", "hard_retention_operations", "semantic_provider_and_budget", "commercial_terms_and_ad_implementation"]
+}

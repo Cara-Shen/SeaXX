@@ -1,0 +1,44 @@
+{
+  "batch_id": "seaxx-cold-start-20261012-v1",
+  "project_ref": "hvzsbfvbepvcmofinexr",
+  "environment": "SeaXX Dev",
+  "status": "committed_and_web_read_verified",
+  "checked_at": "2026-10-13T02:24:37.334543+00:00",
+  "local_date": "2026-10-12",
+  "decision": "D-049",
+  "default_name": "xx",
+  "migration": "202610120001_default_display_name.sql",
+  "source_sha256": "161495628f2d4014dc7b90fd56ce72eb1fc2f9137b3e3789d2153375aa516d87",
+  "source_file": "cold-start-20261012.json",
+  "initial_import_receipt": "cold-start-20261012.import-receipt.json",
+  "source_status_note": "The sealed source and initial receipt describe the original import. This receipt records the later exact display-name change, not a second import.",
+  "renamed_profiles": [
+    {"id": "ec120000-0000-4000-8000-000000000001", "name": "xx·示例01"},
+    {"id": "ec120000-0000-4000-8000-000000000002", "name": "xx·示例02"},
+    {"id": "ec120000-0000-4000-8000-000000000003", "name": "xx·示例03"},
+    {"id": "ec120000-0000-4000-8000-000000000004", "name": "xx·示例04"},
+    {"id": "ec120000-0000-4000-8000-000000000005", "name": "xx·示例05"},
+    {"id": "ec120000-0000-4000-8000-000000000006", "name": "xx·示例06"},
+    {"id": "ec120000-0000-4000-8000-000000000007", "name": "xx·示例07"},
+    {"id": "ec120000-0000-4000-8000-000000000008", "name": "xx·示例08"}
+  ],
+  "matching_auth_display_name_metadata_updated": 8,
+  "transaction_checks": {
+    "exact_original_names_and_sealed_manifests": "pass",
+    "eight_principals_remain_non_login": "pass",
+    "credentials_identities_sessions_bans_manifests_unchanged": "pass",
+    "unrelated_public_auth_storage_rows_unchanged": "pass",
+    "five_existing_function_preimages_match": "pass",
+    "function_signatures_security_ownership_acl_unchanged": "pass"
+  },
+  "counts_after": {"profiles": 17, "posts": 41},
+  "web_checks": {
+    "home_seed_names": "pass",
+    "sample_person_name_fish_avatar_and_disclosure": "pass",
+    "registration_prefill_xx_without_submission": "pass"
+  },
+  "web_evidence": "/tmp/seaxx-xx-persona-20261012.png",
+  "local_validation": {"node_tests_passed": 238, "typecheck": "pass", "lint": "pass", "isolated_profile_component_checks": 19},
+  "native_acceptance": "pending",
+  "execution_note": "Guarded atomic transaction committed once. Existing user names, seed posts, source pack and restricted manifests were not rewritten. Do not replay."
+}

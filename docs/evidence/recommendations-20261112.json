@@ -1,0 +1,50 @@
+{
+  "decision": "D-075",
+  "date": "2026-11-12",
+  "stage": "dev_activated_readonly_verified_delivery_pending",
+  "migration": {
+    "file": "mobile/supabase/migrations/202611120001_recommended_feed.sql",
+    "sha256": "5be3beeaef1b5be49b53558f70650bf17b80ea8fba9a58f2a5f93c07229b550f",
+    "builder": "mobile/scripts/recommendation-activation-sql.mjs",
+    "artifact_sha256": "f20de7f7136eb3e7327cd89b7d7d6bd653036e29fd426a0e7c846940e340694f",
+    "executed_hosted": true,
+    "scope": "Two read-only version/ordered-post-ID functions; no tables, existing data/functions, raw grants/RLS or collection changes"
+  },
+  "checks": {
+    "node": { "passed": 451, "failed": 0, "skipped": 0, "new_cases": 14 },
+    "typecheck": "passed",
+    "lint": "passed",
+    "postgresql15": "fresh local Unix-socket synthetic fixture; exact guarded activation/replay refusal, preservation/security, visibility, event expiry/ongoing, own hide/follow isolation, relevance, capped actor feedback, wider recall, author/topic diversity, exploration, bounds and deterministic reads passed",
+    "ios_js_export": "/tmp/seaxx-recommendations-ios-final-20261112",
+    "ios_bundle": "entry-607e8fdbc29b9650dbabcd97598035b5.hbc",
+    "logs": [
+      "/tmp/seaxx-recommendations-all-tests-20261112.log",
+      "/tmp/seaxx-recommendations-check-20261112.log",
+      "/tmp/seaxx-recommendations-sql-20261112.log",
+      "/tmp/seaxx-recommendations-export-20261112.log"
+    ]
+  },
+  "activation": {
+    "project": "hvzsbfvbepvcmofinexr",
+    "approval": "Owner explicitly approved this exact read-only migration and read-only verification; no real interactions/views, QA marking, AI or package delivery",
+    "committed_at_utc": "2026-11-13T04:02:13.913265Z",
+    "editor_artifact_sha256": "f20de7f7136eb3e7327cd89b7d7d6bd653036e29fd426a0e7c846940e340694f",
+    "transaction_preservation": "Old public functions, table/sequence ACL/RLS, policies, triggers and public/auth/storage row fingerprints unchanged; first-only guard passed",
+    "independent_readonly_at_utc": "2026-11-13T04:03:17.477372Z",
+    "version": "hybrid-v1",
+    "functions": [
+      {"name":"recommendation_rules_version", "body_md5":"2c6634453d53fc246edf20a6078d4c57", "security_definer":true, "search_path":"", "volatility":"immutable", "result":"text", "anon_execute":true, "authenticated_execute":true, "public_execute":false},
+      {"name":"recommended_feed_v1", "body_md5":"184494912307b44089740bd0b4ecfbb2", "security_definer":true, "search_path":"", "volatility":"stable", "result":"TABLE(post_id uuid)", "anon_execute":true, "authenticated_execute":true, "public_execute":false}
+    ],
+    "unchanged_counts": {"profiles":19,"posts":41,"comments":9,"saves":1,"auth_users":19,"stored_files":7},
+    "unpersonalized_read": {"result_count":2,"distinct_count":2,"all_currently_eligible":true},
+    "anonymous_sql_role_smoke": {"checked_at_utc":"2026-11-13T04:04:03.643846Z","role":"anon","actor_is_guest":true,"version":"hybrid-v1","result_count":2,"distinct_count":2},
+    "screenshot": "docs/evidence/recommendations-activation-20261112.png",
+    "readonly_screenshot": "docs/evidence/recommendations-readonly-20261112.png",
+    "limit": "SQL-role read, not hosted JWT/HTTP-client or phone acceptance; no counting API or real interaction called; unmarked QA is not automatically detected"
+  },
+  "not_performed": ["hosted content/interaction writes", "real interaction or countable test read", "AI call", "app browser or phone acceptance", "native build/upload", "hosted-scale benchmark"],
+  "delivery": "TestFlight 1.0.0(6) unchanged; updated client/package still needs separate authority",
+  "pending": ["authorized package delivery", "phone controls/error recovery", "real relevance and scale observation", "unmarked QA manifest"],
+  "baseline_archive": {"status":"unchanged", "sha256":"f935661322ea64332ae0f860fef475219c723342d10cf15aae7621ba227a3090"}
+}

@@ -1,0 +1,87 @@
+{
+  "decision": "D-071",
+  "date": "2026-11-10",
+  "project_ref": "hvzsbfvbepvcmofinexr",
+  "environment": "SeaXX Dev",
+  "status": "local implementation complete; approved Dev activation and read-only verification passed; not packaged or uploaded",
+  "approval": {
+    "answer": "批准头像规则及只读核对",
+    "migration": "202611100001_avatar_presets.sql",
+    "scope": "Six preset markers, avatar-aware new-registration selection/random assignment, boolean capability only. No existing-avatar/profile backfill, RLS/table/Storage permission expansion, real registration/upload/profile Save, or another package/upload. Preset markers require the updated owner-trial app; old clients cannot edit profiles containing these markers."
+  },
+  "preflight": {
+    "checked_at": "2026-11-10T23:04:14.361293Z",
+    "profiles": 19,
+    "preset_profiles": 0,
+    "stored_photos": 5,
+    "avatar_bucket_private": true,
+    "preset_service_exists": false,
+    "original_validator_matches": true
+  },
+  "activation": {
+    "checked_at": "2026-11-10T23:06:51.142875Z",
+    "profiles": 19,
+    "capability": true,
+    "migration_sha256": "a5e7c5e61926bc71f6629a7ed129998fa8c65e3dfa96a838215faeedb3acdd74",
+    "activation_sql_sha256": "c8541bba654c5836455c6a7a5303794e54a8862148264ef2c453fe5542344dda",
+    "editor_source_verified": { "trimmed_length": 8116, "fnv1a32": 2804675091, "matches_local_source": true },
+    "transaction_guards": [
+      "fresh-only activation and expected original validator body",
+      "all existing public table and Auth/Storage row fingerprints unchanged",
+      "all unrelated existing public functions preserved",
+      "existing function security attributes and validator ACL preserved",
+      "existing table/sequence ACL, RLS/force attributes, policies and triggers preserved",
+      "private assignment helper and client-readable boolean capability grants checked"
+    ],
+    "execution": "Supabase Dashboard SQL Editor; successful guarded transaction, then separate read-only SELECT; no real user writes"
+  },
+  "readonly_verification": {
+    "checked_at": "2026-11-10T23:07:13.487943Z",
+    "profiles": 19,
+    "capability": true,
+    "stored_photos": 5,
+    "private_bucket": true,
+    "preset_profiles": 0,
+    "no_public_execute": true,
+    "validator_matches": true,
+    "assignment_private": true,
+    "new_trigger_correct": true,
+    "capability_client_readable": true,
+    "assignment_definer_fixed_path": true,
+    "capability_invoker_stable_fixed_path": true,
+    "screenshot": "docs/evidence/avatar-presets-readonly-20261110.jpg"
+  },
+  "artwork": {
+    "icon_mode": "built-in image_gen edit; no fallback CLI",
+    "icon_intent": "precise-object-edit",
+    "input_role": "User-supplied screenshot is the edit target, not a shape inspiration",
+    "final_prompt": "Use case: precise-object-edit. Image 1 is the edit target, not inspiration. Create a clean production square opaque app master of the exact supplied white folded-ribbon infinity fish. Remove screenshot white margins/footer thumbs/share/ellipsis/floating share button; expand the backing to full square corners. Keep fish silhouette, looping head, round eye, leaf tail, crossings and pale-blue folds; no geometric simplification, cartoon or new shape. Use #58C9D5 background, centered at about 80% width, with no UI, text, border or mockup.",
+    "fidelity_limit": "Reference-based image editing, not asserted pixel-identical to an unavailable clean original",
+    "icon_master": "mobile/assets/brand/seaxx-icon-reference.png",
+    "icon_master_sha256": "197d770fb6503686b2cb536c2051bd727b7b2f1ccfb469ebb5fb0bced33bf6d1",
+    "icon_derivatives": ["mobile/assets/images/icon.png", "mobile/assets/brand/seaxx-avatar.png", "mobile/assets/images/favicon.png", "mobile/assets/images/splash-icon.png", "mobile/assets/images/android-icon-foreground.png"],
+    "avatar_mode": "Six original repo-native SVG illustrations and generated PNG exports, independent muted palettes, no runtime image generation",
+    "avatar_ids": ["whale-v1", "ray-v1", "jelly-v1", "shell-v1", "turtle-v1", "nautilus-v1"],
+    "avatar_directory": "mobile/assets/avatars/",
+    "avatar_preview": "mobile/assets/avatars/preview.png",
+    "avatar_preview_sha256": "18b1a740e108d67ebfd04b38d4ec6e85645aeb2703d23d92fde9a6f2f421e315",
+    "generators": ["mobile/scripts/build-brand-assets.cjs", "mobile/scripts/build-avatar-assets.cjs"],
+    "visual_qa": "Current icon master and independently colored avatar preview inspected as local images; not a live app screenshot or native acceptance"
+  },
+  "verification": {
+    "node_tests": { "passed": 399, "failed": 0, "skipped": 0, "log": "/tmp/seaxx-avatars-tests-final-20261110.log" },
+    "final_typecheck_lint": "passed again after final layout and legacy-registration guard",
+    "isolated_postgresql": "Activation/preservation/replay, selected and random avatar-aware signup, legacy null signup, IDs, owner/visibility/photo rules passed; rolled back and cluster stopped",
+    "sql_log": "/tmp/seaxx-avatar-presets-sql-final-20261110.log",
+    "ios_js_export": "/tmp/seaxx-avatars-final-ios-20261110",
+    "ios_bundle": "entry-17ac0a8cf4f6bcca54ab9b951a195f00.hbc",
+    "ios_export_log": "/tmp/seaxx-avatars-final-ios-20261110.log",
+    "browser_limit": "Prior localhost preview denied by browser policy; no alternate-surface workaround or live Web/native pass claimed",
+    "not_performed": ["real hosted registration", "real avatar upload", "real profile Save", "physical-phone acceptance", "new native package", "new TestFlight upload", "public mixed-version rollout"]
+  },
+  "archive_preservation": {
+    "path": "deliverables/mvp-v1-20261015/project-records.tar.gz",
+    "sha256": "f935661322ea64332ae0f860fef475219c723342d10cf15aae7621ba227a3090",
+    "status": "unchanged; earlier build4 receipt remains historical and is not this feature delivery"
+  }
+}

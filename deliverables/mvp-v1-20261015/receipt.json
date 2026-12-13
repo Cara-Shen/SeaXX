@@ -1,0 +1,17 @@
+{
+  "baseline": "MVP v1",
+  "baseline_date": "2026-10-15",
+  "timezone": "America/Los_Angeles",
+  "generated_at": "2026-10-16T00:48:14.540Z",
+  "archive": "project-records.tar.gz",
+  "archive_bytes": 2359340,
+  "archive_sha256": "f935661322ea64332ae0f860fef475219c723342d10cf15aae7621ba227a3090",
+  "manifest": "file-manifest.json",
+  "manifest_sha256": "9285ce1463bcd457a5cb282506cd6b0b30e8fc3270a413f6d6c82a18268f447e",
+  "file_count": 380,
+  "verification": "Archive entry list and all extracted file sizes/SHA-256 match unchanged source files",
+  "cloud_operations": false,
+  "database_or_storage_backup": false,
+  "installable_app": false,
+  "git_release": false
+}

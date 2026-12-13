@@ -1,0 +1,75 @@
+{
+  "date": "2026-10-22",
+  "version": "1.0.0",
+  "buildNumber": "3",
+  "bundleIdentifier": "com.seaxx.app",
+  "appStoreConnectAppId": "6824757123",
+  "easBuild": {
+    "id": "07f81482-2dde-42ca-87e7-c3df71dd0ff4",
+    "status": "FINISHED",
+    "url": "https://expo.dev/accounts/carashen/projects/seaxx/builds/07f81482-2dde-42ca-87e7-c3df71dd0ff4",
+    "updatedAt": "2026-10-23T01:23:20.392Z",
+    "completedAt": "2026-10-23T01:28:27.572Z"
+  },
+  "easSubmission": {
+    "id": "0f133c26-31aa-4952-87ff-2b11d8a5868e",
+    "status": "FINISHED",
+    "url": "https://expo.dev/accounts/carashen/projects/seaxx/submissions/0f133c26-31aa-4952-87ff-2b11d8a5868e",
+    "completedAt": "2026-10-23T01:29:29.511Z"
+  },
+  "testFlightProcessing": "VALID / IN_BETA_TESTING",
+  "ownerInstallation": "pending owner update and physical iPhone Pinyin/alignment checks",
+  "audience": "existing owner-only trial",
+  "backend": "existing SeaXX Dev; EAS preview variables unchanged",
+  "checks": {
+    "typecheck": "pass",
+    "lint": "pass",
+    "nodeTests": {
+      "passed": 378,
+      "failed": 0
+    },
+    "publishingReactIndexedDB": {
+      "passed": 50,
+      "reload": "pass",
+      "nativeBoundaries": "mocked, including focus/Pinyin single-painter model"
+    },
+    "iosJSExport": "pass",
+    "visual": "Actual exported Web393/320 all five group center deltas0; synthetic isolated data, no external HTTP/WebSocket traffic",
+    "physicalIPhone": "pending; do not claim actual IME reproduction/resolution from model"
+  },
+  "sourceHashes": {
+    "mobile/app.json": "d797bb7f077170c39e20cd13b9cf939068315e5104a718afd8200f9a7c910696",
+    "mobile/src/app/(tabs)/_layout.tsx": "ba904dfad256cc357cdec034e12584e2d6ed45d6a2687627d8ec3fd7927e5e44",
+    "mobile/src/components/hashtag-input.tsx": "620b7875f687c0489c4e772c3f3e0347bb508bfe0f3d0ff994c9a6b77de711c8",
+    "mobile/src/components/publish-composer.tsx": "d776b6234c77b20aa6341953392f1f88589ee236aa83332ed1dc6f29ae6fd041",
+    "mobile/src/components/publish-tools.tsx": "5f9161631e3810bb5b33622d9ae7913ecbf5e14f543e481313f3adb0f29f0faa",
+    "mobile/scripts/composer-drafts-browser.cjs": "7e2ad0777619cb78a5a417de5bca4087eed9ee768d7c2292cd4ae38f2babb1e8",
+    "mobile/tests/hashtags-ui.test.mjs": "337c9315837142c55dde5d3c8f5995abba0c682ef1785766fa31f10dd185a887"
+  },
+  "artifactInspection": {
+    "bundleIdentifier": "com.seaxx.app",
+    "version": "1.0.0",
+    "build": "3",
+    "minimumOS": "16.4",
+    "platforms": [
+      "iPhoneOS"
+    ],
+    "embeddedBundleBytes": 4038063,
+    "refinedToolStylePresent": true,
+    "unifiedTabGroupStylePresent": true,
+    "selectedDevBackendPresent": true,
+    "bytes": 24777691,
+    "sha256": "50e4d7aa25b5152f82ae7dbc96fe3dd38fd08a6e6184e2077a3a14e1b05634d8"
+  },
+  "appleStatus": {
+    "checkedAt": "2026-10-23T01:32:27.192Z",
+    "appId": "6824757123",
+    "version": "1.0.0",
+    "build": "3",
+    "processingState": "VALID",
+    "internalState": "IN_BETA_TESTING",
+    "externalState": "READY_FOR_BETA_SUBMISSION",
+    "expired": false,
+    "uploadedDate": "2026-10-22T18:30:26-07:00"
+  }
+}

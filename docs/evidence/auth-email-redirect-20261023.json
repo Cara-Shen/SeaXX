@@ -1,0 +1,33 @@
+{
+  "recordedAtUtc": "2026-10-24T00:30:56Z",
+  "localDate": "2026-10-23",
+  "project": "SeaXX Dev",
+  "projectRef": "hvzsbfvbepvcmofinexr",
+  "authorization": "Owner requested modification and then confirmed Chrome was ready for continued operation.",
+  "reportedError": "access_denied / otp_expired / Email link is invalid or has expired, redirecting to localhost:3000",
+  "observations": {
+    "confirmationTemplate": "Default template uses {{ .ConfirmationURL }}; custom SMTP required to edit; left unchanged.",
+    "siteUrlBefore": "http://localhost:3000",
+    "siteUrlAfter": "seaxx://sign-in",
+    "redirectUrlsAfter": [
+      "http://localhost:8081/reset-password",
+      "seaxx://reset-password",
+      "seaxx://sign-in"
+    ],
+    "verification": "Full browser reload showed saved Site URL and all three Redirect URLs."
+  },
+  "screenshot": "auth-email-url-20261023.png",
+  "notPerformed": [
+    "Confirmation email resend or signup submission",
+    "Manual email confirmation or password change",
+    "SMTP or email-template modification",
+    "Disabling email verification or extending token expiry",
+    "Application source changes or a new TestFlight binary",
+    "Partner access or invitation changes"
+  ],
+  "pending": [
+    "Fresh confirmation-email receipt and link validation",
+    "Account-holder iPhone confirmation and password sign-in",
+    "Determine whether the prior token expired, was reused or was consumed by email scanning; not established by the URL alone"
+  ]
+}

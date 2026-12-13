@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "batch_id": "seaxx-cold-start-20261012-v1",
+  "status": "local_review_only_not_imported",
+  "purpose": "多样化开发示例与真实社区开场草稿；不是已存在的用户、经历或商业机会。",
+  "handling": {
+    "demo_environment": "SeaXX Dev；导入账号与发布前另行确认精确范围。",
+    "public_launch": "不将虚构人物或经历作为真实社区活动发布。开场草稿由真实团队成员审阅、署名并负责回复；真实需求由需求方确认。",
+    "visible_demo_marker": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】",
+    "developer_identification": "此文件是本批精确 ID 清单。developer_batch 是草稿元数据，目前未写入数据库，也不是现有 posts 字段。未来导入须另存受限管理清单。",
+    "cleanup": "先按精确 ID 只读盘点、检查真实评论/收藏/聊天/群成员并备份，再确认下架方案。不得按姓名或 UUID 前缀批量删除；不得直接删除 Auth 账号或级联删除真实用户互动。",
+    "engagement": "不生成点赞、关注、评论、私信、在线状态或伪造发布时间；任何真实互动保留其真实归属。",
+    "media": "本批没有图片文件。使用已有文字封面；photo_brief 仅为后续真实、获授权且去敏照片的拍摄建议，不是已上传媒体。",
+    "events": "活动意向只是普通问答帖，不创建虚构的可报名活动、日期、地址、外链或群聊。"
+  },
+  "personas": [
+    { "id": "ec120000-0000-4000-8000-000000000001", "developer_batch": "seaxx-cold-start-20261012-v1", "display_name": "阿沐·示例", "bio": "虚构演示人物，不是真实从业者；账号不接收业务咨询。", "role_title": "示例角色：独立站运营", "region": "Los Angeles, CA", "avatar": "default_fish", "login_enabled": false },
+    { "id": "ec120000-0000-4000-8000-000000000002", "developer_batch": "seaxx-cold-start-20261012-v1", "display_name": "七喜·示例", "bio": "虚构演示人物，不代表真实品牌、雇主或合作方。", "role_title": "示例角色：内容与达人运营", "region": "Los Angeles, CA", "avatar": "default_fish", "login_enabled": false },
+    { "id": "ec120000-0000-4000-8000-000000000003", "developer_batch": "seaxx-cold-start-20261012-v1", "display_name": "小满·示例", "bio": "虚构演示人物，展示仓储和供应链话题。", "role_title": "示例角色：履约运营", "region": "San Diego, CA", "avatar": "default_fish", "login_enabled": false },
+    { "id": "ec120000-0000-4000-8000-000000000004", "developer_batch": "seaxx-cold-start-20261012-v1", "display_name": "Ken·示例", "bio": "虚构演示人物，无真实职位、招聘权限或招聘承诺。", "role_title": "示例角色：小团队负责人", "region": "New York, NY", "avatar": "default_fish", "login_enabled": false },
+    { "id": "ec120000-0000-4000-8000-000000000005", "developer_batch": "seaxx-cold-start-20261012-v1", "display_name": "梨梨·示例", "bio": "虚构演示人物，展示新人提问和同行交流。", "role_title": "示例角色：电商运营新人", "region": "San Francisco, CA", "avatar": "default_fish", "login_enabled": false },
+    { "id": "ec120000-0000-4000-8000-000000000006", "developer_batch": "seaxx-cold-start-20261012-v1", "display_name": "Sam·示例", "bio": "虚构演示人物，不提供真实渠道、客户或资源。", "role_title": "示例角色：零售渠道拓展", "region": "San Diego, CA", "avatar": "default_fish", "login_enabled": false },
+    { "id": "ec120000-0000-4000-8000-000000000007", "developer_batch": "seaxx-cold-start-20261012-v1", "display_name": "Echo·示例", "bio": "虚构演示人物，展示产品本地化讨论。", "role_title": "示例角色：产品与设计", "region": "New York, NY", "avatar": "default_fish", "login_enabled": false },
+    { "id": "ec120000-0000-4000-8000-000000000008", "developer_batch": "seaxx-cold-start-20261012-v1", "display_name": "大橙·示例", "bio": "虚构演示人物，不提供真实服务或成交承诺。", "role_title": "示例角色：自由职业内容制作", "region": "Los Angeles, CA", "avatar": "default_fish", "login_enabled": false }
+  ],
+  "demo_posts": [
+    {
+      "id": "ec124000-0000-4000-8000-000000000001", "author_id": "ec120000-0000-4000-8000-000000000001", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "具体求助", "content_type": "question", "primary_topic_code": "platforms_marketplaces", "cover_style": "paper", "tags": ["Shopify", "运营"],
+      "title": "有人加购，但不结账，先查哪里？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n假设一个刚开始投流的小店：有人看到商品，有人加购，最后付款的人却很少。\n\n如果只够做一次排查，你会先看运费展示、付款方式，还是移动端结账？先不换主题、不加插件，想听具体的检查顺序。",
+      "photo_brief": "本人测试店的移动端结账截图，去掉姓名、地址和订单数据。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000002", "author_id": "ec120000-0000-4000-8000-000000000001", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "经验场景", "content_type": "experience", "primary_topic_code": "tax_finance", "cover_style": "note", "tags": ["DTC", "运营"],
+      "title": "卖得出去，不等于这一单赚到了",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n一个小店复盘场景：运营庆祝出了单，月底看账却没什么剩下。问题不是漏算了一笔大费用，而是折扣、样品、退货和耗材分散在不同地方。\n\n如果重新做表，我会把“这一单实际留下多少”放在第一列，而不是再加一张销售额折线图。\n\n你们最容易漏掉哪项？",
+      "photo_brief": "自己制作的空白成本拆分表，不使用真实客户或品牌账单。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000003", "author_id": "ec120000-0000-4000-8000-000000000003", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "踩坑场景", "content_type": "pitfall", "primary_topic_code": "warehousing_fulfillment", "cover_style": "collage", "tags": ["供应链", "运营"],
+      "title": "“按上次那样发”真的不算交接",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n设想一个组合装换了包装，群里只留了一句“按上次那样发”。运营指的是新的组合，仓库拿的是旧装箱说明。两边都觉得自己没理解错。\n\n比起再解释一遍，可能更有用的是：订单对应哪版说明、谁确认、旧版本什么时候停止使用。\n\n“上次”这两个字，在协作里有点危险。",
+      "photo_brief": "自制的新旧包装示意，隐藏条码、面单和仓库位置。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000004", "author_id": "ec120000-0000-4000-8000-000000000008", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "寻求合作样例", "content_type": "question", "primary_topic_code": "marketing_growth", "cover_style": "pool", "tags": ["寻求合作", "洛杉矶", "营销"],
+      "title": "洛杉矶产品拍摄，想找能一起磨脚本的人",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n合作帖写法示例：希望寻找本地内容制作搭档，不只是到现场拍完交片，也能一起讨论产品怎么出现在真实生活里。\n\n正式发帖时会补齐品类、参考片、预算范围、交付数量和素材使用权；先把合作边界讲清楚。\n\n本帖没有实际项目，请勿据此准备报价或安排档期。",
+      "photo_brief": "真实项目确认后使用本人拍摄且拥有使用权的工作台照片。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000005", "author_id": "ec120000-0000-4000-8000-000000000004", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "招聘样例", "content_type": "question", "primary_topic_code": "recruiting_team", "cover_style": "paper", "tags": ["招聘", "运营", "Shopify"],
+      "title": "小团队招运营，先把工作讲清楚",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n招聘帖结构示例：独立站运营，主要负责商品信息、活动配置和基础数据复盘，不把拍摄、客服、设计全塞进一个岗位。\n\n正式招聘需由真实雇主补齐公司、地点/远程安排、用工形式、薪酬范围、工作时间和申请方式。\n\n这不是在招人的职位，请不要向示例账号发送简历或个人证件。",
+      "photo_brief": null
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000006", "author_id": "ec120000-0000-4000-8000-000000000002", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "轻社交", "content_type": "question", "primary_topic_code": "events_networking", "cover_style": "note", "tags": ["洛杉矶"],
+      "title": "不聊增长，电商人下班都干嘛？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n想看点不是后台的东西。\n\n跑步、做饭、打球，还是关掉电脑继续刷同行？欢迎用一张自己拍的照片回答。不要晒客户信息就好。",
+      "photo_brief": "团队本人下班散步或咖啡照片，无陌生人清晰面孔。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000007", "author_id": "ec120000-0000-4000-8000-000000000005", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "新人求助", "content_type": "question", "primary_topic_code": "tax_finance", "cover_style": "paper", "tags": ["运营"],
+      "title": "第一次找会计沟通，要先准备什么？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n不在这里判断税务义务，只想把第一次沟通准备好。\n\n订单、退款、库存所在地、平台结算，这几类资料你们通常怎么整理？还有哪些问题适合提前发给专业人士？\n\n涉及具体税务结论还是需要结合实际情况咨询。",
+      "photo_brief": null
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000008", "author_id": "ec120000-0000-4000-8000-000000000003", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "资源分享样例", "content_type": "resource_recommendation", "primary_topic_code": "warehousing_fulfillment", "cover_style": "collage", "tags": ["供应链"],
+      "title": "问仓库报价前，把这四件事写下来",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n一份可以直接抄走的沟通提纲：\n1. 商品：尺寸、重量、是否有特殊包装。\n2. 订单：单件还是组合装，有没有促销峰值。\n3. 入仓：整箱还是混箱，标签由谁准备。\n4. 异常：退货、破损和库存差异怎么确认。\n\n不是仓库推荐，也没有附件。你会再加哪一个问题？",
+      "relationship_disclosure": "虚构演示文本；无真实服务商、商业合作或平台背书。",
+      "photo_brief": "手写或打印的自制问题清单，避免虚构签名、客户反馈。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000009", "author_id": "ec120000-0000-4000-8000-000000000002", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "经验场景", "content_type": "experience", "primary_topic_code": "marketing_growth", "cover_style": "note", "tags": ["TikTok Shop", "营销"],
+      "title": "样品发出去了，然后呢？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n假设一个达人项目：寄样的同事知道快递单号，谈内容的同事知道脚本，复盘的人却不知道哪条视频对应哪份样品。\n\n一个轻量整理思路：每份样品只保留联系人、物流状态、约定内容、下次跟进四项。没有确认的交付，不当作已经答应。\n\n别把“已寄出”当成项目结束。",
+      "photo_brief": "本人制作的空白寄样跟进表，不含达人姓名、地址或聊天。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000010", "author_id": "ec120000-0000-4000-8000-000000000004", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "踩坑场景", "content_type": "pitfall", "primary_topic_code": "recruiting_team", "cover_style": "paper", "tags": ["运营"],
+      "title": "群聊翻到凌晨，也找不到最终版本",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n“最终版”“最终版2”“这个才是最终版”。\n\n设想跨时区团队遇到这个问题：文件很多，但没人知道哪个可以直接执行。可以试试把生效版本、负责人和确认时间放在同一个固定位置；群里只讨论变化。\n\n你们有什么不用引进大系统的小办法？",
+      "photo_brief": null
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000011", "author_id": "ec120000-0000-4000-8000-000000000006", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "渠道提问", "content_type": "question", "primary_topic_code": "retail_distribution", "cover_style": "collage", "tags": ["批发", "消费品牌"],
+      "title": "第一次见买手，带产品还是带数据？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n如果会面只有十分钟，产品故事、价格表、补货能力、现有销售情况，你会先讲哪一个？\n\n想听真正去见过买手的人分享，也欢迎讲一次没谈成的原因。不需要透露客户名字。",
+      "photo_brief": "自有产品样品与空白介绍页，不使用商超内部资料。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000012", "author_id": "ec120000-0000-4000-8000-000000000008", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "合作交流样例", "content_type": "question", "primary_topic_code": "marketing_growth", "cover_style": "pool", "tags": ["寻求合作", "营销"],
+      "title": "内容搭档之间，怎么约定素材使用权？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n合作场景示例：一方负责脚本拍摄，一方提供产品和投放。交付成片后，原片能不能二次剪辑？是否允许长期投广告？作品集能不能展示？\n\n想收集合作前该问清的问题，不提供法律结论，也不代表正在招募搭档。",
+      "photo_brief": null
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000013", "author_id": "ec120000-0000-4000-8000-000000000004", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "招聘样例", "content_type": "question", "primary_topic_code": "recruiting_team", "cover_style": "note", "tags": ["招聘", "运营"],
+      "title": "兼职客服，不应该默认随时在线",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n职位说明写法示例：先说明服务时段、使用语言、回复渠道、培训安排，以及哪些退款或投诉需要升级处理。\n\n真实发布还需确认雇主、报酬、用工形式和申请方式；“时间灵活”不能代替这些信息。\n\n本帖无实际空缺，不接收简历。",
+      "photo_brief": null
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000014", "author_id": "ec120000-0000-4000-8000-000000000001", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "活动意向样例", "content_type": "question", "primary_topic_code": "events_networking", "cover_style": "pool", "tags": ["洛杉矶"],
+      "title": "四五个人的同行咖啡局，聊什么才不尴尬？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n一个活动意向题：如果只有四五个人，不做路演、不轮流介绍公司，每个人带一个最近卡住的小问题，会不会更好聊？\n\n你会愿意聊选品、内容、履约，还是单纯认识朋友？\n\n这里只收集讨论方式，没有已安排的聚会、地点或报名。",
+      "photo_brief": "真实场地确定并获许可后拍摄，不能用照片暗示活动已经举办。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000015", "author_id": "ec120000-0000-4000-8000-000000000005", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "工具分享样例", "content_type": "resource_recommendation", "primary_topic_code": "software_tools", "cover_style": "paper", "tags": ["运营"],
+      "title": "一张最小可用的运营周报",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n正文就是模板，没有下载链接：\n这周想验证什么？\n做了哪一个动作？\n看到了什么变化？\n还不能下结论的地方是什么？\n下周继续还是停止？\n\n不用先做漂亮的图。能说清楚为什么做，周报就有价值。",
+      "relationship_disclosure": "自编演示提纲，无工具赞助、下载文件或商业推荐。",
+      "photo_brief": "用空白示意数据制作笔记截图，标注为示意。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000016", "author_id": "ec120000-0000-4000-8000-000000000007", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "观点讨论", "content_type": "question", "primary_topic_code": "product_localization", "cover_style": "collage", "tags": ["DTC", "营销"],
+      "title": "英文没错，但就是不像人会说的话",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n“高品质、多场景、极致体验。”\n\n这些词翻得再顺，我还是不知道产品到底帮了谁。你们写英文商品页时，会先翻中文稿，还是先写用户会怎么问？\n\n欢迎放一小句自己的文案一起改，别贴未经授权的品牌素材。",
+      "photo_brief": "自制前后文案示意，不冒充实际转化实验。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000017", "author_id": "ec120000-0000-4000-8000-000000000005", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "自我介绍样例", "content_type": "experience", "primary_topic_code": "events_networking", "cover_style": "note", "tags": ["运营"],
+      "title": "新人报到，先从认识同行开始",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n自我介绍写法示例：目前做什么、在哪个城市、最近想学什么、能和别人交流什么。\n\n不需要写成简历，也不用一上来列一串资源。可以先说一句“最近卡在商品页怎么写”。\n\n这个人物是演示账号，不是真实新人。",
+      "photo_brief": null
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000018", "author_id": "ec120000-0000-4000-8000-000000000001", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "费用讨论", "content_type": "question", "primary_topic_code": "payments", "cover_style": "paper", "tags": ["Shopify", "运营"],
+      "title": "报价没问题，到账时怎么少了一截？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n讨论一个对账场景：看到的订单金额、结算金额和银行到账不同。你会先核对退款、费用、币种还是结算周期？\n\n想听排查方法，不收集账号、完整流水或银行卡信息。具体费率还是以自己的合同和账单为准。",
+      "photo_brief": null
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000019", "author_id": "ec120000-0000-4000-8000-000000000003", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "经验场景", "content_type": "experience", "primary_topic_code": "warehousing_fulfillment", "cover_style": "collage", "tags": ["供应链"],
+      "title": "退货写“完好”，还差哪一步？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n可以把退货检查拆得更具体：商品本体、配件、包装、标签，分别看；再约定谁决定是否重新上架。\n\n“完好”对仓库和品牌可能不是同一个意思。一个清楚的照片标准，往往比十句备注更好沟通。\n\n这是流程讨论，不适用于所有品类，也不是实际处理结果。",
+      "photo_brief": "自有商品和配件摆拍，不展示顾客退货标签或真实投诉。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000020", "author_id": "ec120000-0000-4000-8000-000000000006", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "踩坑场景", "content_type": "pitfall", "primary_topic_code": "retail_distribution", "cover_style": "note", "tags": ["批发", "供应链"],
+      "title": "订单进来了，补货能力跟得上吗？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n设想渠道突然扩大，团队只庆祝首单，没有一起确认后续补货、包装变更和缺货时的沟通。第一批完成了，第二批却卡住。\n\n准备渠道材料时，也许该留一页讲“我们能稳定交付什么”，而不只有“我们想卖到哪里”。",
+      "photo_brief": "自制备货时间线，使用示意数量，不冒充真实客户订单。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000021", "author_id": "ec120000-0000-4000-8000-000000000004", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "团队讨论", "content_type": "question", "primary_topic_code": "recruiting_team", "cover_style": "paper", "tags": ["运营"],
+      "title": "新同事第一周，先给权限还是先讲流程？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n不想让新人第一天就对着十个后台发呆。\n\n如果只能安排三件事，你会选什么？认识负责人、跟一笔完整订单、读交接文档，还是先做一个小任务？权限按实际职责给，不需要在评论里晒账号。",
+      "photo_brief": null
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000022", "author_id": "ec120000-0000-4000-8000-000000000007", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "产品讨论", "content_type": "question", "primary_topic_code": "product_localization", "cover_style": "pool", "tags": ["消费品牌", "DTC"],
+      "title": "尺寸写得很全，用户还是会买错？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n如果一个商品页已经有长宽高，用户还是理解不了大小，你会加实物对比、使用场景，还是一张更直观的尺寸图？\n\n想看表达方式，不求一个适用于所有品类的答案。自己画的草图也欢迎。",
+      "photo_brief": "自有商品配常见尺寸参照物，尺码准确且不出现误导比例。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000023", "author_id": "ec120000-0000-4000-8000-000000000001", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "官方资料共读", "content_type": "question", "primary_topic_code": "platforms_marketplaces", "cover_style": "paper", "tags": ["Shopify", "运营"],
+      "title": "上线前，测试订单要走到哪一步？",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\nShopify 帮助中心有一页 Placing a test order，适合做检查清单的起点。\n\n除了付款成功，你们还会核对邮件、库存变化、运费展示和订单处理吗？测试方式和注意事项请先读原文，尤其别把测试设置误留在正在营业的店里。\n\n这不是新的政策通知，也不代表已经完成任何真实店铺测试。",
+      "source_url": "https://help.shopify.com/en/manual/checkout-settings/test-orders",
+      "source_checked_on": "2026-10-12",
+      "photo_brief": "自己在测试店制作的去敏流程清单，不截取他人订单。"
+    },
+    {
+      "id": "ec124000-0000-4000-8000-000000000024", "author_id": "ec120000-0000-4000-8000-000000000002", "developer_batch": "seaxx-cold-start-20261012-v1", "category": "轻量同行讨论", "content_type": "question", "primary_topic_code": "marketing_growth", "cover_style": "note", "tags": ["TikTok Shop", "营销"],
+      "title": "如果只能保留一项复盘指标",
+      "body": "【虚构示例，仅供产品演示；并非真实经历、需求或机会。】\n\n播放、点击、加购、成交、退货。\n\n不是说其他都不重要，只是想知道：当你要决定“下一条内容怎么拍”时，哪一个最能帮你做决定？欢迎说具体场景，不用晒收入。",
+      "photo_brief": null
+    }
+  ],
+  "launch_drafts": [
+    { "key": "launch-01", "category": "认识同行", "review_status": "needs_real_team_author_review", "title": "你在哪个城市，最近在做什么？", "body": "先认识一下：城市 / 正在做的事 / 最近想聊的问题。\n\n不用写成简历，也不用留联系方式。做品牌、运营、内容、仓储，或者刚准备开始，都可以用一句话介绍自己。", "tags": [], "required_before_publish": ["由真实团队成员署名并确认愿意参与回复", "不代填任何人的城市或职业"] },
+    { "key": "launch-02", "category": "具体问题", "review_status": "needs_real_team_author_review", "title": "做电商，最近卡住你的一个小问题是什么？", "body": "越小越具体越好：一封不知道怎么回的邮件、一笔对不上的账、一个总被问到的商品问题。\n\n不需要先写成经验分享。能描述清楚问题，就已经可以开始聊了。注意隐去客户和订单信息。", "tags": ["运营"], "required_before_publish": ["由真实团队成员署名并跟进讨论", "不暗示团队保证解决全部问题"] },
+    { "key": "launch-03", "category": "拍照互动", "review_status": "needs_real_team_author_review", "title": "拍一张你的工作台吧，不一定要整洁", "body": "一台电脑、一堆样品，或者打包到一半的桌面。想看看大家真实工作的样子。\n\n发之前记得避开订单面单、客户聊天和未公开产品；照片只用自己拍摄或获授权的。", "tags": [], "required_before_publish": ["真实团队成员先配一张自己的去敏照片", "确认照片使用权，不使用网图冒充办公现场"] },
+    { "key": "launch-04", "category": "经验征集", "review_status": "needs_real_team_author_review", "title": "有什么小办法，让你少加了一点班？", "body": "不用是大工具。一个命名规则、一段快捷回复、一个交接习惯都算。\n\n说说原来哪里麻烦、现在怎么做，以及什么时候并不适用。比起成功故事，更想收集能直接试的小办法。", "tags": ["运营"], "required_before_publish": ["由真实团队成员署名", "若补充个人经验须确有其事，不补造效率数字"] },
+    { "key": "launch-05", "category": "招聘讨论", "review_status": "needs_real_team_author_review", "title": "看到什么样的招聘帖，你才愿意认真聊？", "body": "工作内容、地点或远程安排、报酬、工作时段、团队情况，你最想先知道哪一项？\n\n也欢迎招聘方讲讲怎样把需求说清楚。本帖讨论招聘信息怎么写，不是一个实际岗位；不用在评论里公开简历或个人证件。", "tags": ["招聘"], "required_before_publish": ["由真实团队成员署名", "保持讨论帖身份，不添加虚构雇主、薪资或申请入口"] },
+    { "key": "launch-06", "category": "合作讨论", "review_status": "needs_real_team_author_review", "title": "合作前，你最希望对方先讲清楚什么？", "body": "预算、时间、交付物、修改次数、素材使用范围，哪一个最容易被含糊带过？\n\n可以分享你会提前问的问题，不用点名吐槽合作方。这里只讨论合作方式，不代表平台承诺资源或撮合结果。", "tags": ["寻求合作"], "required_before_publish": ["由真实团队成员署名", "不将未确认的资源描述为可承接服务"] },
+    { "key": "launch-07", "category": "本地连接", "review_status": "needs_real_team_author_review", "title": "如果组织一个小型同行局，你想聊什么？", "body": "认识朋友、带一个问题一起拆，或者互相看看产品，你更喜欢哪种？\n\n先收集想法，还没有确定时间、地点或报名。可以说城市，不用公开详细位置。", "tags": [], "required_before_publish": ["由真实团队成员署名", "若之后办活动，另行确认真实时间、地点、主办人和参与方式再发活动帖"] },
+    { "key": "launch-08", "category": "开场资料分享", "review_status": "needs_real_team_author_review", "title": "独立站上线前，你会再走一遍哪些流程？", "body": "结账、订单邮件、库存、运费、退款说明……想一起补一张短清单。\n\nShopify 官方的测试订单说明可以作为参考：https://help.shopify.com/en/manual/checkout-settings/test-orders\n\n具体测试方式和风险请以原文及自己店铺配置为准；这不是平台政策更新，也不代表我们测试过你的店。", "tags": ["Shopify", "运营"], "required_before_publish": ["由真实团队成员署名", "发布当天复核官方链接和注意事项，不把核对日期写成政策发布日期"] }
+  ],
+  "cold_start_experiment_proposal": {
+    "status": "recommendation_not_approved_kpi_or_schedule",
+    "audience": "先利用创始团队最熟悉的北美华语电商人网络，不同时铺开所有城市和行业。",
+    "starting_range": "建议先邀请 15–30 位真实同行，组织 20–30 篇真实开场内容；这是可调整的小规模试验建议，不是行业标准或已确认 KPI。",
+    "mix": "问题、日常、经验、真实需求混合；真实招聘和合作只在有确认需求时发布，不为了凑类型虚构。",
+    "cadence": "先铺少量有价值的真实内容，再逐步邀请；由愿意承担的团队成员轮流接话，不一次灌入大量同模板帖子。",
+    "permission": "旧群聊、朋友圈、用户图片须获授权和去敏，不能直接抓取或替别人发成自己的经历。",
+    "measure_manually": ["新用户的问题有没有得到有帮助的真实回复", "哪些人主动再次打开、发帖或参与", "是否形成真实私聊或后续联系；只看用户主动反馈或合规聚合，不读取私人聊天作运营分析"],
+    "sources": [
+      { "url": "https://blog.discourse.org/2014/08/building-a-discourse-community/", "title": "Building a Discourse Community", "supports": "开场话题、邀请真实朋友同事、创始人与团队持续参与。" },
+      { "url": "https://support.reddithelp.com/hc/en-us/articles/15484256976148-Growing-your-community", "title": "Growing your community", "supports": "预先提供可互动内容、欢迎新人、相关且获允许的推广；避免群发骚扰。" }
+    ]
+  }
+}

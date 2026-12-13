@@ -1,0 +1,60 @@
+{
+  "date": "2026-11-16",
+  "decision": "D-080",
+  "scope": "Phone-feedback D: typed post/event mentions, owned edits and paired recipient-only in-app alerts",
+  "stage": "Client locally checked; exact owner-approved migration active and independently read-verified in SeaXX Dev; package/native acceptance pending",
+  "behavior": "Up to8 current public-user candidates, own mutuals first; explicit UUID binding only, caret/suffix and drafts retained. Versioned publish/edit atomically records valid new recipient notices, one per post/person, no historical backfill or name/body snapshots. Current visibility and both-direction blocks apply on read; removal/re-add retains original notice time. Legacy APIs remain non-notifying; new reminder-bound drafts cannot silently downgrade.",
+  "verification": {
+    "node_tests": { "passed": 487, "failed": 0, "skipped": 0 },
+    "typecheck": "passed",
+    "lint": "passed",
+    "exports": {
+      "dev_ios_javascript": "passed; compiled Dev hostname confirmed",
+      "dev_web": "passed; compiled Dev hostname confirmed",
+      "isolated_web_preview": "passed; configured backend absent"
+    },
+    "browser": {
+      "checks": 80,
+      "harness": "mobile/scripts/composer-drafts-browser.cjs",
+      "boundary": "Actual React composer/owned editor and real IndexedDB; Auth/router/native/transport mocked; no real users or hosted writes",
+      "covers": "Prior publishing/draft/cover/IME checks, typed and toolbar @, current query, mutual marker, blue identity, close, draft flag and restore, missing service before hold, paired publication/owned edit/event intro, lookup failure/retry/empty and late-response disposal",
+      "full_reload": "Cover/body/reference/poster-byte restoration and exact synthetic cleanup passed",
+      "actual_exported_layout": "393x852 and320x450; no horizontal overflow,58pt candidate rows, body scrolls above dock under compact keyboard-like height; selection restores Publish, no console warnings/errors",
+      "screenshots": ["post-mention-candidates-20261116.png", "post-mention-compact-20261116.png", "post-mentions-composer-checks-20261116.png"]
+    },
+    "local_sql": {
+      "runner": "mobile/scripts/test-post-mentions.cjs",
+      "passed": true,
+      "boundary": "Fresh socket-only PostgreSQL15 synthetic fixture, actual old taxonomy/cover/activity functions and exact new guard; rolled back and stopped",
+      "covers": "Parser/code parity, mutual/search bound, self/private/inactive/seed/both-block exclusions, direct table/private-helper/anonymous denial, active owner checks, atomic publish/edit/event, legacy no-backfill, invalid edit rollback, dedup/current visibility, tied pagination, old data/security preservation and replay rejection"
+    }
+  },
+  "migration": {
+    "file": "202611160003_post_mentions.sql",
+    "source_sha256": "0bcc113fdaa882c1da7e9607f1e114928d771508607fcb166e3db26257e1f7bc",
+    "builder": "mobile/scripts/post-mentions-activation-sql.mjs",
+    "activation_sha256": "ec5047d544ccd56f334c5080b47edb60841965e5ccdc39954f54b81a3b596ab8",
+    "activated": true,
+    "project": "hvzsbfvbepvcmofinexr",
+    "approval": "Owner explicitly answered 批准启用并只读核对 to the exact new private-record/candidate/paired-publish-edit/recipient-read request, with no real notifications, account switch or package",
+    "committed_at": "2026-11-17T03:30:15.185377+00:00",
+    "preservation": "First-only repeatable-read/advisory-lock transaction preserved all existing public/Auth/Storage rows, old public functions/ACL/RLS/policies and original triggers. Only the private delivery table/index/FKs and nine new functions were added; no backfill or old API replacement. Exact pasted artifact matched before execution.",
+    "independent_read_check": {
+      "script": "mobile/scripts/verify-post-mentions.sql",
+      "checked_at": "2026-11-17T03:30:38.13377+00:00",
+      "version": "post-mentions-v1",
+      "exact_function_bodies": 9,
+      "all_empty_search_path": true,
+      "authenticated_interfaces": 6,
+      "private_helpers": 3,
+      "anon_or_public_execute": false,
+      "mentions_rls": true,
+      "raw_client_acl_count": 0,
+      "counts": { "posts": 43, "saves": 2, "comments": 11, "mentions": 0, "profiles": 19, "storage_files": 8 },
+      "screenshots": ["post-mentions-activation-20261116.png", "post-mentions-verification-20261116.png"]
+    },
+    "retention": "No automatic expiry/physical cleanup promise; one private record per post/recipient, FK cascade on physical post/account deletion"
+  },
+  "operations": { "real_content_notification_or_interaction_write": false, "account_switch": false, "new_package": false, "owner_checklist_modified": false },
+  "pending": ["Native keyboard/IME and physical-phone acceptance", "Genuine two-account publication/recipient acceptance under its own authorized test scope", "New package", "Owned visibility/archive/recoverable-trash scope"]
+}

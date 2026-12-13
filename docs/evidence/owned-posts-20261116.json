@@ -1,0 +1,228 @@
+{
+  "decision": "D-081",
+  "date_local": "2026-11-16",
+  "scope_approved": true,
+  "scope": "ordinary posts public/only_me, recoverable archive/trash; events public",
+  "status": "compatibility004 active/verified; compatible1.0.0(7) delivered to existing TestFlight; owner installation and separately approved005 pending",
+  "hosted": {
+    "project": "hvzsbfvbepvcmofinexr",
+    "media_004": {
+      "approved": true,
+      "approval_answer": "批准004兼容准备及只读核对",
+      "approval_question_id": "call_ab691fab0fde4886a27a38451adfe051",
+      "applied": true,
+      "committed_at_utc": "2026-11-18T01:15:15.493103+00:00",
+      "verified_at_utc": "2026-11-18T01:15:52.404391+00:00",
+      "results": {
+        "preflight": {
+          "counts": {
+            "posts": 43,
+            "saves": 2,
+            "comments": 11,
+            "mentions": 0,
+            "profiles": 19,
+            "storage_files": 8
+          },
+          "checked_at": "2026-11-18T01:14:58.982931+00:00",
+          "bucket_public": true,
+          "media_missing": true,
+          "controls_missing": true,
+          "new_policy_count": 0,
+          "owner_table_missing": true
+        },
+        "activation": {
+          "sha256": "f58ce3409ad0554cc6058a80b61ed6d61b217991917f4c41c64bec395243fa09",
+          "migration": "202611160004_post_media_access.sql",
+          "checked_at": "2026-11-18T01:15:15.493103+00:00",
+          "new_functions": [
+            "post_media_access_version",
+            "post_media_readable"
+          ]
+        },
+        "verification": {
+          "counts": {
+            "posts": 43,
+            "saves": 2,
+            "comments": 11,
+            "mentions": 0,
+            "profiles": 19,
+            "storage_files": 8
+          },
+          "policy": {
+            "name": "read currently visible post images",
+            "roles": [
+              "anon",
+              "authenticated"
+            ],
+            "command": "SELECT",
+            "expression": "((bucket_id = 'post-media'::text) AND post_media_readable(name))"
+          },
+          "version": "signed-post-media-v1",
+          "functions": [
+            {
+              "name": "post_media_access_version",
+              "present": true,
+              "exact_body": true,
+              "anon_execute": true,
+              "exact_security": true,
+              "exact_volatility": true,
+              "empty_search_path": true,
+              "no_public_execute": true,
+              "authenticated_execute": true
+            },
+            {
+              "name": "post_media_readable",
+              "present": true,
+              "exact_body": true,
+              "anon_execute": true,
+              "exact_security": true,
+              "exact_volatility": true,
+              "empty_search_path": true,
+              "no_public_execute": true,
+              "authenticated_execute": true
+            }
+          ],
+          "checked_at": "2026-11-18T01:15:52.404391+00:00",
+          "bucket_public": true,
+          "owner_table_absent": true,
+          "controls_not_active": true
+        }
+      },
+      "preservation_guards_passed": [
+        "all old public/storage function definitions/security",
+        "old table/sequence ACL and RLS",
+        "old policies and triggers",
+        "all old public table rows and Auth/session/storage rows",
+        "entire original public bucket row"
+      ],
+      "real_signing_upload_or_content_actions": false
+    },
+    "controls_005": {
+      "approved": false,
+      "applied": false
+    },
+    "rollout": [
+      "compatibility004 active in Dev; do not replay",
+      "compatible1.0.0(7) Apple-valid; owner installation pending",
+      "separately approve/activate private bucket and owner management005"
+    ]
+  },
+  "verification": {
+    "sql": {
+      "passed": true,
+      "log": "/tmp/seaxx-owned-sql-final-20261116.log",
+      "fixture": "local socket PostgreSQL15, synthetic data rolled back; no hosted connection"
+    },
+    "composer_browser": {
+      "passed": 96,
+      "boundaries": "actual React/IndexedDB, mocked auth/router/native/repository"
+    },
+    "private_draft_reload": true,
+    "profile_browser": {
+      "passed": 29,
+      "boundaries": "actual React with mocked native/auth/repository"
+    },
+    "native_web_exports": {
+      "ios": {
+        "passed": true,
+        "directory": "/tmp/seaxx-owned-final-ios-20261117"
+      },
+      "web": {
+        "passed": true,
+        "directory": "/tmp/seaxx-owned-final-web-20261117"
+      },
+      "selected_Dev_backend_confirmed": true,
+      "not_an_uploaded_or_installed_build": true
+    },
+    "visual_review": {
+      "passed": true,
+      "actual_exported_UI": true,
+      "synthetic_data_only": true,
+      "sizes": [
+        [
+          393,
+          852
+        ],
+        [
+          320,
+          640
+        ],
+        [
+          320,
+          450
+        ]
+      ],
+      "horizontal_overflow": false,
+      "minimum_control_height": 44,
+      "checked": [
+        "private choice confirmation",
+        "delete confirmation/cancel",
+        "recycle bin",
+        "restore only_me",
+        "archive",
+        "short-screen confirmation controls"
+      ],
+      "preview_has_backend_config": false
+    },
+    "typecheck": {
+      "passed": true,
+      "log": "/tmp/seaxx-owned-check-final-20261117.log"
+    },
+    "lint": {
+      "passed": true,
+      "log": "/tmp/seaxx-owned-check-final-20261117.log"
+    },
+    "node": {
+      "passed": 499,
+      "log": "/tmp/seaxx-owned-tests-20261117.log"
+    },
+    "detail_comment_browser": {
+      "passed": 47,
+      "breakdown": {
+        "post_and_profile": 19,
+        "discussion": 22,
+        "compiler_fresh_comment": 6
+      },
+      "boundaries": "actual React/components/hook; synthetic auth/router/native/repositories"
+    }
+  },
+  "semantics": {
+    "restore_visibility": "only_me",
+    "automatic_emptying": false,
+    "physical_delete": false,
+    "alert_backfill": false,
+    "publication_time_refresh": false,
+    "cached_copies_retractable": false,
+    "client_signed_image_seconds": 120,
+    "server_enforced_ttl_cap": false,
+    "issued_links_may_remain_usable_until_expiry": true
+  },
+  "performed_real_content_actions": false,
+  "uploaded_package": true,
+  "phone_acceptance": false,
+  "evidence": [
+    "owned-posts-manager-20261117.png",
+    "owned-posts-trash-confirm-20261117.png",
+    "owned-posts-320-20261117.png",
+    "owned-posts-reload-20261116.png",
+    "owned-posts-composer-checks-20261117.png",
+    "post-media-access-dev-20261117.png"
+  ],
+  "remaining": [
+    "owner confirms compatible1.0.0(7) installation",
+    "separately approved005 private-bucket/owner-management activation",
+    "native/two-account acceptance"
+  ],
+  "controls_source_sha256": "8804b2d6e46dfd4b0ccb8ffaa3287d04f16f49e7e870c7586a6d4b79a2d392eb",
+  "verification_completed_local": "2026-11-17",
+  "media_source_sha256": "f58ce3409ad0554cc6058a80b61ed6d61b217991917f4c41c64bec395243fa09",
+  "media_activation": {
+    "path": "/tmp/seaxx-post-media-activation-20261117.sql",
+    "sha256": "9d25702192dd6efb1795c10a6d6b62a3417bb0c5d8aece91e6d3faad320ffa15"
+  },
+  "media_readonly_verification": {
+    "path": "/tmp/seaxx-post-media-independent-20261117.sql",
+    "sha256": "167f685a9adb3aec861e0793368c3a22052d95f0def54c770ed88fbf8d371292"
+  },
+  "delivery_receipt": "compatibility-delivery-20261117.json"
+}

@@ -1,0 +1,67 @@
+{
+  "checkedAt": "2026-11-11T00:05:59.062Z",
+  "buildId": "dee2a448-8080-4b39-b739-ad81932146a4",
+  "completedAt": "2026-11-11T00:05:32.097Z",
+  "ipa": "/tmp/seaxx-build5-20261110.ipa",
+  "ipaBytes": 22632545,
+  "ipaSha256": "3480fb4937e25fcb00b359cd3701af654309bf71e2f5e69e422a17329db9d080",
+  "bundleIdentifier": "com.seaxx.app",
+  "displayName": "SeaXX",
+  "version": "1.0.0",
+  "build": "5",
+  "minimumOS": "16.4",
+  "platforms": [
+    "iPhoneOS"
+  ],
+  "embeddedJSBytes": 4081800,
+  "presets": [
+    {
+      "id": "whale-v1",
+      "matchesSource": true
+    },
+    {
+      "id": "ray-v1",
+      "matchesSource": true
+    },
+    {
+      "id": "jelly-v1",
+      "matchesSource": true
+    },
+    {
+      "id": "shell-v1",
+      "matchesSource": true
+    },
+    {
+      "id": "turtle-v1",
+      "matchesSource": true
+    },
+    {
+      "id": "nautilus-v1",
+      "matchesSource": true
+    }
+  ],
+  "features": [
+    {
+      "value": "profile_avatar_presets_enabled",
+      "present": true
+    },
+    {
+      "value": "whale-v1",
+      "present": true
+    },
+    {
+      "value": "secureTextEntry",
+      "present": true
+    },
+    {
+      "value": "current-password",
+      "present": true
+    }
+  ],
+  "brandFishMatchesSource": true,
+  "selectedDevBackendPresent": true,
+  "iconFiles": [
+    "Payload/SeaXX.app/AppIcon60x60@2x.png",
+    "Payload/SeaXX.app/AppIcon76x76@2x~ipad.png"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "cli": {
+    "appVersionSource": "local"
+  },
+  "build": {
+    "testflight": {
+      "distribution": "store",
+      "developmentClient": false,
+      "environment": "preview",
+      "ios": {
+        "buildConfiguration": "Release"
+      }
+    }
+  },
+  "submit": {
+    "testflight": {
+      "ios": {
+        "ascAppId": "6824757123",
+        "appleTeamId": "378URJZB94"
+      }
+    }
+  }
+}

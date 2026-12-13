@@ -1,0 +1,30 @@
+{
+  "project_ref": "hvzsbfvbepvcmofinexr",
+  "migration": "202610120002_account_numbers.sql",
+  "activated_at": "2026-10-15T23:44:48.356172+00:00",
+  "artifact_sha256": "803532fa298b8e5524341d4f8709fabb7b936231044b201af68712d3c9b25d5f",
+  "preflight_at": "2026-10-15T23:43:08.368592+00:00",
+  "profiles": 17,
+  "posts": 41,
+  "numbered": 17,
+  "unique_numbers": 17,
+  "verification": {
+    "checked_at": "2026-10-15T23:45:27.531227+00:00",
+    "valid_numbers": 17,
+    "seed_numbers_match": 8,
+    "enabled_profile_triggers": 3,
+    "client_cannot_edit": true,
+    "client_cannot_allocate": true,
+    "helper_private": true,
+    "capability_enabled": true,
+    "anonymous_can_preflight": true,
+    "last_number": 17,
+    "noncycling_sequence": true
+  },
+  "preservation": "PASS: every existing profile field excluding the new number, including timestamps; all other public/Auth/Storage rows and derived search; old function security, grants, column ACLs, RLS/policies and original triggers unchanged.",
+  "backfill_mechanism": "Write lock; temporarily pause only existing timestamp/search metadata triggers and restore both. RLS and ownership/security checks remain enabled.",
+  "local_evidence": "Exact guard in fresh local Postgres, timestamp/search preservation, seed mapping, private-profile RLS, number immutability, default/custom nickname, 12 concurrent allocations and exhaustion passed; local cluster stopped.",
+  "web_evidence": "Actual own Profile displays a separate seven-digit number while retaining old name; public seeded Person display checked independently.",
+  "excluded_actions": "No genuine signup/email/session/login/credential/content/interaction/media/device change.",
+  "pending": ["genuine hosted new registration/email confirmation", "current phone core-journey acceptance", "owner-deferred mutual-chat-menu visual review"]
+}

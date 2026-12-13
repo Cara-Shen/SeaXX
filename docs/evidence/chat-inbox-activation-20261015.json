@@ -1,0 +1,22 @@
+{
+  "project_ref": "hvzsbfvbepvcmofinexr",
+  "migration": "202610150003_chat_inbox_controls.sql",
+  "activation_sha256": "ca8e4dc0bedd2cdae58fac5f86bc2f3b54738ce827016620aa652f06f03bdf4b",
+  "activated_at": "2026-10-16T00:25:20.183647+00:00",
+  "verified_at": "2026-10-16T00:25:47.217137+00:00",
+  "profiles": 17,
+  "direct_threads": 3,
+  "direct_messages": 6,
+  "group_messages": 2,
+  "preferences": 0,
+  "preservation_guard_passed": true,
+  "rls": true,
+  "anonymous_cannot_read_or_manage": true,
+  "client_cannot_directly_write": true,
+  "row_helper_private": true,
+  "direct_and_group_clear_filters": true,
+  "own_preference_realtime": true,
+  "real_pin_clear_send_or_member_operations": false,
+  "auth_or_device_operations": false,
+  "native_acceptance": "pending"
+}

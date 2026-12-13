@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>SeaXX ribbon fish</title>
+  <defs>
+    <linearGradient id="ribbon" x1="420" y1="400" x2="570" y2="720" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#C5EDF2"/></linearGradient>
+    <linearGradient id="fold" x1="210" y1="350" x2="450" y2="520" gradientUnits="userSpaceOnUse"><stop stop-color="#F8FEFF"/><stop offset="1" stop-color="#91D8E3"/></linearGradient>
+    <linearGradient id="under" x1="490" y1="570" x2="827" y2="449" gradientUnits="userSpaceOnUse"><stop stop-color="#8DD5E0"/><stop offset="1" stop-color="#E8FAFC"/></linearGradient>
+  </defs>
+  <path id="brand-background" fill="#58C9D5" d="M0 0H1024V1024H0Z"/>
+  <g id="sea-ribbon-fish">
+    <path fill="url(#fold)" d="M124 314C260 285 361 352 438 477C334 461 176 456 124 314Z"/>
+    <path fill="#FFFFFF" d="M124 314C260 285 361 352 438 477C396 446 363 425 330 417C299 353 230 322 124 314Z"/>
+    <path fill="url(#under)" d="M127 699C169 568 273 497 407 474L476 513C350 570 258 670 127 699Z"/>
+    <path fill="url(#ribbon)" d="M127 699C208 544 320 498 419 473C518 382 613 314 714 326C829 314 902 382 901 479C898 595 815 698 727 699C646 707 592 650 522 623C450 586 411 594 352 640C280 696 203 718 127 699Z"/>
+    <path fill="url(#under)" d="M439 574C557 480 654 399 753 401C815 401 865 432 895 481C892 420 842 370 780 369C649 363 547 487 439 574Z"/>
+    <path fill="#58C9D5" d="M459 573C584 489 670 417 753 417C821 416 863 444 894 482C866 554 801 587 739 580C652 571 607 523 540 545C511 554 485 565 459 573Z"/>
+    <path fill="#FFFFFF" d="M459 573C530 537 575 536 627 557C675 576 715 611 764 617C821 626 867 579 895 506C880 595 816 669 749 664C673 659 626 599 557 592C519 587 490 587 459 573Z"/>
+    <circle cx="821" cy="487" r="27" fill="#FFFFFF"/>
+  </g>
+</svg>

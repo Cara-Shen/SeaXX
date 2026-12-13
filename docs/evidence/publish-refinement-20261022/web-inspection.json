@@ -1,0 +1,424 @@
+{
+  "environment": "Actual exported React Native Web UI; synthetic isolated account; all external HTTP/WebSocket requests intercepted. Not native phone acceptance.",
+  "profileGeometry": {
+    "plus": {
+      "x": 157.203125,
+      "y": 787,
+      "width": 78.59375,
+      "height": 55
+    },
+    "items": [
+      {
+        "label": "首页",
+        "button": {
+          "x": 0,
+          "y": 787,
+          "width": 78.59375,
+          "height": 55
+        },
+        "visual": {
+          "x": 27.296875,
+          "y": 794,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "社区",
+        "button": {
+          "x": 78.59375,
+          "y": 787,
+          "width": 78.609375,
+          "height": 55
+        },
+        "visual": {
+          "x": 105.890625,
+          "y": 794,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "发布内容",
+        "button": {
+          "x": 157.203125,
+          "y": 787,
+          "width": 78.59375,
+          "height": 55
+        },
+        "visual": {
+          "x": 174.5,
+          "y": 794.5,
+          "width": 44,
+          "height": 40
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "消息",
+        "button": {
+          "x": 235.796875,
+          "y": 787,
+          "width": 78.609375,
+          "height": 55
+        },
+        "visual": {
+          "x": 263.09375,
+          "y": 794,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "我的",
+        "button": {
+          "x": 314.40625,
+          "y": 787,
+          "width": 78.59375,
+          "height": 55
+        },
+        "visual": {
+          "x": 341.703125,
+          "y": 794,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      }
+    ],
+    "graphic": {
+      "x": 174.5,
+      "y": 794.5,
+      "width": 44,
+      "height": 40
+    },
+    "bar": {
+      "x": 0,
+      "y": 785,
+      "width": 393,
+      "height": 59
+    },
+    "overflow": false
+  },
+  "messagesGeometry": {
+    "plus": {
+      "x": 157.203125,
+      "y": 787,
+      "width": 78.59375,
+      "height": 55
+    },
+    "items": [
+      {
+        "label": "首页",
+        "button": {
+          "x": 0,
+          "y": 787,
+          "width": 78.59375,
+          "height": 55
+        },
+        "visual": {
+          "x": 27.296875,
+          "y": 794,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "社区",
+        "button": {
+          "x": 78.59375,
+          "y": 787,
+          "width": 78.609375,
+          "height": 55
+        },
+        "visual": {
+          "x": 105.890625,
+          "y": 794,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "发布内容",
+        "button": {
+          "x": 157.203125,
+          "y": 787,
+          "width": 78.59375,
+          "height": 55
+        },
+        "visual": {
+          "x": 174.5,
+          "y": 794.5,
+          "width": 44,
+          "height": 40
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "消息",
+        "button": {
+          "x": 235.796875,
+          "y": 787,
+          "width": 78.609375,
+          "height": 55
+        },
+        "visual": {
+          "x": 263.09375,
+          "y": 794,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "我的",
+        "button": {
+          "x": 314.40625,
+          "y": 787,
+          "width": 78.59375,
+          "height": 55
+        },
+        "visual": {
+          "x": 341.703125,
+          "y": 794,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      }
+    ],
+    "graphic": {
+      "x": 174.5,
+      "y": 794.5,
+      "width": 44,
+      "height": 40
+    },
+    "bar": {
+      "x": 0,
+      "y": 785,
+      "width": 393,
+      "height": 59
+    },
+    "overflow": false
+  },
+  "narrowNavigation": {
+    "plus": {
+      "x": 128,
+      "y": 575,
+      "width": 64,
+      "height": 55
+    },
+    "items": [
+      {
+        "label": "首页",
+        "button": {
+          "x": 0,
+          "y": 575,
+          "width": 64,
+          "height": 55
+        },
+        "visual": {
+          "x": 20,
+          "y": 582,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "社区",
+        "button": {
+          "x": 64,
+          "y": 575,
+          "width": 64,
+          "height": 55
+        },
+        "visual": {
+          "x": 84,
+          "y": 582,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "发布内容",
+        "button": {
+          "x": 128,
+          "y": 575,
+          "width": 64,
+          "height": 55
+        },
+        "visual": {
+          "x": 138,
+          "y": 582.5,
+          "width": 44,
+          "height": 40
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "消息",
+        "button": {
+          "x": 192,
+          "y": 575,
+          "width": 64,
+          "height": 55
+        },
+        "visual": {
+          "x": 212,
+          "y": 582,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      },
+      {
+        "label": "我的",
+        "button": {
+          "x": 256,
+          "y": 575,
+          "width": 64,
+          "height": 55
+        },
+        "visual": {
+          "x": 276,
+          "y": 582,
+          "width": 24,
+          "height": 41
+        },
+        "centerDelta": 0
+      }
+    ],
+    "graphic": {
+      "x": 138,
+      "y": 582.5,
+      "width": 44,
+      "height": 40
+    },
+    "bar": {
+      "x": 0,
+      "y": 573,
+      "width": 320,
+      "height": 59
+    },
+    "overflow": false
+  },
+  "narrow": {
+    "overflow": false,
+    "actions": [
+      {
+        "name": "返回",
+        "rect": {
+          "x": 12,
+          "y": 8,
+          "width": 44,
+          "height": 44
+        }
+      },
+      {
+        "name": "存草稿",
+        "rect": {
+          "x": 175.296875,
+          "y": 8,
+          "width": 46.703125,
+          "height": 44
+        }
+      },
+      {
+        "name": "发布动态",
+        "rect": {
+          "x": 228,
+          "y": 8,
+          "width": 80,
+          "height": 44
+        }
+      }
+    ]
+  },
+  "mediaOnly": {
+    "album": 1,
+    "camera": 1,
+    "text": 0,
+    "event": 0,
+    "drafts": 0
+  },
+  "shortScreen": {
+    "viewportHeight": 280,
+    "cancel": {
+      "x": 20,
+      "y": 220,
+      "width": 280,
+      "height": 48
+    },
+    "reachable": true
+  },
+  "errors": [],
+  "mockedRequests": [
+    {
+      "method": "GET",
+      "path": "/rest/v1/profiles"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/profile_received_saves"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/profile_social_counts"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/profiles"
+    },
+    {
+      "method": "HEAD",
+      "path": "/rest/v1/posts"
+    },
+    {
+      "method": "HEAD",
+      "path": "/rest/v1/saved_items"
+    },
+    {
+      "method": "HEAD",
+      "path": "/rest/v1/comments"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/posts"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/saved_items"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/profile_company"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/activity_inbox_summary"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/chat_inbox"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/chat_inbox"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/tags"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "batch_id": "seaxx-cold-start-20261012-v1",
+  "project_ref": "hvzsbfvbepvcmofinexr",
+  "environment": "SeaXX Dev",
+  "status": "committed_and_web_read_verified",
+  "checked_at": "2026-10-13T02:35:04.531489+00:00",
+  "local_date": "2026-10-12",
+  "decision": "D-050",
+  "default_name_unchanged": "xx",
+  "source_sha256": "161495628f2d4014dc7b90fd56ce72eb1fc2f9137b3e3789d2153375aa516d87",
+  "previous_receipt": "cold-start-20261012.name-update-receipt.json",
+  "renamed_profiles": [
+    {"id": "ec120000-0000-4000-8000-000000000001", "name": "xx_0000001"},
+    {"id": "ec120000-0000-4000-8000-000000000002", "name": "xx_0000002"},
+    {"id": "ec120000-0000-4000-8000-000000000003", "name": "xx_0000003"},
+    {"id": "ec120000-0000-4000-8000-000000000004", "name": "xx_0000004"},
+    {"id": "ec120000-0000-4000-8000-000000000005", "name": "xx_0000005"},
+    {"id": "ec120000-0000-4000-8000-000000000006", "name": "xx_0000006"},
+    {"id": "ec120000-0000-4000-8000-000000000007", "name": "xx_0000007"},
+    {"id": "ec120000-0000-4000-8000-000000000008", "name": "xx_0000008"}
+  ],
+  "matching_auth_display_name_metadata_updated": 8,
+  "transaction_checks": {
+    "exact_prior_names_and_sealed_manifests": "pass",
+    "no_existing_numbered_name_collision": "pass",
+    "eight_principals_remain_non_login": "pass",
+    "credentials_identities_sessions_bans_manifests_unchanged": "pass",
+    "unrelated_public_auth_storage_rows_unchanged": "pass",
+    "public_function_contents_and_security_unchanged": "pass",
+    "exact_profile_and_metadata_names_confirmed": "pass"
+  },
+  "counts_after": {"profiles": 17, "posts": 41},
+  "web_checks": {"home_names": "pass", "person_name_avatar_disclosure": "pass"},
+  "web_evidence": "/tmp/seaxx-numbered-persona-20261012.png",
+  "local_validation": {"node_tests_passed": 241, "typecheck": "pass", "lint": "pass"},
+  "execution_note": "Exact eight display names changed once, not a new import or global allocator. Historical pack and earlier receipts remain unchanged. Do not replay."
+}

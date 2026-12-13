@@ -1,0 +1,23 @@
+{
+  "project_ref": "hvzsbfvbepvcmofinexr",
+  "migration": "202610150002_activity_inbox.sql",
+  "activation_checked_at": "2026-10-15T23:16:20.936615+00:00",
+  "artifact_sha256": "97601c3692eb5c1d69ec7cb4aaead25698093f77dd8c61c0828122f5d05406f6",
+  "profiles": 17,
+  "posts": 41,
+  "messages": 4,
+  "preservation_guard": "PASS: public and selected Auth/Storage data, existing relations/grants/RLS/policies/triggers and functions unchanged",
+  "verification": {
+    "checked_at": "2026-10-15T23:17:12.445001+00:00",
+    "functions": 3,
+    "authenticated_feed": true,
+    "authenticated_summary": true,
+    "helper_private": true,
+    "anon_denied": true,
+    "public_denied": true
+  },
+  "web_reads": "Current signed-in preview account: summary and category feeds return genuine empty activity, not missing service.",
+  "editor_note": "The first verification replacement appended to Monaco rather than replacing the document. Fresh-only guard rejected replay before changes. Full-document selection/paste then ran the pure read-only verification successfully; migration was not reapplied.",
+  "assistant_real_actions": "No interactions, uploads, profile/Auth changes, push or device operation. Only the approved function migration and read-only checks.",
+  "pending": ["genuine mutual-menu owner/device visual review", "new-interaction notification native acceptance", "push, unread history and identity rosters remain outside this slice"]
+}

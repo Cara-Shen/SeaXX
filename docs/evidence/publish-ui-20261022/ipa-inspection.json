@@ -1,0 +1,14 @@
+{
+  "bundleIdentifier": "com.seaxx.app",
+  "version": "1.0.0",
+  "build": "2",
+  "minimumOS": "16.4",
+  "platforms": [
+    "iPhoneOS"
+  ],
+  "embeddedBundleBytes": 4037668,
+  "newPublishMediaStylePresent": true,
+  "selectedDevBackendPresent": true,
+  "bytes": 24777314,
+  "sha256": "a75d890d6324d57bba5e46728c1fdef3f2151878873b8ab1e254e99eb23da392"
+}

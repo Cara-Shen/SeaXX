@@ -1,0 +1,41 @@
+# Preserve the exclusions from .gitignore when packaging for EAS.
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+.env
+.env.*
+.env*.local
+*.tsbuildinfo
+example
+/ios
+/android
+
+# Local guidance, QA records, backend operations and editor state are not
+# inputs to the mobile binary. Keep the one build hook EAS executes.
+/.claude
+/.codex
+/.agents
+/.vscode
+/AGENTS.md
+/CLAUDE.md
+/README.md
+/content
+/supabase
+/tests
+/scripts/*
+!/scripts/check-testflight-config.cjs

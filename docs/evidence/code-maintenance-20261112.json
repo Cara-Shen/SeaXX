@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-12",
+  "scope": "Local feature-area code maintenance under D-074; no new product capability, cloud operation, native package or upload.",
+  "areas": [
+    {"area": "Navigation and shared UI", "review": "25 route roots and their local import graph, platform siblings, shared controls and styles", "change": "Removed unreachable starter components, unused old cards and reset command; missing media uses a neutral unavailable placeholder, not invented generated artwork."},
+    {"area": "Home, discovery, search and community", "review": "Feed/repository ordering, topic and resource compatibility, current recommendation seams and genuine-error behavior", "change": "Cover metadata and media reads run concurrently; media grouping appends locally instead of repeatedly cloning arrays. Removed obsolete uncalled discover/resource-list methods, not legacy resource search/detail."},
+    {"area": "Post and event composition, editing and drafts", "review": "Standalone route state, legacy saved fields, explicit saving, media originals, references and uncertain-publication holds", "change": "One draft state per standalone composer replaces the retired two-mode form record; removed obsolete reset/classification/editor helpers. Saved format, hidden legacy topic, five-tag guard and recovery paths remain."},
+    {"area": "Comments, likes, saves, reporting and sharing", "review": "Existing interaction guards, retained input, unknown results, receipt privacy and live component references", "change": "Removed unreferenced styles only; no interaction protocol, count rule or permission change."},
+    {"area": "Direct chat, event groups and activity inbox", "review": "Pending-intent and account boundaries, history/clear semantics, subscriptions and fallback mounting", "change": "Removed unreferenced feedback styles only; legacy capability fallback and media/member safety retained."},
+    {"area": "Profile, authentication, company and avatars", "review": "Independent editor, dirty/single-flight guards, owner scoping, canonical save, upload/cache and session bootstrap", "change": "Removed unused Profile comment count and its query; published/saved counts and all social/activity aggregates remain. Corrected leftover provisional branding."},
+    {"area": "Documentation and build boundaries", "review": "Current bilingual scope against accepted decisions, route exports, dependencies and immutable baseline", "change": "Replaced superseded scope preambles; corrected obsolete inbox filters, system-first sharing, avatar and tag-discovery guidance. Decision history, applied migrations, native dependencies and versioned assets retained."}
+  ],
+  "size": {"typescriptFilesBefore": 169, "typescriptFilesAfter": 158, "sourceLinesBefore": 11644, "sourceLinesAfter": 10591, "removedFiles": 13, "routeRootsRetained": 25, "runtimeReachableModules": 157, "remainingNonRuntimeFile": "src/types/styles.d.ts"},
+  "removedFiles": [
+    "mobile/src/hooks/use-color-scheme.ts", "mobile/src/hooks/use-color-scheme.web.ts",
+    "mobile/src/components/animated-icon.tsx", "mobile/src/components/animated-icon.web.tsx", "mobile/src/components/animated-icon.module.css",
+    "mobile/src/components/app-tabs.tsx", "mobile/src/components/app-tabs.web.tsx",
+    "mobile/src/components/hint-row.tsx", "mobile/src/components/themed-view.tsx", "mobile/src/components/topic-tag-editor.tsx",
+    "mobile/src/components/web-badge.tsx", "mobile/src/components/ui/collapsible.tsx", "mobile/scripts/reset-project.js"
+  ],
+  "retainedSeams": ["Replaceable TagRecommender and versioned recommendation/capability interfaces", "Older-environment fallbacks and legacy resource/search/deep links", "Legacy saved-draft fields, media original bytes and publication holds", "Ordered multi-media/video metadata without exposing unfinished upload controls", "Account, visibility, receipt and permission boundaries"],
+  "verification": {
+    "baselineNodeTests": 451,
+    "finalNodeTests": {"passed": 456, "failed": 0, "skipped": 0, "log": "/tmp/seaxx-code-audit-tests-final.log"},
+    "compilerAndLint": {"result": "pass", "permanentGuardsAdded": ["noUnusedLocals", "noUnusedParameters"], "log": "/tmp/seaxx-code-audit-check-final.log"},
+    "browser": {"profileChecks": 27, "composerChecks": 50, "completeReload": "pass: synthetic event text, poster bytes and user reference persist; exact isolated probe cleaned", "boundary": "Actual React and Web IndexedDB; Auth/native/network/publishing boundaries mocked. No Supabase or real account writes.", "screenshot": "code-maintenance-20261112.png"},
+    "iosJavascriptExport": "/tmp/seaxx-code-audit-ios-20261112",
+    "webExport": "/tmp/seaxx-code-audit-web-20261112",
+    "v1ArchiveSha256": "f935661322ea64332ae0f860fef475219c723342d10cf15aae7621ba227a3090"
+  },
+  "recovery": {"temporarySourceTestConfigBackup": "/tmp/seaxx-code-cleanup.nlr8PM/before-cleanup.tar.gz", "note": "Pre-cleanup source/tests/package/tsconfig/reset-script snapshot only; not a user-data backup or a backup of all later documentation/fixture edits. Temporary files may be cleared by the OS."},
+  "limits": ["Not a formal security audit or proof of bug-free behavior on every device.", "No physical iPhone, genuine two-account, cloud SQL or real publication/interaction acceptance was performed this round.", "Existing native/weak-network checks, root-comment response-loss limitation, event publication recovery and future retention/business decisions remain open.", "TestFlight remains 1.0.0(6); no native build, signing, upload or release approval implied."]
+}

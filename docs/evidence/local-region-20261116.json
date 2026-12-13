@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-16",
+  "decision": "D-077",
+  "owner_selection": "Second design: region information bar and separate full-height city page; extend later only for selected needs",
+  "implementation": {
+    "home": "Local-only location/current city at left, Choose/Change Region at right",
+    "route": "/select-city",
+    "flow": "Initial Local entry without a city opens selection; cancel preserves selection; canonical pick returns directly",
+    "state": "Memory-only HomeRegionProvider inside the existing account-keyed workspace; no URL/callback or persistent region state",
+    "preserved": "Six-city catalog/aliases, public-author region query, Home order/masonry/swipes/refresh, compact publishing city insertion"
+  },
+  "verification": {
+    "node": { "passed": 460, "failed": 0, "skipped": 0 },
+    "typecheck": "passed",
+    "lint": "passed",
+    "exports": { "web": "passed", "ios_javascript": "passed" },
+    "browser": {
+      "home_city_checks_passed": 22,
+      "auth_checks_passed": 18,
+      "boundary": "Actual React/source components and region provider; router/Auth/repositories/native gestures are explicit mocks, no genuine interaction writes",
+      "covers": "Initial open, single header, cancel, aliases, unknown/empty search, pick/return, city change and scroll-container reset, view switching, refresh and account reset"
+    },
+    "actual_exported_web": {
+      "widths": [393, 320],
+      "horizontal_overflow": false,
+      "change_and_return_height": 44,
+      "search_height": 48,
+      "search_font_size": 16,
+      "city_row_height": 68,
+      "alias_search_and_cancel_preserves_city": "passed",
+      "screenshots": ["local-information-bar-20261116.png", "local-city-picker-20261116.png"]
+    }
+  },
+  "operations": { "cloud_writes": false, "device_location": false, "dependency_changes": false, "new_package_uploaded": false, "owner_checklist_modified": false },
+  "pending": ["New package approval/delivery", "Physical-phone navigation, keyboard and gesture acceptance", "C: Search feedback"]
+}

@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-16",
+  "decision": "D-076",
+  "scope": "Owner phone checklist A: existing email authentication UI and confirmed-session handoff",
+  "changes": [
+    "Full-height pushed Sign-in/Sign-up route; compact white SeaXX form",
+    "Independent 48pt clear and password visibility controls; iOS ASCII keyboard hints",
+    "Chinese auth-code feedback without exposing arbitrary server messages",
+    "Confirmed-session exit guard handles intentional account-keyed route remount; retains avatar onboarding and ignores unmounted submissions"
+  ],
+  "verification": {
+    "node_tests": { "passed": 460, "failed": 0, "skipped": 0 },
+    "browser_checks": {
+      "passed": 18,
+      "harness": "mobile/scripts/auth-flow-browser.cjs",
+      "boundary": "Actual React, SignIn, shared inputs, avatar picker and account-keyed root; native/auth/router/storage mocked; no genuine authentication",
+      "covers": "Clear/focus, masking/whitespace, pending controls/single-flight, failures retain input, session-before-response remount, one navigation, avatar onboarding, bootstrap and late-response guards"
+    },
+    "typecheck": "passed",
+    "lint": "passed",
+    "exports": { "web": "passed", "ios_javascript": "passed" },
+    "actual_exported_web": {
+      "widths": [393, 320],
+      "horizontal_overflow": false,
+      "minimum_control_height": 44,
+      "clear_and_visibility_width": 48,
+      "registration_avatar_options": 6,
+      "console_errors_observed": 0,
+      "screenshot": "auth-page-20261116.png"
+    }
+  },
+  "unchanged_boundaries": ["Account publishing isolation", "Password recovery", "Backend permissions and migrations", "User data", "Accepted MVP v1 archive"],
+  "pending": ["Physical-phone keyboard/navigation acceptance", "New package approval and delivery", "Phone/WeChat service decisions", "Account closure and retention policy", "Operator permissions", "B: Local entry design alternatives before implementation"],
+  "operations": { "real_signup_or_login": false, "cloud_writes": false, "email_sent": false, "build_uploaded": false, "owner_checklist_modified": false }
+}

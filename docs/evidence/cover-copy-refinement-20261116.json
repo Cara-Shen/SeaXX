@@ -1,0 +1,114 @@
+{
+  "date": "2026-11-16",
+  "decision": "D-079",
+  "scope": "Phone-feedback D, independent generated-cover copy only",
+  "stage": "Three-step client locally verified; exact owner-approved migration active and read-verified in SeaXX Dev; package/phone pending",
+  "behavior": "Separate full-height cover writing -> cover/style preview -> title/body publishing. Top Draft/bottom Publish in final form; one account-keyed form retains state on step/system Back. Independent optional80-character copy, blank/title fallback, explicit drafts including cover-only recovery, owner edit/clear atomic with text/tags, shared post rendering; photos bypass the text steps.",
+  "verification": {
+    "node_tests": {
+      "passed": 475,
+      "failed": 0,
+      "skipped": 0
+    },
+    "typecheck": "passed",
+    "lint": "passed",
+    "exports": {
+      "dev_ios_javascript": "passed",
+      "dev_web": "passed",
+      "isolated_preview_web": "passed with configured backend absent"
+    },
+    "browser_checks": {
+      "passed": 66,
+      "harness": "mobile/scripts/composer-drafts-browser.cjs",
+      "boundary": "Actual React composer/entry/owned editor and real Web IndexedDB, native/Auth/router/repository mocks; no genuine user or remote writes",
+      "covers": "Task-separated steps, system and explicit Back, max80 guard/input retention, cover-only draft/close-save/recovery, final-form independence, reopening cover, missing capability before hold, uncertain publication, owner copy edit/clear, prior reference/picker/IME regressions",
+      "full_page_reload": "Passed cover copy, body, reference and poster-byte restoration, then exact synthetic fixture cleanup"
+    },
+    "actual_exported_preview": {
+      "boundary": "Actual copied PublishComposer/TextCoverFlow and shared UI in isolated Expo route, mocked Auth/repository and no configured backend; not a genuine signed-in user or physical device",
+      "widths": [
+        393,
+        320
+      ],
+      "horizontal_overflow": false,
+      "style_target_height": 88,
+      "checks": "Writing/style/details show separate tasks; forward/back retains distinct title/body/copy and style; all3 steps at393/320 have no horizontal overflow; bottom Publish remains reachable at320x640; no observed console errors",
+      "screenshots": [
+        "cover-copy-editor-20261116.png",
+        "cover-copy-style-step-20261116.png",
+        "cover-copy-publish-step-20261116.png",
+        "cover-copy-320-20261116.png",
+        "cover-composer-checks-20261116.png",
+        "cover-draft-reload-20261116.png"
+      ],
+      "copy_input_min_height": 140,
+      "next_target_height": 44,
+      "publish_target_height": 52,
+      "writing_card_height": {
+        "393pt": 320.90625,
+        "320pt": 300
+      },
+      "writing_surface": "Compact centered white paper, pale blue canvas, subtle border/shadow; other steps unchanged"
+    },
+    "local_sql": {
+      "runner": "mobile/scripts/test-post-cover-text.cjs",
+      "passed": true,
+      "boundary": "Fresh socket-only synthetic PostgreSQL15, actual prior taxonomy/custom-tag functions and new guarded artifact, rolled back and stopped",
+      "covers": "Old data/functions/security preservation, no replay, owner/active/moderation checks, invoker/grants, atomic text/tags/copy, invalid input rollback, Unicode80, clear without tag loss"
+    }
+  },
+  "migration": {
+    "file": "202611160002_post_cover_text.sql",
+    "sha256": "4c1dc054728b74cd8954f3b179314a33a4e24a07e18a98853459180fb554183d",
+    "builder": "mobile/scripts/post-cover-text-activation-sql.mjs",
+    "activation_artifact_sha256": "250a64c5dcf14fe227a61b8884c10a12a6b2736a5fdfbc040c1ef7d3906d625b",
+    "independent_check": "mobile/scripts/verify-post-cover-text.sql",
+    "activated": true,
+    "permissions": "New nullable post column under existing table grants/RLS; authenticated-only capability and invoker owner-edit wrapper; no existing function or policy/grant replacement",
+    "project": "hvzsbfvbepvcmofinexr",
+    "approval": "Owner explicitly answered 批准启用及只读核对 to the exact 202611160002_post_cover_text.sql request; separate UI feedback requests three reference-based steps.",
+    "committed_at": "2026-11-17T02:38:30.494743+00:00",
+    "preservation": "Guarded first-only transaction passed all old row keys/data/functions/ACL/RLS/policy/trigger fingerprints, adding only the new null copy field; no replay",
+    "independent_verification": {
+      "checked_at": "2026-11-17T02:38:43.115635+00:00",
+      "exact_source_md5": [
+        "6da151cf8179732fe8be26d369db563d",
+        "36788f88936cdaeac7d5e519c67d3b33"
+      ],
+      "invoker_empty_search_path_exact_authenticated_grants": true,
+      "anon_and_public_execute": false,
+      "nullable_column_with_1_to_80_character_constraint": true,
+      "before_after_counts": {
+        "profiles": 19,
+        "posts": 43,
+        "comments": 11,
+        "saves": 2,
+        "storage_files": 8
+      },
+      "new_copy_rows": 0,
+      "authenticated_role_read": {
+        "capability": true,
+        "visible_posts": 43,
+        "old_copy_rows": 0,
+        "checked_at": "2026-11-17T02:39:30.493634+00:00",
+        "boundary": "Read-only transaction-local SQL role without user JWT, rolled back; no real login or publication"
+      },
+      "screenshots": [
+        "cover-text-activation-20261116.png",
+        "cover-text-role-read-20261116.png"
+      ]
+    }
+  },
+  "operations": {
+    "approved_cloud_schema_activation": true,
+    "user_content_or_interaction_write": false,
+    "genuine_login_publication_or_upload": false,
+    "new_package_uploaded": false,
+    "owner_checklist_modified": false
+  },
+  "pending": [
+    "Real publication and native keyboard/step-back/draft acceptance",
+    "New package",
+    "Remaining D owned visibility/archive/recoverable-trash scope; typed @ separately tracked in post-mentions-20261116.json"
+  ]
+}

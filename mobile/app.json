@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "SeaXX",
+    "slug": "seaxx",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "seaxx",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.seaxx.app",
+      "buildNumber": "8",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "icon": "./assets/images/icon.png"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#58C9D5",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "允许选择图片用于发布帖子。",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "380b3f4e-f0ee-4f4b-aea5-34369ef662a9"
+      }
+    },
+    "owner": "carashen"
+  }
+}

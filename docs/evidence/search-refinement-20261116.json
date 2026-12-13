@@ -1,0 +1,64 @@
+{
+  "date": "2026-11-16",
+  "decision": "D-078",
+  "scope": "Owner phone-feedback C: full-height Search, two-column/grouped results and useful supported post filters",
+  "stage": "Locally verified; exact migration owner-approved, committed in SeaXX Dev and independently read-verified; package/phone pending",
+  "verification": {
+    "node_tests": { "passed": 468, "failed": 0, "skipped": 0 },
+    "typecheck": "passed",
+    "lint": "passed",
+    "exports": { "dev_web": "passed, existing configured backend verified", "dev_ios_javascript": "passed", "isolated_fixture_web": "passed, configured backend absent verified" },
+    "browser_checks": {
+      "passed": 24,
+      "harness": "mobile/scripts/search-browser.cjs",
+      "boundary": "Actual React Search/cards/filter panel/focus-read code, explicit router/Auth/native/repository mocks; no genuine interaction or cloud write",
+      "covers": "Grouping/masonry, correct navigation, filters draft/cancel/apply/reset, detail return retention, empty/failure/retry, stale-query suppression, history confirmation/account isolation, missing/failed capability and selection accessibility"
+    },
+    "actual_exported_web": {
+      "data": "Existing local fixture data; isolated UI preview, not hosted search acceptance",
+      "widths": [393, 320],
+      "horizontal_overflow": false,
+      "columns_at_320": [148, 148],
+      "query_font": 16,
+      "scope_height": 48,
+      "filter_option_height": 44,
+      "apply_height": 54,
+      "checked_radio_state": "confirmed on actual React Native Web DOM",
+      "filter_control": { "icon": "shared chevronDown", "label_icon_center_delta": 0, "widths": [393, 320], "labels_checked": ["筛选", "已筛选"] },
+      "console_errors_observed": 0,
+      "screenshots": ["search-results-20261116.png", "search-filters-20261116.png", "search-filters-detail-20261116.png", "search-filter-control-20261116.png"]
+    },
+    "local_sql": {
+      "runner": "mobile/scripts/test-search-filters.cjs",
+      "passed": true,
+      "covers": "Filtering before30 cap, exact-title/latest order, windows/media, draft/future/private/inactive/stale exclusions for anonymous/authenticated, input validation, invoker rights/exact execution grants, old-data/security/function preservation and replay rejection",
+      "limitation": "Fresh synthetic PostgreSQL15 with a stand-in text-match operator; not hosted PGroonga semantic/performance acceptance"
+    }
+  },
+  "migration": {
+    "file": "202611160001_search_filters.sql",
+    "sha256": "0670ea7bef460f0f996ffa980c218f00eec5ee4af2eb11f991dd208331a427ea",
+    "builder": "mobile/scripts/search-filters-activation-sql.mjs",
+    "functions": ["post_search_version()", "search_public_posts_v1(text,text,integer,text,integer)"],
+    "version": "post-search-v1",
+    "permissions": "Invoker rights; only owner/anon/authenticated execution, no old table grants/RLS changes",
+    "activated": true,
+    "project": "hvzsbfvbepvcmofinexr",
+    "approval": "Owner: 可以。开始吧，然后继续下一项。 Following the exact pending read-only Search migration request and centered-arrow fix.",
+    "activation_artifact_sha256": "ca4673861c5e3193c8a59d4e36d326d6ce64cdb471ea673fc35fe59b5a632526",
+    "committed_at": "2026-11-17T02:07:22.641696+00:00",
+    "preservation": "Guarded first-only transaction passed old public/auth/storage data, public function and ACL/RLS/policy/trigger fingerprints; no replay",
+    "independent_verification": {
+      "script": "mobile/scripts/verify-search-filters.sql",
+      "checked_at": "2026-11-17T02:08:53.505948+00:00",
+      "exact_body_invoker_grants_empty_search_path": true,
+      "version_source_md5": "517c1cf9ba4180a9241e01b661fe0502",
+      "search_source_md5": "15b52667e340440c21fa19b972191166",
+      "before_and_after_counts": { "profiles": 19, "posts": 43, "comments": 11, "saves": 2, "storage_files": 8 },
+      "hosted_role_reads": { "roles": ["anon", "authenticated"], "query": "仓储", "matched": 6, "text": 6, "images": 0, "visibility_valid": true, "boundary": "Transaction-local SQL roles without user JWT, each rolled back; not genuine device/session acceptance or complete full-text performance testing" },
+      "screenshots": ["search-anon-read-20261116.png", "search-activation-20261116.png"]
+    }
+  },
+  "operations": { "approved_cloud_schema_activation": true, "user_content_or_interaction_write": false, "genuine_login_or_interaction": false, "search_history_uploaded": false, "new_package_uploaded": false, "owner_checklist_modified": false },
+  "pending": ["Genuine hosted search/physical-phone acceptance and broader full-text performance", "New package", "D: Publishing feedback"]
+}

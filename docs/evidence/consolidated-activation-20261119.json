@@ -1,0 +1,366 @@
+{
+  "date_local": "2026-11-19",
+  "project": "hvzsbfvbepvcmofinexr",
+  "approval_question_id": "call_e86d3c6cfcea4d16a19fd1666af35f74",
+  "approval_answer": "批准整包上传；确认安装后再启用三项变更",
+  "installation_confirmed_by_owner": true,
+  "installation_confirmation": "8号已安装，可以启用那三项后台变更了。",
+  "buildNumber": "8",
+  "status": "three exact migrations committed atomically and independently verified; phone retest pending",
+  "migrations": [
+    {
+      "file": "202611160005_owned_posts.sql",
+      "sha256": "8804b2d6e46dfd4b0ccb8ffaa3287d04f16f49e7e870c7586a6d4b79a2d392eb",
+      "applied": true,
+      "committed_at_utc": "2026-11-19T11:13:36.75699+00:00"
+    },
+    {
+      "file": "202611170001_post_media_edits.sql",
+      "sha256": "2e5d54e2f9620d3da19328e294fb919ea01801621bcc4740fced51f8a9709ea8",
+      "applied": true,
+      "committed_at_utc": "2026-11-19T11:13:36.75699+00:00"
+    },
+    {
+      "file": "202611170002_direct_message_actions.sql",
+      "sha256": "0b72a57dd0fa4152224b74196b0ae4b4a92adada5ad4e64666820d5d8df37e3d",
+      "applied": true,
+      "committed_at_utc": "2026-11-19T11:13:36.75699+00:00"
+    }
+  ],
+  "atomic_transaction": true,
+  "activation_sql_sha256": "9d29a21796030dbbe91fb638f74bc75506cf337be6ff6150461662c9c9ec91e2",
+  "preflight_sql_sha256": "4348a714aa0942b51f86889a6672363a84e5f397e52fb359ae8fcbb82c624a61",
+  "performed_genuine_content_or_interaction_writes": false,
+  "commit": {
+    "versions": {
+      "management": "owned-posts-v1",
+      "media_edit": "post-media-edits-v1",
+      "direct_actions": "direct-message-actions-v1"
+    },
+    "checked_at": "2026-11-19T11:13:36.75699+00:00",
+    "migrations": [
+      {
+        "file": "202611160005_owned_posts.sql",
+        "sha256": "8804b2d6e46dfd4b0ccb8ffaa3287d04f16f49e7e870c7586a6d4b79a2d392eb"
+      },
+      {
+        "file": "202611170001_post_media_edits.sql",
+        "sha256": "2e5d54e2f9620d3da19328e294fb919ea01801621bcc4740fced51f8a9709ea8"
+      },
+      {
+        "file": "202611170002_direct_message_actions.sql",
+        "sha256": "0b72a57dd0fa4152224b74196b0ae4b4a92adada5ad4e64666820d5d8df37e3d"
+      }
+    ],
+    "project_ref": "hvzsbfvbepvcmofinexr",
+    "bucket_public": false
+  },
+  "preflight": {
+    "counts": {
+      "posts": 43,
+      "saves": 2,
+      "comments": 11,
+      "profiles": 19,
+      "post_media": 2,
+      "stored_files": 8,
+      "direct_messages": 8
+    },
+    "checked_at": "2026-11-19T11:12:47.66503+00:00",
+    "bucket_public": true,
+    "compatibility": "signed-post-media-v1",
+    "all_three_missing": true
+  },
+  "verified_at_utc": "2026-11-19T11:15:38.22096+00:00",
+  "independent_verification": {
+    "counts": {
+      "posts": 43,
+      "saves": 2,
+      "comments": 11,
+      "profiles": 19,
+      "post_media": 2,
+      "stored_files": 8,
+      "direct_messages": 8
+    },
+    "guards": 2,
+    "versions": {
+      "management": "owned-posts-v1",
+      "media_edit": "post-media-edits-v1",
+      "direct_actions": "direct-message-actions-v1"
+    },
+    "functions": [
+      {
+        "name": "owned_posts_version",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_execute": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "guard_post_owner_state",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_execute": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "owned_post_state",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_execute": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "owned_posts_page",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_execute": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "owned_posts_counts",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_execute": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "change_owned_post",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_execute": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "publish_owned_post_managed",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_execute": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "edit_owned_post_managed",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_execute": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "post_media_access_version",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_execute": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "post_media_readable",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_execute": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "post_media_edits_version",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_denied": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "edit_owned_post_media",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_denied": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "dm_actions_version",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_denied": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "dm_original_visible",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_denied": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "_dm_message_json",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_denied": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "dm_message_states",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_denied": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "dm_message_action",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_denied": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "validate_shared_direct_content",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_denied": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "dm_send_context",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_denied": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "dm_delivery_receipt",
+        "empty_path": true,
+        "exact_body": true,
+        "public_denied": true,
+        "anonymous_denied": true,
+        "expected_security": true,
+        "authenticated_execute": true
+      },
+      {
+        "name": "_dm_page(uuid,bigint)",
+        "exact_body": true,
+        "expected_security": true
+      },
+      {
+        "name": "dm_updates(uuid,uuid)",
+        "exact_body": true,
+        "expected_security": true
+      },
+      {
+        "name": "dm_inbox(bigint)",
+        "exact_body": true,
+        "expected_security": true
+      },
+      {
+        "name": "chat_inbox_rows()",
+        "exact_body": true,
+        "expected_security": true
+      }
+    ],
+    "checked_at": "2026-11-19T11:15:38.22096+00:00",
+    "new_records": {
+      "recalls": 0,
+      "contexts": 0,
+      "owner_states": 0,
+      "hidden_messages": 0
+    },
+    "private_tables": [
+      {
+        "rls": true,
+        "name": "post_owner_controls",
+        "no_public_acl": true,
+        "no_client_privileges": true
+      },
+      {
+        "rls": true,
+        "name": "dm_message_hides",
+        "no_public_acl": true,
+        "no_client_privileges": true
+      },
+      {
+        "rls": true,
+        "name": "dm_message_recalls",
+        "no_public_acl": true,
+        "no_client_privileges": true
+      },
+      {
+        "rls": true,
+        "name": "dm_message_contexts",
+        "no_public_acl": true,
+        "no_client_privileges": true
+      },
+      {
+        "rls": false,
+        "name": "dm_display_messages",
+        "no_public_acl": true,
+        "no_client_privileges": true
+      }
+    ],
+    "post_media_private": true,
+    "message_read_policy": "dm_original_visible(id)",
+    "direct_images_private": true,
+    "post_image_read_policy": "((bucket_id = 'post-media'::text) AND post_media_readable(name))"
+  },
+  "role_readonly_verification": {
+    "role": "anon",
+    "signed_media_compatibility": "signed-post-media-v1",
+    "private_capabilities_denied": true,
+    "authenticated_versions_checked": true
+  },
+  "existing_counts_unchanged": true,
+  "preservation_guards_passed": [
+    "all pre-existing public/Auth/Storage rows; intentional post-media bucket public/updated_at excluded only in005 guard",
+    "pre-existing table/sequence ACL and RLS",
+    "pre-existing policies/triggers except exact intended message SELECT expression",
+    "pre-existing functions unchanged except five exactly reviewed direct readers/helper; metadata/grants preserved and intended helper security mode checked",
+    "new private records empty immediately after activation"
+  ],
+  "function_permission_fields_are_expectation_checks": true,
+  "generated_real_signed_urls": false,
+  "physical_content_or_file_deletion": false,
+  "do_not_replay": true,
+  "phone_acceptance": false,
+  "screenshot": "consolidated-activation-20261119.png",
+  "verification_artifacts": [
+    {
+      "path": "/tmp/seaxx-three-independent-20261119.sql",
+      "sha256": "d3a7269858dbcbb705c118ad1bde0c1bab050894a8bd3100606cc7c1d6383c24"
+    },
+    {
+      "path": "/tmp/seaxx-three-role-readonly-20261119.sql",
+      "sha256": "d89102a635acf6436742d5de3ab29580bccadcf07fb46ac532846ab54f00c8cb"
+    }
+  ]
+}

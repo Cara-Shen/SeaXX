@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-10",
+  "decision": "D-070",
+  "name": "SeaXX",
+  "blue_srgb": "#58C9D5",
+  "yellow_srgb": "#FEE813",
+  "reference_values": "Screenshot embedded Display profile converted to sRGB; not official Pantone print values",
+  "node_tests": {
+    "pass": 385,
+    "fail": 0,
+    "brand_cases": 7
+  },
+  "typecheck": true,
+  "lint": true,
+  "ios_js_export": "/tmp/seaxx-brand-final-ios-20261110",
+  "live_web_visual": "not verified: browser policy blocked old error-tab observation; no workaround",
+  "native_visual": "pending new authorized TestFlight package",
+  "cloud_changes": false,
+  "build_or_upload": false,
+  "v1_archive_changed": false,
+  "files": [
+    {
+      "path": "mobile/src/constants/brand.ts",
+      "sha256": "fd22f3980ced59d71fadf16ffd17f9d91e44719c0528666396c45a655bb5cb32"
+    },
+    {
+      "path": "mobile/assets/brand/seaxx-icon.svg",
+      "sha256": "f4d934bde2857218952992e35a67f5322751bc0c8bb3a2fde90f27a644686cd9"
+    },
+    {
+      "path": "mobile/assets/images/icon.png",
+      "sha256": "13a917a4646b98a9aa2dc70d02bb192c18bd223eeaa91b3261a379332466be2c"
+    },
+    {
+      "path": "mobile/assets/brand/seaxx-avatar.png",
+      "sha256": "311f86a3cae1252fe183190e8756e1e1020565dbbe8f3b31e799c05de52ab5e2"
+    },
+    {
+      "path": "mobile/assets/images/favicon.png",
+      "sha256": "96b67b5752cc8e9633d51a8dfe1d50e584b3b279211b2309b3112fdec88a5052"
+    },
+    {
+      "path": "mobile/assets/images/splash-icon.png",
+      "sha256": "54f7e33be23ac06241f2137c28c675aec5c152d7df5191b9511d4775e8f9f560"
+    },
+    {
+      "path": "mobile/app.json",
+      "sha256": "dce8291b3ac9748cc627bf7da7ad7cf159d2380b3f24044ff4ffc54e26624769"
+    },
+    {
+      "path": "deliverables/brand-20261110/preview.png",
+      "sha256": "829cd78326fdb35b1311bc0a75987724621b45eb0577da29b42a78a6be0567eb"
+    }
+  ]
+}

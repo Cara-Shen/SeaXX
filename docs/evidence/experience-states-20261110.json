@@ -1,0 +1,47 @@
+{
+  "decision": "D-072",
+  "date": "2026-11-10",
+  "status": "local implementation and regression complete; native acceptance and packaging remain separate",
+  "scope": [
+    "white-first login/registration without blue footer glow",
+    "initially masked password visibility controls in login/registration/reset",
+    "shared static feed/list/detail skeletons, quiet empty states,44pt read-only retry and compact partial errors",
+    "focused-read deadline and late-delivery suppression; public refresh/retry snapshot preservation",
+    "real post/detail/private-chat image placeholders and isolated retry; signed-URL null failure",
+    "busy action semantics and distinct unconfirmed comment/publication/chat notices with retained input",
+    "compiler-preserved Draft/Saved Comments retry and immediate local draft-delete lock"
+  ],
+  "verification": {
+    "node_tests": { "passed": 412, "failed": 0, "skipped": 0, "log": "/tmp/seaxx-states-tests-final-20261110.log" },
+    "typecheck_lint": { "passed": true, "log": "/tmp/seaxx-states-check-20261110.log" },
+    "focused_new_component_read_tests": "Actual exported component functions/elements with explicit hook/native/network boundaries; masked-visible-masked retained password, disabled toggle, image failure/retry/ready/source reset/deadline, failed login retention/single-flight, signup confirmation tone, busy/retry/skeleton controls and read deadlines/cancellation/late suppression",
+    "network_suite": "Existing SDK tests run on temporary local loopback servers with synthetic rows; no Supabase Dev request or real message. Initial sandbox EPERM resolved by permitted local-only rerun.",
+    "initial_check_correction": "Replaced unsupported StyleSheet.absoluteFillObject with explicit absolute edges; updated actual-component dependency mocks for shared image/React imports before final passing runs.",
+    "ios_export": { "passed": true, "directory": "/tmp/seaxx-experience-final-ios-20261110", "bundle": "entry-7f329c27db59ea53f0fa6589b75e12f3.hbc", "log": "/tmp/seaxx-experience-final-ios-20261110.log", "is_native_build": false },
+    "route_review": "docs/QA_EXPERIENCE_STATES.md",
+    "browser_native_visual": "Not claimed. Prior failed localhost preview was browser-policy denied; no alternate browser/endpoint workaround. No new current Web/phone screenshot or physical-input acceptance."
+  },
+  "preserved_boundaries": [
+    "no new feature destination or dependency",
+    "no cloud schema/data/permission mutation or telemetry",
+    "no real login/email/credential update/profile Save/upload/post/comment/like/message/report/delete",
+    "no automatic send/publication retry, global write timeout or rollback-on-timeout assertion",
+    "private conversation/group permission failures keep existing hiding/clearing behavior",
+    "private images remain memory/no-cache retry, authorized signed URLs and existing Storage rules",
+    "existing fixed-intent sending, input/dirty/draft guards and confirmed-upload reuse",
+    "no native build/upload/install, invitation or public mixed-version rollout"
+  ],
+  "pending": [
+    "iPhone autofill/caret/password visibility, keyboard and safe-area layout",
+    "native image crop/export, retry gesture competition and full-size viewer",
+    "real two-account messaging/media, mutual-menu and network-change acceptance",
+    "durable local media and D-071 avatar mixed-version compatibility",
+    "general Auth waits and initial multi-step post/event transaction recovery remain existing technical limits"
+  ],
+  "v1_archive": {
+    "path": "deliverables/mvp-v1-20261015/project-records.tar.gz",
+    "sha256": "f935661322ea64332ae0f860fef475219c723342d10cf15aae7621ba227a3090",
+    "unchanged": true
+  },
+  "distribution": "Existing TestFlight build4 predates D-071/D-072. No new package/upload in this task."
+}
