@@ -5,7 +5,7 @@
 
 ## 2026-12-13
 
-D-083 defines in-app account deletion and the optional removal of authored messages. Local implementation only.
+D-083 defines in-app account deletion and the optional removal of authored messages. The migration and the `delete-account` Edge Function are active in SeaXX Dev; no installed build includes the client yet, and phone acceptance is pending. [Activation receipt](evidence/account-deletion-activation-20261213.json).
 
 ## 2026-12-12
 
