@@ -9,8 +9,8 @@ const require = createRequire(import.meta.url);
 const owner = '11111111-1111-4111-8111-111111111111', post = '22222222-2222-4222-8222-222222222222', id = '33333333-3333-4333-8333-333333333333';
 const intent = { id, reason: '具体问题\n第二行' };
 const receipt = { id, reporter_id: owner, post_id: post, reason_code: 'community_post', details: intent.reason, status: 'submitted', created_at: '2026-10-11T12:00:00Z' };
-test('a newly submitted report is collected, not represented as an existing staffed adjudication queue',()=>{
- assert.equal(postReportStatusLabels.submitted,'已收集');assert.doesNotMatch(postReportStatusLabels.submitted,/人工|审核|判定/);
+test('submission and moderation outcomes have distinct receipt labels',()=>{
+ assert.deepEqual(postReportStatusLabels, { submitted:'已提交', reviewing:'审核中', resolved:'已处理', dismissed:'经审核未发现违规' });
 });
 function fixture(responses, configured = true) {
   const calls = [];

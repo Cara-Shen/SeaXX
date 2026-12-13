@@ -9,8 +9,8 @@ import { ActionNotice } from './product-ui';
 import { ThemedText } from './themed-text';
 import { SocialIcon, type SocialIconName } from './social-icon';
 
-export function DirectMessageActions({ message, ownerId, onClose, onQuote, onForward, onChanged }: {
-  message: DirectMessage | null; ownerId: string; onClose: () => void; onQuote: (message: DirectMessage) => void; onForward: (message: DirectMessage) => void;
+export function DirectMessageActions({ message, ownerId, onClose, onQuote, onForward, onReport, onChanged }: {
+  message: DirectMessage | null; ownerId: string; onClose: () => void; onQuote: (message: DirectMessage) => void; onForward: (message: DirectMessage) => void; onReport: (message: DirectMessage) => void;
   onChanged: (state: { id: string; hidden: boolean; recalled: boolean }) => void;
 }) {
   const next = useRef<(() => void) | null>(null);
@@ -22,11 +22,11 @@ export function DirectMessageActions({ message, ownerId, onClose, onQuote, onFor
     onClose(); if (Platform.OS === 'android') callback(captured);
   };
   return <Modal visible={Boolean(message)} transparent animationType="slide" onDismiss={afterDismiss} onRequestClose={onClose}><SafeAreaProvider><SafeAreaView style={styles.backdrop}><View style={styles.sheet} accessibilityViewIsModal>
-    {message ? <MessageMenu key={message.id} message={message} ownerId={ownerId} onClose={onClose} onQuote={() => choose(onQuote)} onForward={() => choose(onForward)} onChanged={onChanged} /> : null}
+    {message ? <MessageMenu key={message.id} message={message} ownerId={ownerId} onClose={onClose} onQuote={() => choose(onQuote)} onForward={() => choose(onForward)} onReport={() => choose(onReport)} onChanged={onChanged} /> : null}
   </View></SafeAreaView></SafeAreaProvider></Modal>;
 }
-function MessageMenu({ message, ownerId, onClose, onQuote, onForward, onChanged }: {
-  message: DirectMessage; ownerId: string; onClose: () => void; onQuote: () => void; onForward: () => void;
+function MessageMenu({ message, ownerId, onClose, onQuote, onForward, onReport, onChanged }: {
+  message: DirectMessage; ownerId: string; onClose: () => void; onQuote: () => void; onForward: () => void; onReport: () => void;
   onChanged: (state: { id: string; hidden: boolean; recalled: boolean }) => void;
 }) {
   const [mode, setMode] = useState<'menu' | 'delete' | 'recall'>('menu'), [busy, setBusy] = useState(false), [pending, setPending] = useState(false), [error, setError] = useState<string | null>(null);
@@ -56,6 +56,7 @@ function MessageMenu({ message, ownerId, onClose, onQuote, onForward, onChanged 
     <View style={styles.handle} /><ThemedText numberOfLines={2} style={styles.preview}>{message ? chatPreview(message.body) : ''}</ThemedText>
     {mode === 'menu' ? <View style={styles.group}>
       <MessageMenuAction label="引用" icon="comment" disabled={busy} onPress={onQuote} /><MessageMenuAction label="转发" icon="share" disabled={busy} onPress={onForward} /><MessageMenuAction label="删除" icon="trash" destructive disabled={busy} onPress={() => setMode('delete')} />
+      {message.sender_id !== ownerId && <MessageMenuAction label="举报这条消息" icon="hide" disabled={busy} onPress={onReport} />}
       {message.sender_id === ownerId && !message.recalled && !expired ? <MessageMenuAction label="撤回" icon="hide" destructive disabled={busy} onPress={() => setMode('recall')} /> : null}
     </View> : <View style={styles.confirmation}><ThemedText style={styles.title}>{mode === 'delete' ? '删除这条消息？' : '撤回这条消息？'}</ThemedText><ThemedText style={styles.explanation}>{mode === 'delete' ? '只从你的聊天中移除，对方的记录不受影响。' : '双方聊天中会显示撤回提示。已保存或转发的内容无法一并收回。'}</ThemedText>{error ? <ActionNotice message={error} tone={pending ? 'uncertain' : 'error'} /> : null}<Pressable accessibilityRole="button" disabled={busy} onPress={() => { void run(); }} style={styles.confirm}><ThemedText style={styles.confirmLabel}>{busy ? '处理中…' : pending ? '核对操作结果' : mode === 'delete' ? '确认删除' : '确认撤回'}</ThemedText></Pressable></View>}
     <Pressable accessibilityRole="button" disabled={busy} onPress={onClose} style={styles.cancel}><ThemedText style={styles.cancelLabel}>{pending ? '关闭（不会撤销操作）' : '取消'}</ThemedText></Pressable>

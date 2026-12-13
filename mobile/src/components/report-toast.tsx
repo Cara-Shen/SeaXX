@@ -15,7 +15,7 @@ export function ReportToast() {
   return <SafeAreaView pointerEvents="none" edges={['top']} style={styles.overlay}>
     <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.toast}>
       <View style={styles.mark}><ThemedText style={styles.check}>✓</ThemedText></View>
-      <View style={styles.copy}><ThemedText style={styles.title}>举报已收到</ThemedText><ThemedText style={styles.detail}>当前仅收集记录，不代表认定违规</ThemedText></View>
+      <View style={styles.copy}><ThemedText style={styles.title}>举报已收到</ThemedText><ThemedText style={styles.detail}>处理进度见设置中的「我的举报」</ThemedText></View>
     </View>
   </SafeAreaView>;
 }

@@ -37,23 +37,24 @@ end $$;
 create function pg_temp.exercise_deletion(extra boolean) returns void language plpgsql as $$
 declare
   a uuid := '00000000-0000-4000-a000-000000000101'; b uuid := '00000000-0000-4000-a000-000000000102';
+  observer uuid := gen_random_uuid();
   pa uuid := gen_random_uuid(); pb uuid := gen_random_uuid(); ea uuid := gen_random_uuid(); eb uuid := gen_random_uuid();
   root_a uuid := gen_random_uuid(); root_b uuid := gen_random_uuid(); child_a uuid := gen_random_uuid();
   child_b uuid := gen_random_uuid(); beside_b uuid := gen_random_uuid(); gone uuid := gen_random_uuid();
   t uuid := gen_random_uuid(); image_id uuid := gen_random_uuid(); image_path text := a||'/'||image_id||'.jpg';
   group_message uuid := gen_random_uuid(); snapshot jsonb; entries jsonb; stamp timestamptz;
 begin
-  insert into auth.users(id,email) values(a,'a@example.invalid'),(b,'b@example.invalid');
+  insert into auth.users(id,email) values(a,'a@example.invalid'),(b,'b@example.invalid'),(observer,'observer@example.invalid');
   update public.profiles set bio='fixture',industry='test',region='test',role_title='test',
     expertise_summary='test',avatar_path='preset/ray-v1',is_resource_listed=true where id=a;
   insert into public.topics(code,label_en,label_zh) values('fixture','Fixture','测试');
   insert into public.events(id,title,starts_at,created_by,format,status) values
     (ea,'owned',now(),a,'online','published'),(eb,'retained',now(),b,'online','published');
   insert into public.event_groups(event_id) values(ea),(eb);
-  insert into public.event_group_members(event_id,profile_id) values(ea,a),(eb,a),(eb,b);
+  insert into public.event_group_members(event_id,profile_id) values(ea,a),(eb,a),(eb,b),(eb,observer);
   insert into public.event_group_messages(event_id,sender_id,client_token,body) values(ea,b,gen_random_uuid(),'removed with event');
   insert into public.event_group_messages(id,event_id,sender_id,client_token,body) values(group_message,eb,a,gen_random_uuid(),'retained group text');
-  insert into public.event_group_reports(event_id,message_id,reporter_id,client_token,reason) values(eb,group_message,b,gen_random_uuid(),'fixture');
+  insert into public.event_group_reports(event_id,message_id,reporter_id,client_token,reason) values(eb,group_message,observer,gen_random_uuid(),'fixture');
   insert into public.posts(id,author_id,title,body,content_type,status,primary_topic_code,published_at) values
     (pa,a,'Post A','content','question','published','fixture',now()),(pb,b,'Post B','content','question','published','fixture',now());
   insert into public.comments(id,post_id,author_id,body,status) values
@@ -63,8 +64,8 @@ begin
   insert into public.comments(id,post_id,author_id,body,status,parent_id,reply_to_id)
     values(beside_b,pb,b,'B reply to A in B thread','published',root_b,child_a);
   insert into public.comment_reports(id,comment_id,post_id,reporter_id,details) values
-    (gen_random_uuid(),gone,pa,b,'fixture'),(gen_random_uuid(),child_b,pb,b,'fixture'),
-    (gen_random_uuid(),root_a,pb,b,'fixture'),(gen_random_uuid(),root_b,pb,a,'keep');
+    (gen_random_uuid(),gone,pa,b,'fixture'),(gen_random_uuid(),child_b,pb,observer,'fixture'),
+    (gen_random_uuid(),root_a,pb,observer,'fixture'),(gen_random_uuid(),root_b,pb,a,'keep');
   insert into public.reports(reporter_id,post_id,reason_code) values(b,pa,'fixture'),(a,pb,'fixture');
   insert into public.profile_follows(follower_id,following_id) values(a,b),(b,a);
   perform set_config('request.jwt.claim.sub',a::text,true);
@@ -79,6 +80,7 @@ begin
   insert into public.dm_messages(id,thread_id,sender_id,client_token,body) values
     (gen_random_uuid(),t,a,gen_random_uuid(),'sent by A'),(gen_random_uuid(),t,b,gen_random_uuid(),'sent by B'),
     (image_id,t,a,gen_random_uuid(),'seaxx://dm-image/'||image_path);
+  insert into public.dm_messages(thread_id,sender_id,client_token,body) values(t,a,gen_random_uuid(),'seaxx://dm-image/'||image_path);
   insert into public.dm_reports(thread_id,reporter_id,message_id,client_token,reason) values(t,b,image_id,gen_random_uuid(),'fixture');
 
   insert into public.post_events(post_id,event_id) values(pb,ea);
@@ -179,13 +181,13 @@ insert into profile_fk_plan select unnest(array[
  'saved_items.profile_id','saved_items.saved_profile_id','search_documents.profile_id','post_likes.profile_id','post_hides.profile_id',
  'dm_blocks.blocker_id','dm_blocks.target_id','comment_likes.profile_id','comment_hides.profile_id','comment_saves.profile_id',
  'chat_preferences.profile_id','discovery_exclusions.profile_id','post_view_windows.profile_id','post_mentions.recipient_id',
- 'dm_message_hides.profile_id']), 'remove';
+ 'app_admins.profile_id','dm_message_hides.profile_id']), 'remove';
 insert into profile_fk_plan values ('organizations.created_by','guard'),('tools.created_by','guard'),('event_group_members.profile_id','leave');
 insert into profile_fk_plan select unnest(array[
  'comments.author_id','dm_messages.sender_id','event_group_messages.sender_id']), 'anonymous or remove by choice';
 insert into profile_fk_plan select unnest(array['dm_threads.person_a','dm_threads.person_b','dm_members.profile_id',
  'reports.reporter_id','dm_reports.reporter_id','event_group_reports.reporter_id','comment_reports.reporter_id',
- 'reports.reported_profile_id']), 'retain reference to tombstone';
+ 'moderation_actions.admin_id','moderation_actions.target_author_id','policy_acceptances.profile_id','reports.reported_profile_id']), 'retain reference to tombstone';
 
 create temporary view actual_profile_fks as
 select n.nspname as schema_name, t.relname||'.'||a.attname as edge

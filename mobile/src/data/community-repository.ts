@@ -1,3 +1,4 @@
+import { filteredContentMessage, isFiltered } from '@/utils/moderation';
 import { fetch as expoFetch } from 'expo/fetch';
 
 import { supabase } from './supabase';
@@ -279,6 +280,7 @@ export const communityRepository = {
     if (selection.customLabels.length) {
       const { error } = await db.rpc('set_owned_post_tags', { p_post_id: draft.id, p_tag_ids: selection.tagIds, p_custom_labels: selection.customLabels });
       if (error?.code === 'PGRST202') throw new Error('自定义标签尚未启用，请先应用开发数据库迁移。内容仍保留，未发布。');
+      if (isFiltered(error)) throw Error(filteredContentMessage);
       if (error) throw new Error('标签保存失败，内容未发布。请检查标签后重试。');
     } else if (selection.tagIds.length > 0) {
       const { error: tagError } = await db.from('post_tags').insert(selection.tagIds.map((tagId) => ({ post_id: draft.id, tag_id: tagId })));
@@ -376,6 +378,7 @@ export const communityRepository = {
     if (selection.customLabels.length) {
       const { error } = await db.rpc('set_owned_post_tags', { p_post_id: post.id, p_tag_ids: selection.tagIds, p_custom_labels: selection.customLabels });
       if (error?.code === 'PGRST202') throw new Error('自定义标签尚未启用，请先应用开发数据库迁移。内容仍保留，未发布。');
+      if (isFiltered(error)) throw Error(filteredContentMessage);
       if (error) throw new Error('标签保存失败，内容未发布。请检查标签后重试。');
     } else if (selection.tagIds.length > 0) {
       const { error: tagError } = await db.from('post_tags').insert(selection.tagIds.map((tagId) => ({ post_id: post.id, tag_id: tagId })));
@@ -444,6 +447,7 @@ export const communityRepository = {
       p_topic_code: prepared.taxonomy?.topicCode ?? null, p_tag_ids: prepared.taxonomy?.tagIds ?? null, p_custom_labels: prepared.taxonomy?.customLabels ?? null,
       p_set_cover_text: intent.coverText !== undefined, p_cover_text: prepareCoverText(intent.coverText) ?? null,
     }).retry(false).abortSignal(signal));
+    if (isFiltered(error)) throw Error(filteredContentMessage);
     if (error) throw Error('保存结果尚未确认，修改已保留，请先核对。');
   },
   async checkOwnedPostMedia(authorId: string, intent: OwnedMediaEdit) {
@@ -486,6 +490,7 @@ export const communityRepository = {
         p_custom_labels: prepared.taxonomy?.customLabels ?? null, p_set_cover_text: coverText !== undefined, p_cover_text: nextCoverText,
       });
       const { error } = await (managementEnabled ? requestOnce(signal => request.retry(false).abortSignal(signal)) : request);
+      if (isFiltered(error)) throw Error(filteredContentMessage);
       if (error) throw new Error('保存结果尚未确认，修改仍保留。请重试保存相同内容。');
       return;
     }
@@ -497,6 +502,7 @@ export const communityRepository = {
         p_topic_code: prepared.taxonomy?.topicCode ?? null, p_tag_ids: prepared.taxonomy?.tagIds ?? null,
         p_custom_labels: prepared.taxonomy?.customLabels ?? null,
       });
+      if (isFiltered(error)) throw Error(filteredContentMessage);
       if (error) throw new Error('保存结果尚未确认，修改仍保留。请重试保存相同内容。');
       return;
     }
@@ -555,6 +561,7 @@ export const communityRepository = {
       .insert({ author_id: authorId, post_id: postId, body: prepared, status: 'published' })
       .select('id, author_id, body, created_at, profiles!comments_author_id_fkey(display_name)')
       .single();
+    if (isFiltered(error)) throw Error(filteredContentMessage);
     if (error || !data) throw new Error('未能确认发送结果，文字已保留。请先重新加载评论，确认后再决定是否重发。');
     return {
       id: data.id,

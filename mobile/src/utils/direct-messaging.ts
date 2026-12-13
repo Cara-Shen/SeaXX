@@ -1,7 +1,7 @@
 export type DirectMessage = {
   id: string; seq: string; thread_id: string; sender_id: string;
   client_token: string; body: string; created_at: string;
-  recalled?: boolean; quote?: { id: string; body?: string; unavailable?: boolean } | null;
+  removed?: boolean; recalled?: boolean; quote?: { id: string; body?: string; unavailable?: boolean } | null;
 };
 export type MessagePage = { messages: DirectMessage[]; has_older: boolean };
 export type DirectThread = {

@@ -1,3 +1,4 @@
+import { filteredContentMessage, isFiltered } from '@/utils/moderation';
 import { supabase } from './supabase';
 import { runMessagingRequest } from '@/utils/messaging-request';
 import { prepareReport } from '@/utils/direct-messaging';
@@ -11,7 +12,8 @@ async function call(name: string, params = {}) {
   try { result = await runMessagingRequest(supabase.rpc(name, params)); }
   catch { throw new Error('评论请求结果尚未确认，请先核对后重试。'); }
   if (missing(result.error?.code)) throw new Error(commentDiscussionUnavailable);
-  if (name === 'submit_comment_reply' && result.error?.code === '42501') throw new CommentReplyRejected();
+  if (isFiltered(result.error)) throw new CommentReplyRejected(filteredContentMessage);
+    if (name === 'submit_comment_reply' && result.error?.code === '42501') throw new CommentReplyRejected();
   if (result.error) throw new Error('结果尚未确认，请先核对后再操作。');
   return result.data;
 }

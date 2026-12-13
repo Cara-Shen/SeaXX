@@ -1,6 +1,6 @@
 export type PostVisibility = 'public' | 'only_me';
 export type OwnedPostSection = 'active' | 'archived' | 'trashed';
-export type OwnedPostState = { postId: string; title: string; visibility: PostVisibility; section: OwnedPostSection; revision: number; manageable: boolean };
+export type OwnedPostState = { postId: string; title: string; visibility: PostVisibility; section: OwnedPostSection; revision: number; manageable: boolean; removed?: boolean };
 export type OwnedPostAction = 'public' | 'only_me' | 'archive' | 'trash' | 'restore';
 export const ownedPostLabels = { active: '我的帖子', archived: '存档', trashed: '回收站' } as const;
 export const visibilityLabels = { public: '公开', only_me: '仅自己可见' } as const;

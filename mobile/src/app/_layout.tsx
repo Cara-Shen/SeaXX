@@ -1,3 +1,4 @@
+import { PolicyGate } from '@/components/policy-gate';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -43,6 +44,10 @@ export default function RootLayout() {
           <Stack.Screen name="compose-event" options={{ headerShown: false }} />
           <Stack.Screen name="drafts" options={{ headerShown: false }} />
           <Stack.Screen name="delete-account" options={{ headerShown: false }} />
+          <Stack.Screen name="person-actions" options={{ headerShown: false }} />
+          <Stack.Screen name="safety-history" options={{ headerShown: false }} />
+          <Stack.Screen name="moderation/index" options={{ headerShown: false }} />
+          <Stack.Screen name="moderation/detail" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="profile-edit" options={{ headerShown: false }} />
           <Stack.Screen name="avatar-setup" options={{ headerShown: false }} />
@@ -58,5 +63,5 @@ export default function RootLayout() {
 
 function AccountPublishing({ children }: PropsWithChildren) {
   const { session } = useAuth();
-  return <PublishEntryProvider key={session?.user.id ?? 'guest'}><HomeRegionProvider>{children}</HomeRegionProvider></PublishEntryProvider>;
+  return <PublishEntryProvider key={session?.user.id ?? 'guest'}><HomeRegionProvider>{children}{session && <PolicyGate />}</HomeRegionProvider></PublishEntryProvider>;
 }

@@ -1,3 +1,4 @@
+import { filteredContentMessage } from '@/utils/moderation';
 import { Brand } from '@/constants/brand';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { uuid } from 'expo-modules-core';
@@ -121,6 +122,7 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
     onStart: () => { setIsActionPending(true); setActionError(null); setActionMessage(null); },
     onError: (reason: unknown) => {
       setActionError(reason instanceof Error ? reason.message : '结果尚未确认，请重新加载后再试。');
+      if (reason instanceof Error && reason.message === filteredContentMessage) return;
       setEngagementReady(false);
       setEngagementError('请重新加载，确认服务器上的评论与收藏状态。');
     },
@@ -239,6 +241,9 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
     input.current?.blur(); setExtraMode(null); setShareContent(commentShareContent(comment, id, post.title));
   };
 
+  const personAction = (personId: string | undefined, mode: string) => {
+    if (personId && session && session.user.id !== personId) router.push({ pathname: '/person-actions', params: { id: personId, mode } });
+  };
   const ownsPost = Boolean(post && session?.user.id === post.authorId);
   const body = post ? (post.body ?? post.excerpt).replace(/\\n/g, '\n') : '';
   const writing = isComposing || Boolean(commentBody) || Boolean(extraMode) || Boolean(replyTarget);
@@ -290,7 +295,9 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
               {publicPost ? <PostViewCount key={`${post.id}:${session?.user.id ?? 'guest'}`} postId={post.id} accountId={session?.user.id} authorId={post.authorId} /> : null}
               <View style={styles.postMeta}>
                 <ThemedText style={styles.publishTime}>{postTimeLabel(post.publishedAt, post.updatedAt, post.meta)}{post.authorRegion ? ` · ${post.authorRegion}` : ''}</ThemedText>
+                {!ownsPost && session && post.authorId && <Pressable accessibilityRole="button" accessibilityLabel="作者操作" style={[styles.hideButton, { minHeight: 44, minWidth: 44 }]} onPress={() => personAction(post.authorId, 'menu')}><ThemedText style={styles.hideLabel}>•••</ThemedText></Pressable>}
                 {!ownsPost && isConfigured ? <Pressable accessibilityRole="button" accessibilityLabel={social.hidden ? '恢复这篇帖子到首页' : '不喜欢，隐藏这篇帖子'} disabled={socialDisabled} onPress={() => { void changeSocial('hide'); }} style={[styles.hideButton, { opacity: socialDisabled ? 0.5 : 1 }]}><SocialIcon name="hide" size={14} color="#657080" /><ThemedText style={styles.hideLabel}>{social.hidden ? '恢复' : '不喜欢'}</ThemedText></Pressable> : null}
+                {!ownsPost && session && post.authorId && <Pressable accessibilityRole="button" accessibilityLabel="作者操作" style={[styles.hideButton, { minHeight: 44, minWidth: 44 }]} onPress={() => personAction(post.authorId, 'menu')}><ThemedText style={styles.hideLabel}>•••</ThemedText></Pressable>}
                 {!ownsPost && isConfigured ? <Pressable accessibilityRole="button" accessibilityLabel="举报这篇帖子" style={styles.hideButton} onPress={() => { if (!session) { router.push('/sign-in'); return; } input.current?.blur(); setExtraMode(null); setReportOpen(true); }}><ThemedText style={styles.hideLabel}>举报</ThemedText></Pressable> : null}
               </View>
               {social.hidden ? <ThemedText style={styles.commentTime}>已从你的首页隐藏，可在这里恢复。</ThemedText> : null}
@@ -301,7 +308,7 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
               {isEngagementLoading ? <LoadingState label="正在加载评论…" /> : null}
               {!isEngagementLoading && !engagementError && comments.length === 0 ? <ThemedText style={styles.noComments}>还没有评论，来聊第一句。</ThemedText> : null}
               {comments.length > 0 && commentInteractions.ready && !commentInteractions.available ? <ThemedText style={styles.commentTime}>{commentInteractions.unavailable}</ThemedText> : null}
-              <CommentThreadList targetId={targetComment} comments={comments} postAuthorId={post.authorId} states={commentInteractions.states} pendingId={commentInteractions.pendingId}
+              <CommentThreadList accountId={session?.user.id} onBlock={comment => personAction(comment.authorId, 'block')} targetId={targetComment} comments={comments} postAuthorId={post.authorId} states={commentInteractions.states} pendingId={commentInteractions.pendingId}
                 onMenuOpen={() => { input.current?.blur(); setExtraMode(null); }}
                 ready={commentInteractions.ready && commentInteractions.available} canReply={!isActionPending && !replyPending}
                 onReply={replyTo} onLike={comment => { void commentInteractions.set(comment.id, 'like'); }} onHide={comment => { void commentInteractions.set(comment.id, 'hide'); }}
@@ -333,8 +340,8 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
           {saveCountPhase === 'error' ? <Pressable accessibilityRole="button" accessibilityLabel="重新加载收藏数量" onPress={() => setSaveRevision(value => value + 1)} style={styles.retryButton}><ThemedText type="small" themeColor="error">收藏数量加载失败，点击重试</ThemedText></Pressable> : null}
         </View> : null}
       </SafeAreaView>
-      {post && session && !ownsPost ? <PostReportPanel key={`${id}:${session.user.id}`} visible={reportOpen} postId={id} ownerId={session.user.id} onClose={() => setReportOpen(false)} onConfirmed={() => setReportNotice(value => value + 1)} /> : null}
-      {post && session ? commentReports.map(comment => <PostReportPanel key={`comment-report:${comment.id}:${session.user.id}`} commentId={comment.id} visible={commentReportOpen === comment.id} postId={id} ownerId={session.user.id} onClose={() => setCommentReportOpen(null)} onConfirmed={() => setReportNotice(value => value + 1)} />) : null}
+      {post && session && !ownsPost ? <PostReportPanel key={`${id}:${session.user.id}`} visible={reportOpen} postId={id} ownerId={session.user.id} onClose={() => setReportOpen(false)} onConfirmed={() => { setReportNotice(value => value + 1); personAction(post.authorId, 'reported'); retry(); }} /> : null}
+      {post && session ? commentReports.map(comment => <PostReportPanel key={`comment-report:${comment.id}:${session.user.id}`} commentId={comment.id} visible={commentReportOpen === comment.id} postId={id} ownerId={session.user.id} onClose={() => setCommentReportOpen(null)} onConfirmed={() => { setReportNotice(value => value + 1); setEngagementRevision(n => n + 1); personAction(comment.authorId, 'reported'); }} />) : null}
       <ContentSharePanel content={publicPost ? shareContent : null} onClose={() => setShareContent(null)} onError={setActionError} />
       {reportNotice ? <ReportToast key={reportNotice} /> : null}
     </KeyboardAvoidingView>

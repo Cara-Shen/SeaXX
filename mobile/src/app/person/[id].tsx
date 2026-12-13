@@ -35,7 +35,7 @@ export default function PersonScreen() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={[styles.root, { backgroundColor: theme.backgroundElement }]}>
-      <MobileTopBar title="个人主页" onBack={back} />
+      <MobileTopBar title="个人主页" onBack={back} action={session && data && session.user.id !== id ? <Pressable accessibilityRole="button" accessibilityLabel="用户操作" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => router.push({ pathname: '/person-actions', params: { id } })}><ThemedText>•••</ThemedText></Pressable> : undefined} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
           {isLoading ? <LoadingState label="正在加载主页…" variant="list" /> : error && !data ? <ErrorState message={error} onRetry={retry} /> : !data ? <EmptyState title="暂时无法查看主页" description="该用户不存在或主页未公开。" /> : (

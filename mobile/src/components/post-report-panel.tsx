@@ -68,10 +68,10 @@ export function PostReportPanel({ visible, postId, ownerId, onClose, commentId, 
           {receipt ? <>
             <ThemedText accessibilityLiveRegion="polite" type="smallBold" themeColor="primary">举报已提交。{postReportStatusLabels[receipt.status]}。</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">回执：{receipt.id}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">当前仅收集举报记录，评判机制后续完善。不代表已认定违规，不会自动隐藏、删除或处罚。</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">可在设置的「我的举报」查看审核结果。</ThemedText>
             <PrimaryButton label="完成" onPress={close} />
           </> : <>
-            <ThemedText type="small" themeColor="textSecondary">请说明具体问题。当前仅收集记录，评判机制后续完善。原因及回执仅供你和获授权的运营人员查看，不向作者公开。</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">请说明具体问题。举报原因会交给管理员审核。</ThemedText>
             <TextInput accessibilityLabel={`${targetLabel}举报原因`} value={reason} editable={!busy && !intent.pending} onChangeText={setReason} multiline placeholder="填写举报原因（1–500 字）" placeholderTextColor="#9299A3" style={styles.input} />
             <ThemedText type="small" themeColor="textSecondary">{Array.from(reason.trim()).length}/500 · 请勿填写密码、验证码等敏感信息。</ThemedText>
             {service === 'checking' ? <ThemedText type="small">正在检查举报服务…</ThemedText> : service === 'missing' ? <ThemedText type="small" themeColor="textSecondary">{commentId ? '评论举报尚待启用，暂时不能提交。' : postReportsUnavailable}</ThemedText> : service === 'error' ? <Pressable accessibilityRole="button" accessibilityLabel="重试举报服务检查" onPress={() => setRevision(value => value + 1)} style={styles.action}><ThemedText type="small" themeColor="primary">检查失败，点此重试</ThemedText></Pressable> : null}

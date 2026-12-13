@@ -1,0 +1,27 @@
+import { supabase } from './supabase';
+import { runMessagingRequest } from '@/utils/messaging-request';
+
+export type Membership = { status: string; admin: boolean; accepted: boolean };
+export type ReportReceipt = { kind: string; report_id: string; status: string; created_at: string };
+export const reportKinds: Record<string, string> = {
+  post: '帖子', profile: '用户', comment: '评论', direct: '私信', group_message: '群消息', group: '活动群', conversation: '私聊会话',
+};
+
+export async function moderationRpc<T>(name: string, params = {}): Promise<T> {
+  if (!supabase) throw Error('服务暂时不可用。');
+  const { data, error } = await runMessagingRequest(supabase.rpc(name, params));
+  if (error) {
+    if (error.code === '42501') throw Error('当前账号无法进行此操作。');
+    if (error.code === '22023') throw Error('请核对输入与当前处理状态。');
+    throw Error('无法确认服务器结果，请重试。');
+  }
+  return data as T;
+}
+
+export const moderationRepository = {
+  membership: () => moderationRpc<Membership | null>('moderation_membership'),
+  blocks: () => moderationRpc<{ profile_id: string; display_name: string }[]>('read_my_blocks'),
+  receipts: () => moderationRpc<ReportReceipt[]>('read_my_report_receipts'),
+  reportProfile: (id: string, token: string, reason: string) =>
+    moderationRpc('submit_profile_report', { p_profile_id: id, p_report_id: token, p_reason: reason }),
+};

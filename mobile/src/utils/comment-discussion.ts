@@ -27,7 +27,7 @@ export function parseSavedComments(value: unknown, owner: string) {
 }
 export type ReplyIntent = Readonly<{ id: string; targetId: string; body: string }>;
 export class CommentReplyRejected extends Error {
-  constructor() { super('回复对象或账户已不可用。本次未发送，文字已保留，可取消或更换回复对象。'); }
+  constructor(message = '回复对象或账户已不可用。本次未发送，文字已保留，可取消或更换回复对象。') { super(message); }
 }
 export function createReplyIntent(makeId: () => string) {
   let pending: ReplyIntent | null = null;

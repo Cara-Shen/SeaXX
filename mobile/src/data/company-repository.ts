@@ -1,3 +1,4 @@
+import { filteredContentMessage, isFiltered } from '@/utils/moderation';
 import { supabase } from './supabase';
 import type { ProfileDraft } from '@/utils/profile-edit';
 import { runMessagingRequest, MessagingTimeoutError } from '@/utils/messaging-request';
@@ -13,7 +14,8 @@ async function request<T>(name: string, params: Record<string, unknown>): Promis
   try {
     const { data, error } = await runMessagingRequest(supabase.rpc(name, params));
     if (error) {
-      if (['PGRST202', '42883'].includes(error.code ?? '')) return null;
+      if (isFiltered(error)) throw Error(filteredContentMessage);
+    if (['PGRST202', '42883'].includes(error.code ?? '')) return null;
       throw new Error('公司资料未能确认，请重新加载后再试。');
     }
     return data as T;
