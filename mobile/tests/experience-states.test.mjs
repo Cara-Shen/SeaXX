@@ -160,3 +160,63 @@ test('registration confirmation is a success notice rather than a red failure', 
   await find(tree, 'PrimaryButton').props.onPress(); tree = render();
   assert.equal(find(tree, 'ActionNotice').props.tone, 'success'); assert.match(find(tree, 'ActionNotice').props.message, /注册成功/);
 });
+
+function policyGateFixture(membership, submit = assert.fail) {
+  const f = fixture('components/policy-gate.tsx', {
+    'expo-router': { usePathname: () => '/' },
+    'react-native': { Modal: 'Modal', View: 'View', ScrollView: 'ScrollView', AppState: { addEventListener: () => ({ remove() {} }) } },
+    'react-native-safe-area-context': { SafeAreaProvider: 'SafeAreaProvider', SafeAreaView: 'SafeAreaView' },
+    './policy-links': { PolicyLinks: 'PolicyLinks' },
+    './product-ui': { PrimaryButton: 'PrimaryButton', ActionNotice: 'ActionNotice', LoadingState: 'LoadingState' },
+    '@/data/moderation-repository': { moderationRepository: { membership }, moderationRpc: submit },
+  });
+  const render = () => f.render(f.exports.PolicyGate);
+  return { render, async read() {
+    render();
+    f.effects.at(-1)();
+    await new Promise(resolve => setImmediate(resolve));
+    return render();
+  } };
+}
+
+test('an unconfirmed policy read leaves the app open at startup and after a failed refresh', async () => {
+  for (const reason of [new Error('offline'), { code: 'PGRST202' }]) {
+    let fail = true;
+    const gate = policyGateFixture(async () => {
+      if (fail) throw reason;
+      return { status: 'active', accepted: false };
+    });
+    assert.equal(gate.render(), null);
+    assert.equal(await gate.read(), null);
+    fail = false;
+    assert.ok(find(await gate.read(), 'Modal'));
+    fail = true;
+    assert.equal(await gate.read(), null);
+  }
+});
+
+test('explicitly unaccepted policies open the modal and a failed submission can be retried there', async () => {
+  let attempts = 0;
+  const gate = policyGateFixture(async () => ({ status: 'active', accepted: false }), async () => {
+    if (++attempts === 1) throw Error('offline');
+  });
+  const acceptButton = tree => nodes(tree).find(node => node.props.label === '同意并继续');
+  await acceptButton(await gate.read()).props.onPress();
+  const retry = gate.render();
+  assert.ok(find(retry, 'Modal'));
+  assert.ok(find(retry, 'ActionNotice'));
+  await acceptButton(retry).props.onPress();
+  assert.equal(gate.render(), null);
+});
+
+test('inactive membership opens the suspension notice even with accepted policies', async () => {
+  const gate = policyGateFixture(async () => ({ status: 'inactive', accepted: true }));
+  const tree = await gate.read();
+  assert.ok(find(tree, 'Modal'));
+  assert.ok(nodes(tree).some(node => node.props.children === '账号已因违规被暂停'));
+});
+
+test('accepted policies on an active account leave the app open', async () => {
+  const gate = policyGateFixture(async () => ({ status: 'active', accepted: true }));
+  assert.equal(await gate.read(), null);
+});

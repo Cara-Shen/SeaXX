@@ -5,6 +5,8 @@ declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random
   pa uuid:=gen_random_uuid(); pb uuid:=gen_random_uuid(); cm uuid:=gen_random_uuid(); g uuid:=gen_random_uuid();
   t uuid:=gen_random_uuid(); dm uuid; gm uuid; whole uuid:=gen_random_uuid(); detail jsonb; rows jsonb; query_text text;
   command text; rel text; caller text;
+  nearby_photo text:=b::text||'/'||gen_random_uuid()::text||'.jpg';
+  reported_photo text:=b::text||'/'||gen_random_uuid()::text||'.jpg';
 begin
   insert into auth.users(id,email) values (a,'a@fixture.invalid'),(b,'b@fixture.invalid'),(c,'c@fixture.invalid'),(m,'m@fixture.invalid');
   insert into public.app_admins values(m);
@@ -21,11 +23,13 @@ begin
   insert into public.event_group_members(event_id,profile_id) values(g,a),(g,b),(g,c);
   insert into public.dm_threads(id,person_a,person_b) values(t,least(a,b),greatest(a,b));
   insert into public.dm_members(thread_id,profile_id) values(t,a),(t,b);
+  insert into storage.objects(bucket_id,name) values('direct-message-images',nearby_photo),('direct-message-images',reported_photo);
   for i in 1..17 loop
-    insert into public.dm_messages(thread_id,sender_id,client_token,body) values(t,b,gen_random_uuid(),'direct '||i);
+    insert into public.dm_messages(thread_id,sender_id,client_token,body) values(t,b,gen_random_uuid(),
+      case i when 7 then 'seaxx://dm-image/'||nearby_photo when 8 then 'seaxx://dm-image/'||reported_photo else 'direct '||i end);
     insert into public.event_group_messages(event_id,sender_id,client_token,body) values(g,b,gen_random_uuid(),'group '||i);
   end loop;
-  select id into dm from public.dm_messages where thread_id=t and body='direct 8';
+  select id into dm from public.dm_messages where thread_id=t and body='seaxx://dm-image/'||reported_photo;
   select id into gm from public.event_group_messages where event_id=g and body='group 8';
   insert into public.profile_follows values(a,b,now()),(b,a,now());
   perform set_config('request.jwt.claim.sub',a::text,true);
@@ -67,6 +71,8 @@ begin
   assert exists(select from public.posts where id=pb);
   perform public.submit_post_report(pb,gen_random_uuid(),'second report');
   reset role;
+  insert into public.dm_message_recalls(message_id)
+    select id from public.dm_messages where thread_id=t and body in ('direct 9','seaxx://dm-image/'||nearby_photo,'seaxx://dm-image/'||reported_photo);
   insert into public.dm_reports(id,thread_id,reporter_id,client_token,reason) values(whole,t,a,gen_random_uuid(),'whole');
   insert into public.event_group_reports(event_id,reporter_id,client_token,reason) values(g,a,gen_random_uuid(),'whole');
   assert not exists(select from public.profile_follows);
@@ -86,6 +92,9 @@ begin
   assert jsonb_array_length(rows)=7 and exists(select from jsonb_array_elements(rows) x where x->>'kind'='post' and x->>'reports'='2');
   detail:=public.admin_report_detail('direct',dm);
   assert jsonb_array_length(detail->'context')=11 and detail#>>'{context,0,body}'='direct 3' and detail#>>'{context,10,body}'='direct 13';
+  assert detail#>>'{context,4,body}'='消息已撤回' and detail#>>'{context,6,body}'='消息已撤回', 'recalled context must be masked';
+  assert detail#>>'{context,5,body}'='seaxx://dm-image/'||reported_photo and (detail#>>'{context,5,target}')::boolean;
+  assert not public.moderator_can_read_dm_photo(nearby_photo) and public.moderator_can_read_dm_photo(reported_photo);
   assert detail::text not like '%'||a::text||'%';
   assert jsonb_array_length(public.admin_report_detail('group_message',gm)->'context')=11;
   detail:=public.admin_report_detail('group',g);

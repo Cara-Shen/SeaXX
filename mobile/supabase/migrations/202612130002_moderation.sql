@@ -718,12 +718,15 @@ begin
     else
       -- Bound each side independently, even when unrelated conversations interleave.
       if $1='direct' then
-        select jsonb_agg(jsonb_build_object('body',ctx.body,'target',ctx.id=$2) order by ctx.seq) into context
+        select jsonb_agg(jsonb_build_object(
+          'body',case when recall.message_id is null then ctx.body else '消息已撤回' end,
+          'target',ctx.id=$2) order by ctx.seq) into context
         from public.dm_messages m cross join lateral (
           (select x.id,x.seq,x.body from public.dm_messages x where x.thread_id=m.thread_id and x.seq<m.seq order by x.seq desc limit 5)
           union all select m.id,m.seq,m.body
           union all (select x.id,x.seq,x.body from public.dm_messages x where x.thread_id=m.thread_id and x.seq>m.seq order by x.seq limit 5)
-        ) ctx where m.id=$2;
+        ) ctx left join public.dm_message_recalls recall on recall.message_id=ctx.id and ctx.id<>m.id
+        where m.id=$2;
       elsif $1='group_message' then
         select jsonb_agg(jsonb_build_object('body',ctx.body,'target',ctx.id=$2) order by ctx.seq) into context
         from public.event_group_messages m cross join lateral (
@@ -868,10 +871,11 @@ begin
     where m.profile_id=auth.uid() and p.status='active') then return false; end if;
   return exists(select from public.dm_reports r join public.dm_messages target on target.id=r.message_id
     cross join lateral (
-      (select x.body from public.dm_messages x where x.thread_id=target.thread_id and x.seq<target.seq order by x.seq desc limit 5)
-      union all select target.body
-      union all (select x.body from public.dm_messages x where x.thread_id=target.thread_id and x.seq>target.seq order by x.seq limit 5)
-    ) evidence where r.status in ('submitted','reviewing') and evidence.body='seaxx://dm-image/'||path);
+      (select x.id,x.body from public.dm_messages x where x.thread_id=target.thread_id and x.seq<target.seq order by x.seq desc limit 5)
+      union all select target.id,target.body
+      union all (select x.id,x.body from public.dm_messages x where x.thread_id=target.thread_id and x.seq>target.seq order by x.seq limit 5)
+    ) evidence where r.status in ('submitted','reviewing') and evidence.body='seaxx://dm-image/'||path
+      and (evidence.id=target.id or not exists(select from public.dm_message_recalls recall where recall.message_id=evidence.id)));
 end $$;
 revoke all on function public.moderator_can_read_dm_photo(text) from public,anon;
 grant execute on function public.moderator_can_read_dm_photo(text) to authenticated;

@@ -507,7 +507,7 @@ The nickname clause of D-026 is superseded by D-049; its fish avatar and open pr
 - **Status:** Accepted for MVP
 - **Decision:** Authenticated active users may initiate one-to-one text chat with discoverable active people without first following each other. Provide reporting and blocking. This resolves chat eligibility, not follow-versus-friend semantics.
 - **Implementation boundary:** Opening a person/chat page is read-only; create a shared pair conversation on first confirmed send. The current development slice uses private member-authorized storage, server-derived unread markers, client intent tokens for idempotent message retries, and no simulated online/activity labels. Either-direction blocking stops new messages but does not erase existing history; this is a reversible development safety boundary, not a final retention/privacy policy. Do not expose who blocked the caller.
-- **Remaining decisions:** Push notifications, long-term retention/deletion, wider blocking/content visibility policy, follow semantics and event-group membership remain unresolved. Cloud application and live QA communications require separate approval.
+- **Remaining decisions:** Push notifications, long-term retention/deletion, follow semantics and event-group membership remain unresolved. D-084 defines sitewide blocking and content visibility. Cloud application and live QA communications require separate approval.
 - **Activation (2026-10-08):** The owner separately approved applying the checked-in direct-messaging migration to SeaXX Dev. It was applied with an explicit transaction; hosted structure/permissions and client empty-state reads pass. This approval does not authorize test-account creation, test messages, block/report changes or public release; two-account/native acceptance is still pending.
 - **Rationale:** Requiring mutual follows would obstruct the approved low-friction peer-discovery journey. Basic safety and server-enforced membership are necessary alongside open initiation.
 
@@ -783,7 +783,7 @@ The following are explicitly unresolved and must not be treated as approved requ
 - Search result grouping and ranking;
 - Per-post Local visibility consent, location precision/retention and fallback behavior;
 - Whether to add mutual connections later, follower-list visibility and follow notifications (the current one-way slice is accepted in D-039);
-- Messaging notifications, long-term retention/deletion and wider blocking/privacy policy (direct eligibility is resolved in D-037; lightweight event membership/shared-group block boundary in D-043; implementation is not live acceptance);
+- Messaging notifications and long-term retention/deletion (see D-037 for direct eligibility, D-043 for lightweight event membership and D-084 for sitewide blocking and content visibility);
 - Event RSVP and participant visibility;
 - Migration or reuse of the existing resource-directory data;
 - Analytics, error monitoring, administrative tooling, and remaining third-party services;

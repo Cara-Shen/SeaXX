@@ -4,7 +4,7 @@ import { AppState, Modal, ScrollView, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { policyVersion } from '@/constants/policies';
 import { moderationRepository, moderationRpc, type Membership } from '@/data/moderation-repository';
-import { ActionNotice, LoadingState, PrimaryButton } from './product-ui';
+import { ActionNotice, PrimaryButton } from './product-ui';
 import { PolicyLinks } from './policy-links';
 import { ThemedText } from './themed-text';
 
@@ -23,8 +23,8 @@ export function PolicyGate() {
   useEffect(() => {
     let active = true;
     void moderationRepository.membership().then(row => {
-      if (active) { setState(row); setError(row ? '' : '暂时无法读取账号状态。'); }
-    }).catch(() => { if (active) setError('暂时无法确认规则版本，请重试。'); });
+      if (active) { setState(row); setError(''); }
+    }).catch(() => { if (active) setState(null); });
     return () => { active = false; };
   }, [revision]);
   const accept = async () => {
@@ -38,12 +38,12 @@ export function PolicyGate() {
   };
   if (['/settings', '/delete-account', '/reset-password', '/forgot-password', '/sign-in'].includes(path)) return null;
   const suspended = state?.status === 'inactive' && !suspensionSeen;
-  if (!suspended && !error && state?.accepted) return null;
+  const needsConsent = state?.accepted === false;
+  if (!suspended && !needsConsent) return null;
   return <Modal visible presentationStyle="fullScreen" onRequestClose={() => router.push('/settings')}>
     <SafeAreaProvider><SafeAreaView style={{ flex: 1 }}><ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-      {!state && !error && <LoadingState label="正在读取账号状态…" />}
       {suspended && <View><ThemedText>账号已因违规被暂停</ThemedText><ThemedText type="small">你可以前往设置联系管理员或注销账号。</ThemedText></View>}
-      {state && !state.accepted && <><ThemedText>请阅读并同意以下规则</ThemedText><PolicyLinks /><PrimaryButton label="同意并继续" busy={busy} disabled={busy} onPress={accept} /></>}
+      {needsConsent && <><ThemedText>请阅读并同意以下规则</ThemedText><PolicyLinks /><PrimaryButton label="同意并继续" busy={busy} disabled={busy} onPress={accept} /></>}
       {!!error && <><ActionNotice message={error} /><PrimaryButton label="重新读取" disabled={busy} onPress={() => refresh(n => n + 1)} /></>}
       <PrimaryButton label="前往设置" disabled={busy} onPress={() => { setSuspensionSeen(true); router.push('/settings'); }} />
       {suspended && state?.accepted && <PrimaryButton label="知道了" onPress={() => setSuspensionSeen(true)} />}
