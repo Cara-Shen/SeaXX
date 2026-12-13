@@ -19,7 +19,7 @@ type AuthContextValue = {
   isLoading: boolean;
   isConfigured: boolean;
   signIn: (email: string, password: string) => Promise<AuthResult>;
-  signUp: (displayName: string, email: string, password: string, avatarPreset?: AvatarPresetId) => Promise<AuthResult>;
+  signUp: (displayName: string, email: string, password: string, avatarPreset?: AvatarPresetId, acceptedVersion?: string) => Promise<AuthResult>;
   signOut: () => Promise<AuthResult>;
   requestPasswordReset: (email: string, redirectTo: string) => Promise<{ error: string | null; retryAt?: number }>;
   acceptPasswordRecovery: (url: string | null) => Promise<AuthResult>;
@@ -86,10 +86,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
         const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         return { error: error ? credentialErrorMessage(error, 'signIn') : null, needsAvatarSetup: !error && !!data.user && needsAvatarOnboarding(data.user.user_metadata, data.user.id, authStorage) };
       },
-      async signUp(displayName, email, password, avatarPreset) {
+      async signUp(displayName, email, password, avatarPreset, acceptedVersion) {
         recovery?.clear();
         if (!supabase) return { error: 'Supabase 尚未配置。' };
-        const result = await registerAccount(supabase, displayName, email, password, avatarPreset);
+        const result = await registerAccount(supabase, displayName, email, password, avatarPreset, acceptedVersion);
         return { ...result, needsAvatarSetup: !result.error && !result.needsEmailConfirmation && !!avatarPreset };
       },
       async signOut() {

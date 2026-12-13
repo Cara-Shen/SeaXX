@@ -1,3 +1,5 @@
+import { policyVersion } from '@/constants/policies';
+import { PolicyLinks } from '@/components/policy-links';
 import { Brand } from '@/constants/brand';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -22,6 +24,7 @@ export default function SignInScreen() {
   'use no memo'; // Preserve explicit capability retries through the async helper.
   const { session, isLoading, isConfigured, signIn, signUp } = useAuth();
   const [mode, setMode] = useState<CredentialMode>('signIn');
+  const [accepted, setAccepted] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -79,6 +82,7 @@ export default function SignInScreen() {
 
   const submit = async () => {
     if (submission.current.busy) return;
+    if (mode === 'signUp' && !accepted) return;
     setMessageTone('error');
     let input;
     try {
@@ -95,7 +99,7 @@ export default function SignInScreen() {
       try {
         const result = input.mode === 'signIn'
           ? await signIn(input.email, input.password)
-          : await signUp(input.displayName, input.email, input.password, avatarService === 'ready' ? avatarPreset : undefined);
+          : await signUp(input.displayName, input.email, input.password, avatarService === 'ready' ? avatarPreset : undefined, accepted ? policyVersion : undefined);
         if (!mounted.current) return;
         if (result.error) setMessage(result.error);
         else if (result.needsEmailConfirmation) { setMessageTone('success'); setMessage('注册成功，请检查邮箱并完成确认。验证后登录可上传自己的头像。'); }
@@ -110,7 +114,7 @@ export default function SignInScreen() {
     if (completed && mounted.current) finish(setupAvatar);
   };
 
-  const canSubmit = email.trim().length > 3 && password.length >= 8;
+  const canSubmit = (mode === 'signIn' || accepted) && email.trim().length > 3 && password.length >= 8;
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
@@ -135,6 +139,7 @@ export default function SignInScreen() {
           <AuthInputField label="邮箱" value={email} editable={!isSubmitting} onChangeText={setEmail} placeholder="name@example.com" keyboardType={Platform.OS === 'ios' ? 'ascii-capable' : 'email-address'} autoCorrect={false} autoComplete="email" />
           <PasswordField key={mode} label="密码" value={password} editable={!isSubmitting} onChangeText={setPassword} placeholder="至少 8 位" autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'} />
           {mode === 'signIn' ? <AuthTextAction label="忘记密码？" disabled={isSubmitting} onPress={() => router.push('/forgot-password')} /> : null}
+          {mode === 'signUp' && <View><PolicyLinks /><Pressable accessibilityRole="checkbox" accessibilityState={{ checked: accepted }} disabled={isSubmitting} style={{ minHeight: 48, justifyContent: 'center' }} onPress={() => setAccepted(v => !v)}><ThemedText>{accepted ? '☑' : '☐'} 我已阅读并同意用户协议、社区规则与隐私政策</ThemedText></Pressable></View>}
           {message ? <ActionNotice message={message} tone={messageTone} /> : null}
           <PrimaryButton label={isSubmitting ? mode === 'signIn' ? '正在登录…' : '正在注册…' : mode === 'signIn' ? '登录' : '注册'} onPress={submit} busy={isSubmitting} disabled={!canSubmit} />
           <Pressable accessibilityRole="button" disabled={isSubmitting} style={styles.switchAction} onPress={() => { if (submission.current.busy) return; setMode((value) => value === 'signIn' ? 'signUp' : 'signIn'); setMessage(null); }}>

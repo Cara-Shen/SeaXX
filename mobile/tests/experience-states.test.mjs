@@ -19,6 +19,8 @@ function fixture(file, overrides = {}) {
     if (id in overrides) return overrides[id];
     if (id === 'react') return hooks;
     if (id === 'react/jsx-runtime') return require(id);
+    if (id === '@/constants/policies') return require('../src/constants/policies.ts');
+    if (id === '@/components/policy-links') return { PolicyLinks: 'PolicyLinks' };
     if (id === '@/constants/brand') return require('../src/constants/brand.ts');
     if (id === '@/constants/theme') return { Fonts: {}, Radius: {}, Spacing: { two: 8, three: 16, four: 20 }, MaxContentWidth: 600 };
     if (id === '@/hooks/use-theme') return { useTheme: () => theme };
@@ -153,6 +155,8 @@ test('registration confirmation is a success notice rather than a red failure', 
   let tree = render(); nodes(tree).filter(node => node.type === 'Pressable').at(-1).props.onPress(); tree = render();
   nodes(tree).find(node => node.props.label === '邮箱').props.onChangeText('person@example.invalid');
   find(tree, 'PasswordField').props.onChangeText('synthetic-password'); tree = render();
+  assert.equal(find(tree, 'PrimaryButton').props.disabled, true);
+  nodes(tree).find(node => node.props.accessibilityRole === 'checkbox').props.onPress(); tree = render();
   await find(tree, 'PrimaryButton').props.onPress(); tree = render();
   assert.equal(find(tree, 'ActionNotice').props.tone, 'success'); assert.match(find(tree, 'ActionNotice').props.message, /注册成功/);
 });

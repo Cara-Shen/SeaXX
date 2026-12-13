@@ -20,3 +20,21 @@ test('review actions respect the scope and identity of the reported target', () 
   assert.deepEqual(reviewChoices('direct',false).map(x => x.action), ['dismiss','remove']);
   assert.deepEqual(reviewChoices('post',true).map(x => x.action), ['dismiss','remove','remove_and_suspend']);
 });
+
+import { registerAccount } from '../src/auth/registration.ts';
+test('registration sends the version explicitly accepted by the registrant', async () => {
+  let metadata;
+  const client = { rpc: async () => ({ data: true }), auth: { signUp: async input => {
+    metadata = input.options.data;
+    return { data: { session: null }, error: null };
+  } } };
+  const result = await registerAccount(client,'','reader@example.invalid','fixture password',undefined,'1');
+  assert.equal(result.needsEmailConfirmation, true);
+  assert.deepEqual(metadata,{ policy_version: '1' });
+});
+
+test('a blocked signup nickname returns an editable validation error before calling Auth', async () => {
+  const client = { rpc: async name => name === 'check_signup_name' ? { error: { code: 'SX002' } } : { data: true }, auth: { signUp: assert.fail } };
+  const result = await registerAccount(client, 'synthetic', 'reader@example.invalid', 'fixture password', undefined, '1');
+  assert.equal(result.error, '内容包含不允许发布的词语，请修改');
+});

@@ -1,3 +1,4 @@
+import { PolicyLinks } from '@/components/policy-links';
 import { adminRepository } from '@/data/admin-repository';
 import { useModerationRead } from '@/hooks/use-moderation-read';
 import { Brand } from '@/constants/brand';
@@ -47,7 +48,7 @@ function SettingsAccount() {
       </View>
       <RecommendationPreferences accountId={session?.user.id} />
       <ThemedText style={styles.section}>关于</ThemedText>
-      <View style={[styles.group, styles.about]}><ThemedText style={styles.label}>SeaXX</ThemedText><ThemedText style={styles.hint}>一起分享经验、认识同行</ThemedText><ThemedText style={styles.hint}>角色与公司信息由用户自述，不代表平台认证。举报目前仅收集记录，评判机制后续完善。</ThemedText></View>
+      <View style={[styles.group, styles.about]}><ThemedText style={styles.label}>SeaXX</ThemedText><ThemedText style={styles.hint}>一起分享经验、认识同行</ThemedText><ThemedText style={styles.hint}>角色与公司信息由用户自述，不代表平台认证。</ThemedText><PolicyLinks contact /></View>
       {session ? <View style={styles.group}>{confirm ? <View style={styles.about}><ThemedText style={styles.label}>确认退出登录？</ThemedText><ThemedText style={styles.hint}>这也可能让其他设备上的当前登录失效。</ThemedText><View style={styles.confirmRow}><Pressable accessibilityRole="button" disabled={busy} onPress={() => setConfirm(false)} style={styles.button}><ThemedText style={styles.label}>暂不退出</ThemedText></Pressable><Pressable accessibilityRole="button" accessibilityLabel="确认退出登录" disabled={busy} onPress={() => { void exit(); }} style={[styles.button, styles.exit]}><ThemedText style={styles.exitText}>{busy ? '正在退出…' : '确认退出'}</ThemedText></Pressable></View></View> : <Pressable accessibilityRole="button" onPress={() => setConfirm(true)} style={styles.exitRow}><ThemedText style={styles.exitLabel}>退出登录</ThemedText></Pressable>}</View> : null}
       {typeof review.data?.pending === 'number' && <Pressable accessibilityRole="button" style={[styles.row, styles.group]} onPress={() => router.push('/moderation')}><ThemedText style={styles.label}>举报处理（{review.data.pending}）</ThemedText>{review.data.pending > 0 && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#C44343' }} />}</Pressable>}
       {error ? <ThemedText accessibilityLiveRegion="polite" style={styles.error}>{error}</ThemedText> : null}
