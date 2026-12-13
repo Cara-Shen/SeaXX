@@ -40,12 +40,36 @@ If the two versions appear inconsistent, do not silently choose one. Identify th
 - Do not imply that a provider is verified, endorsed, rated, or safe unless an approved product process and supporting data exist.
 - Do not choose a technology stack unless the current task explicitly asks for that decision.
 
+## Working Rules
+
+These apply to every agent. Claude plans and reviews; Codex implements.
+
+Accuracy
+- Verify before you assert. Read the relevant file, migration or doc before describing how something works, and cite paths (`path:line`). If you could not verify something, say "unverified" or ask. Never invent APIs, table columns, env vars, routes or file paths.
+- Before writing a Supabase query or schema change, confirm tables, columns and RLS in `mobile/supabase/migrations/`.
+- For Expo and React Native APIs, follow `mobile/AGENTS.md`: use the versioned docs, not memory.
+
+Before coding
+- State your assumptions. If a request has more than one reasonable reading, name them and ask instead of choosing silently. Say so when a simpler approach exists.
+
+While coding
+- Make the smallest change that meets the request: no unrequested features, abstractions, options or error handling for impossible cases.
+- Change only what the task needs. Do not reformat, refactor or "improve" adjacent code; match the existing style.
+
+Done means verified
+- Write plans as `step → verify: check`, listing the files to touch and any open questions.
+- Before saying done, fixed or passing, run `npm run check` and the relevant `npm test` in `mobile/`, read the output, and report what ran and the result. If a check was not run, say so.
+- For bugs, use the `systematic-debugging` skill: reproduce, find the root cause, then fix.
+
+Handoff
+- Codex implements the approved plan and reports any deviation instead of silently changing scope. Claude reviews the diff against the plan and these rules.
+
 ## Documentation Discipline
 
 Keep the app, code and documentation lean:
 
 - Solve the current need with the smallest clear implementation. Do not add speculative features, abstractions, UI copy or documentation.
-- Remove confirmed-unused local code, assets and redundant explanations after checking references and relevant tests. Do not equate “not seen in use” with unused.
+- Within the area your task touches, remove confirmed-unused local code, assets and redundant explanations after checking references and relevant tests. Do not equate “not seen in use” with unused. Report dead code found elsewhere instead of deleting it in an unrelated task.
 - When direction changes, replace the affected current specification in place. Do not stack correction paragraphs or preserve obsolete alternatives in current guidance.
 - Archive only important product decisions, releases, migration/security approvals and essential verification evidence. Routine experiments, intermediate failures and minor visual changes do not need permanent narratives.
 - Keep synced `sources/`, immutable release archives, applied migrations, user data, recovery paths and permission boundaries intact. Deleting or changing those still needs its own appropriate authority.
