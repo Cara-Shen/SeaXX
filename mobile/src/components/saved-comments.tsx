@@ -51,7 +51,7 @@ export function SavedComments({ ownerId, enabled = true }: { ownerId: string; en
     {service === 'ready' ? <>
       {!items.length ? <View style={styles.empty}><SocialIcon name="star" size={28} color={Brand.blueBorder} /><ThemedText style={styles.body}>还没有收藏评论</ThemedText><ThemedText style={styles.meta}>长按评论，选择收藏。</ThemedText></View> : null}
       {items.map(item => <View key={item.id} style={styles.item}>
-        <View style={styles.author}><UserAvatar profileId={item.authorId} size={26} /><ThemedText numberOfLines={1} style={styles.meta}>{item.author}</ThemedText></View>
+        <View style={styles.author}>{item.authorId ? <UserAvatar profileId={item.authorId} size={26} /> : null}<ThemedText numberOfLines={1} style={styles.meta}>{item.author}</ThemedText></View>
         <Pressable accessibilityRole="link" accessibilityLabel={`查看收藏评论所在帖子：${item.postTitle}`} onPress={() => router.push({ pathname: '/post/[id]', params: { id: item.postId } })} style={styles.open}>
           <ThemedText numberOfLines={3} style={styles.body}>{item.body}</ThemedText><ThemedText numberOfLines={2} style={styles.source}>原帖 · {item.postTitle} ›</ThemedText>
         </Pressable>

@@ -526,8 +526,8 @@ export const communityRepository = {
     const threaded = await client().rpc('read_post_comments', { p_post_id: postId });
     if (!threaded.error) {
       if (!Array.isArray(threaded.data)) throw new Error('评论加载失败，请重试。');
-      return threaded.data.map((row: { id: string; author_id: string; body: string; display_name: string | null; created_at: string; parent_id: string | null; reply_to_id: string | null }) => ({
-        id: row.id, authorId: row.author_id, body: row.body, author: displayNameOrDefault(row.display_name),
+      return threaded.data.map((row: { id: string; author_id: string | null; body: string; display_name: string | null; created_at: string; parent_id: string | null; reply_to_id: string | null }) => ({
+        id: row.id, authorId: row.author_id ?? undefined, body: row.body, author: row.author_id === null ? '已注销用户' : displayNameOrDefault(row.display_name),
         createdAt: new Date(row.created_at).toLocaleDateString('zh-CN'), parentId: row.parent_id ?? undefined, replyToId: row.reply_to_id ?? undefined,
       }));
     }

@@ -29,7 +29,7 @@ export function DirectRecipientPicker({ ownerId, body, source, initialPeer, onCl
   useEffect(() => startFocusedRequest(async () => {
     if (!await messagingRepository.actionsEnabled()) throw Error('分享暂时不可用，请稍后重试。');
     if (debounced.trim()) return (await contentRepository.search(debounced.trim(), ['profile'])).filter(result => result.kind === 'profile' && result.id !== ownerId).map(result => ({ id: result.id, name: result.title }));
-    return (await messagingRepository.inbox()).entries.filter(entry => entry.peer_id !== ownerId).slice(0, 20).map(entry => ({ id: entry.peer_id, name: entry.name }));
+    return (await messagingRepository.inbox()).entries.filter(entry => !entry.peer_deleted && entry.peer_id !== ownerId).slice(0, 20).map(entry => ({ id: entry.peer_id, name: entry.name }));
   }, { onStart: () => { setLoading(true); setListError(null); }, onData: setPeers, onError: reason => setListError(reason instanceof Error ? reason.message : '联系人加载失败。'), onSettled: () => setLoading(false) }), [debounced, ownerId, revision]);
   const complete = () => { onSent?.(); onClose(); };
   const send = async () => {

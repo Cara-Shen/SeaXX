@@ -1,7 +1,7 @@
 # MVP Scope
 
 > Engineering collaboration version  
-> Version: 0.4 | Last updated: 2026-11-19
+> Version: 0.4 | Last updated: 2026-12-13
 
 ## MVP Goal
 
@@ -45,7 +45,7 @@ The MVP is a focused social community, not an official resource library, marketp
 - Direct long press adds same-conversation Quote, explicit-recipient Forward, confirmed personal Delete and sender Recall within five server-checked minutes. Delete affects only that viewer; recall masks original content/quotes and leaves a notice. No physical message/file purge, retention deadline or ability to retract obtained/forwarded copies. Incoming-image forwarding makes a new owned private copy; borrowed sender paths are rejected.
 - New private hide/recall/context records have no client table grants. Restricted interfaces retain membership, blocks, clear cutoffs and exact send tokens. Raw history/image reads respect hiding/recall; legacy readers mask recalls and filter personal hides. New service is separately gated; no fake local success when absent.
 - Retain confirmed content in mounted, account/query-keyed screens on refocus/read failure; cold starts still need network. No persistent private-content cache, background queue or automatic resending. Event-group membership uncertainty remains fail-closed.
-- Local checks do not enable Dev permissions or create a new installed version. The consolidated client is delivered inTestFlight8.The owner confirmed8 installed; exact005 plus new media-edit/message-action migrations are approved/active in Dev after atomic commit and independent data/permission/read-role checks. Phone acceptance remains pending. Providers/account closure/admin, filters/stickers, voice/emoji/quick replies/calls are deferred; two-account acceptance stays deferred by the owner.
+- Local checks do not enable Dev permissions or create a new installed version. The consolidated client is delivered inTestFlight8.The owner confirmed8 installed; exact005 plus new media-edit/message-action migrations are approved/active in Dev after atomic commit and independent data/permission/read-role checks. Phone acceptance remains pending. Providers/admin, filters/stickers, voice/emoji/quick replies/calls are deferred; two-account acceptance stays deferred by the owner.
 
 ### Meet peers
 
@@ -69,7 +69,8 @@ The MVP is a focused social community, not an official resource library, marketp
 
 ### Account and identity
 
-- Email sign up/sign in, sign out, and account recovery. D-076 uses an independent full-height login page, clear/visibility controls, Chinese errors and confirmed-session exit after account remount; no new provider, account deletion or administrator privilege is implemented by this refinement.
+- Email sign up/sign in, sign out, and account recovery. D-076 uses an independent full-height login page, clear/visibility controls, Chinese errors and confirmed-session exit after account remount; additional providers and administrator privileges remain deferred.
+- Posts, owned events and uploaded images are permanently deleted at account closure. Comments on surviving posts, direct messages and event-group messages are retained under “已注销用户” by default. An explicit option also removes the user’s contributions and replies under their root comments. The other participant’s direct messages remain readable. Settings requires the current password.
 - Email-based recovery is reached from Sign-in, with clear invalid/expired-link feedback and no additional primary navigation destination. Cloud email delivery and native callbacks must be verified before release.
 - Separate public unique seven-digit account number and editable display name (D-051); blank registration names become server-generated `xx_<number>`, custom names remain independent/non-unique. Preserve leading zeros, internal UUID relationships, existing saved names and blue-fish avatars. Profile/Person show the number separately; operators can use the indexed number to find the stable UUID. Only server allocation is in this slice, not custom-number editing or number-based login. Separately approved migration/backfill is active in SeaXX Dev as of2026-10-15;17 existing users have unique valid numbers with all other data/timestamps/search/security preserved. Local default/custom-name/concurrency checks and actual number reads pass; genuine hosted registration/email/native acceptance is pending. Other environments need their own activation. The eight D-050 seed names remain unchanged with visible fictional disclosures and restricted markers.
 - Optional public bio uses the existing `profiles.bio` independently of professional expertise. Edit/clear it in Profile; retain the existing 1,200-character storage bound, canonical Save confirmation and unsaved-change safeguards.

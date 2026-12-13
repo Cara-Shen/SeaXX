@@ -39,7 +39,7 @@ function Inbox({ ownerId, authLoading }: { ownerId: string | null; authLoading: 
                 <Pressable key={entry.thread_id} accessibilityRole="button" accessibilityLabel={`与${entry.name}的聊天，${entry.unread}条未读`}
                   onPress={() => router.push({ pathname: '/chat/[id]', params: { id: entry.thread_id } })}
                   style={({ pressed }) => [styles.row, index < entries.length - 1 && { borderBottomColor: theme.border, borderBottomWidth: StyleSheet.hairlineWidth }, { opacity: pressed ? 0.7 : 1 }]}>
-                  <UserAvatar profileId={entry.peer_id} size={50} />
+                  {entry.peer_deleted ? null : <UserAvatar profileId={entry.peer_id} size={50} />}
                   <View style={styles.copy}>
                     <View style={styles.nameRow}>
                       <ThemedText numberOfLines={1} style={styles.name}>{entry.name}</ThemedText>

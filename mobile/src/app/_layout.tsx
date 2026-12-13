@@ -42,6 +42,7 @@ export default function RootLayout() {
           <Stack.Screen name="compose-post" options={{ headerShown: false }} />
           <Stack.Screen name="compose-event" options={{ headerShown: false }} />
           <Stack.Screen name="drafts" options={{ headerShown: false }} />
+          <Stack.Screen name="delete-account" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="profile-edit" options={{ headerShown: false }} />
           <Stack.Screen name="avatar-setup" options={{ headerShown: false }} />

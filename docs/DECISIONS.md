@@ -1,7 +1,11 @@
 # Product Decisions
 
 > Record confirmed decisions that constrain design or implementation.  
-> Version: 0.3 | Last updated: 2026-11-19
+> Version: 0.3 | Last updated: 2026-12-13
+
+## D-083 — In-app account deletion
+
+Posts, owned events and uploaded images are permanently deleted at account closure. Comments on surviving posts, direct messages and event-group messages are retained under “已注销用户” by default. An explicit option also removes the user’s contributions and replies under their root comments. The other participant’s direct messages remain readable. Settings requires the current password. This decision supersedes the deferral of account closure in D-076 and D-082.
 
 ## D-082 — Consolidated Media, Sharing and Normal-Use Refinement
 

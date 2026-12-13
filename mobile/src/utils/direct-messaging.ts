@@ -6,9 +6,10 @@ export type DirectMessage = {
 export type MessagePage = { messages: DirectMessage[]; has_older: boolean };
 export type DirectThread = {
   thread_id: string | null; peer_id: string; name: string; role: string | null;
-  own_block: boolean; can_send: boolean; page: MessagePage; cleared_seq?: string;
+  peer_deleted?: boolean; own_block: boolean; can_send: boolean; page: MessagePage; cleared_seq?: string;
 };
 export type InboxEntry = {
+  peer_deleted?: boolean;
   thread_id: string; peer_id: string; name: string; role: string | null; last_seq: string;
   preview: string; created_at: string; unread: number;
 };

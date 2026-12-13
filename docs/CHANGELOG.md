@@ -1,7 +1,11 @@
 # Product Changelog
 
 > Record product additions, changes, and confirmations.  
-> Version: 0.3 | Last updated: 2026-12-12
+> Version: 0.3 | Last updated: 2026-12-13
+
+## 2026-12-13
+
+D-083 defines in-app account deletion and the optional removal of authored messages. Local implementation only.
 
 ## 2026-12-12
 

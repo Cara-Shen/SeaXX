@@ -25,7 +25,7 @@ export function ContentSharePanel({ content, onClose, onError }: { content: Cont
   const pendingRecipient = useRef<{ owner: string; body: string; peer?: SharePeer } | 'login' | null>(null);
   useEffect(() => {
     if (!content || !ownerId) return;
-    return startFocusedRequest(() => messagingRepository.inbox(), { onStart: () => { setFriendsFailed(false); setFriendSnapshot(null); }, onData: value => setFriendSnapshot({ owner: ownerId, items: value.entries.slice(0, 8).map(entry => ({ id: entry.peer_id, name: entry.name })) }), onError: () => setFriendsFailed(true), onSettled: () => {} });
+    return startFocusedRequest(() => messagingRepository.inbox(), { onStart: () => { setFriendsFailed(false); setFriendSnapshot(null); }, onData: value => setFriendSnapshot({ owner: ownerId, items: value.entries.filter(entry => !entry.peer_deleted).slice(0, 8).map(entry => ({ id: entry.peer_id, name: entry.name })) }), onError: () => setFriendsFailed(true), onSettled: () => {} });
   }, [content, ownerId, friendRevision]);
   const selectRecipient = (peer?: SharePeer) => {
     if (!content?.postId || pendingRecipient.current) return;
