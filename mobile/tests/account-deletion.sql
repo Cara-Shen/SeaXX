@@ -1,4 +1,39 @@
 -- Synthetic accounts only. Exercise both choices from the same seeded state.
+-- Simulate the same authenticated subject before and after Auth removal.
+create function pg_temp.check_closed_writer(actor uuid, post uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub',actor::text,true);
+  set local role authenticated;
+  begin
+    insert into public.saved_items(profile_id,post_id) values(actor,post);
+    raise exception 'closed account created a save';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.profile_contacts(profile_id,kind,value) values(actor,'email','fixture@example.invalid');
+    raise exception 'closed account added a contact';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.organizations(name,slug,created_by) values('Fixture','closed-org',actor);
+    raise exception 'closed account created an organization';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.events(title,starts_at,created_by,format) values('Fixture',now(),actor,'online');
+    raise exception 'closed account created an event';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.tools(name,slug,created_by) values('Fixture','closed-tool',actor);
+    raise exception 'closed account created a tool';
+  exception when insufficient_privilege then null; end;
+  assert not has_table_privilege(current_user,'public.reports','INSERT');
+  begin
+    perform public.submit_post_report(post,gen_random_uuid(),'fixture');
+    raise exception 'closed account submitted a report';
+  exception when insufficient_privilege then null; end;
+  update public.comments set body='changed after closure' where author_id=actor and post_id=post;
+  assert not found, 'closed account edited a retained comment';
+  reset role;
+  perform set_config('request.jwt.claim.sub','',true);
+end $$;
 create function pg_temp.exercise_deletion(extra boolean) returns void language plpgsql as $$
 declare
   a uuid := '00000000-0000-4000-a000-000000000101'; b uuid := '00000000-0000-4000-a000-000000000102';
@@ -32,7 +67,11 @@ begin
     (gen_random_uuid(),root_a,pb,b,'fixture'),(gen_random_uuid(),root_b,pb,a,'keep');
   insert into public.reports(reporter_id,post_id,reason_code) values(b,pa,'fixture'),(a,pb,'fixture');
   insert into public.profile_follows(follower_id,following_id) values(a,b),(b,a);
+  perform set_config('request.jwt.claim.sub',a::text,true);
+  set local role authenticated;
   insert into public.saved_items(profile_id,post_id) values(a,pb);
+  reset role;
+  perform set_config('request.jwt.claim.sub','',true);
   insert into public.comment_saves(profile_id,comment_id) values(b,root_a);
   insert into public.dm_threads(id,person_a,person_b) values(t,a,b);
   insert into public.dm_members(thread_id,profile_id) values(t,a),(t,b);
@@ -70,6 +109,7 @@ begin
   if extra then perform public.purge_account_data(a,true); else perform public.purge_account_data(a); end if;
   reset role;
 
+  perform pg_temp.check_closed_writer(a,pb);
   assert not exists(select from public.posts where id=pa);
   assert not exists(select from public.comments where post_id=pa);
   assert not exists(select from public.reports where post_id=pa);
@@ -111,6 +151,7 @@ begin
   perform set_config('request.jwt.claim.sub','',true);
   select deleted_at into stamp from public.profiles where id=a;
   delete from auth.users where id=a;
+  perform pg_temp.check_closed_writer(a,pb);
   perform public.purge_account_data(a,extra);
   assert exists(select from public.profiles where id=a and deleted_at=stamp);
 end $$;

@@ -2,10 +2,14 @@ import { recoveryEmailError } from './password-recovery.ts';
 
 export type CredentialMode = 'signIn' | 'signUp';
 
+export function isInvalidCredentials(error: { code?: string; message?: string }) {
+  return error.code === 'invalid_credentials' || error.message === 'Invalid login credentials';
+}
+
 // Translate stable Auth codes, not arbitrary server text or credential details.
 export function credentialErrorMessage(error: { code?: string; message?: string; status?: number }, mode: CredentialMode) {
   if (error.status === 429 || ['over_request_rate_limit', 'over_email_send_rate_limit'].includes(error.code ?? '')) return '操作太频繁，请稍后再试。';
-  if (error.code === 'invalid_credentials' || error.message === 'Invalid login credentials') return '邮箱或密码不正确，请检查后重试。';
+  if (isInvalidCredentials(error)) return '邮箱或密码不正确，请检查后重试。';
   if (error.code === 'email_not_confirmed') return '请先在邮箱中完成验证，再回来登录。';
   if (error.code === 'weak_password') return '密码不符合要求，请使用更强的密码。';
   if (error.code === 'email_address_invalid') return '请输入有效的邮箱地址。';

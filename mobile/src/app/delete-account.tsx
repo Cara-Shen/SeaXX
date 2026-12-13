@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/auth-context';
-import { credentialErrorMessage } from '@/auth/credentials';
+import { credentialErrorMessage, isInvalidCredentials } from '@/auth/credentials';
 import { MobileTopBar } from '@/components/product-ui';
 import { ThemedText } from '@/components/themed-text';
 import { Brand } from '@/constants/brand';
@@ -29,12 +29,37 @@ function DeletionForm({ uid, email }: { uid: string; email: string }) {
 
   async function submit() {
     if (!supabase || lock.current || !password) return;
+    const client = supabase;
+    const uncertainNotice = '账号可能已经注销。请尝试重新登录以确认结果。';
+    async function leaveAccount(notice: string) {
+      const current = await client.auth.getSession();
+      if (current.error) throw current.error;
+      if (current.data.session && current.data.session.user.id !== uid) return;
+      if (current.data.session) {
+        const exit = await client.auth.signOut({ scope: 'local' });
+        if (exit.error && (await client.auth.getSession()).data.session?.user.id === uid) {
+          if (mounted.current) setError(notice + ' 暂时无法退出，请重新打开 SeaXX。');
+          return;
+        }
+      }
+      router.replace('/profile');
+      if (Platform.OS === 'web') window.alert(notice); else Alert.alert(notice);
+    }
     lock.current = true;
     setBusy(true);
     setError('');
     try {
       const { data, error: loginError } = await verifyDeletionPassword(email, password);
-      if (loginError) { setError(credentialErrorMessage(loginError, 'signIn')); return; }
+      if (loginError) {
+        if (!mounted.current) return;
+        // A lost deletion receipt can leave the next password grant with no user.
+        if (submitted && (loginError.status === 401 || isInvalidCredentials(loginError) || loginError.code === 'user_not_found')) {
+          await leaveAccount(uncertainNotice);
+        } else {
+          setError(credentialErrorMessage(loginError, 'signIn'));
+        }
+        return;
+      }
       if (!mounted.current || data.user?.id !== uid || !data.session) return;
       const before = await supabase.auth.getSession();
       if (!mounted.current || before.data.session?.user.id !== uid) return;
@@ -48,20 +73,19 @@ function DeletionForm({ uid, email }: { uid: string; email: string }) {
         setError('请先处理名下的机构、工具或被其他帖子引用的活动，再注销账号。');
         return;
       }
-      if (result.error?.context?.status === 401) { setError('身份验证已失效，请重新验证当前密码。'); return; }
+      if (result.error?.context?.status === 401) {
+        if (submitted) await leaveAccount(uncertainNotice);
+        else {
+          setSubmitted(false);
+          setError('身份验证已失效，请重新验证当前密码。');
+        }
+        return;
+      }
       if (result.error || result.data?.deleted !== true) {
         setError('注销结果尚未确认。请保持当前选择并重试。');
         return;
       }
-      const current = await supabase.auth.getSession();
-      if (current.data.session && current.data.session.user.id !== uid) return;
-      const exit = await supabase.auth.signOut({ scope: 'local' });
-      if (exit.error && (await supabase.auth.getSession()).data.session?.user.id === uid) {
-        setError('账号已注销，请重新打开 SeaXX 完成退出。');
-        return;
-      }
-      router.replace('/profile');
-      if (Platform.OS === 'web') window.alert('账号已注销'); else Alert.alert('账号已注销');
+      await leaveAccount('账号已注销');
     } catch {
       if (mounted.current) setError('暂时无法确认注销结果，请检查网络并重试。');
     } finally {

@@ -21,6 +21,23 @@ alter policy "authenticated users upload own post media" on storage.objects with
   (bucket_id='post-media' and (storage.foldername(name))[1]=auth.uid()::text
    and exists(select from public.profiles where id=auth.uid() and deleted_at is null));
 
+-- Direct owner writes must serialize with purge_account_data locking the profile.
+alter policy "users create own saves" on public.saved_items with check
+  (auth.uid()=profile_id and exists(select from public.profiles where id=auth.uid() and deleted_at is null for key share));
+alter policy "users manage own contacts" on public.profile_contacts with check
+  (auth.uid()=profile_id and exists(select from public.profiles where id=auth.uid() and deleted_at is null for key share));
+alter policy "users create organizations" on public.organizations with check
+  (auth.uid()=created_by and exists(select from public.profiles where id=auth.uid() and deleted_at is null for key share));
+alter policy "users create events" on public.events with check
+  (auth.uid()=created_by and exists(select from public.profiles where id=auth.uid() and deleted_at is null for key share));
+alter policy "users create tools" on public.tools with check
+  (auth.uid()=created_by and exists(select from public.profiles where id=auth.uid() and deleted_at is null for key share));
+alter policy "users submit reports" on public.reports with check
+  (auth.uid()=reporter_id and exists(select from public.profiles where id=auth.uid() and deleted_at is null for key share));
+alter policy "authors update comments" on public.comments
+  using (auth.uid()=author_id and exists(select from public.profiles where id=auth.uid() and deleted_at is null))
+  with check (auth.uid()=author_id and exists(select from public.profiles where id=auth.uid() and deleted_at is null for key share));
+
 create function public.purge_account_data(p_user uuid, p_delete_content boolean default false)
 returns void language plpgsql security definer set search_path='' as $$
 declare owned_events uuid[]; removed_comments uuid[];
