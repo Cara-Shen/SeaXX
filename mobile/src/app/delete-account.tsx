@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/auth-context';
-import { credentialErrorMessage, isInvalidCredentials } from '@/auth/credentials';
+import { credentialErrorMessage, isAccountGone, isInvalidCredentials } from '@/auth/credentials';
 import { MobileTopBar } from '@/components/product-ui';
 import { ThemedText } from '@/components/themed-text';
 import { Brand } from '@/constants/brand';
@@ -53,8 +53,13 @@ function DeletionForm({ uid, email }: { uid: string; email: string }) {
       if (loginError) {
         if (!mounted.current) return;
         // A lost deletion receipt can leave the next password grant with no user.
+        // A wrong password looks the same, so ask Auth whether this session's user still exists.
         if (submitted && (loginError.status === 401 || isInvalidCredentials(loginError) || loginError.code === 'user_not_found')) {
-          await leaveAccount(uncertainNotice);
+          const check = await client.auth.getUser();
+          if (!mounted.current) return;
+          if (isAccountGone(check.error)) await leaveAccount('账号已注销');
+          else if (!check.error && check.data.user?.id === uid) setError(credentialErrorMessage(loginError, 'signIn'));
+          else setError('密码不正确，或账号已经注销。请检查密码后重试；如确定密码无误，可退出后重新登录确认。');
         } else {
           setError(credentialErrorMessage(loginError, 'signIn'));
         }

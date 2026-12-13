@@ -6,6 +6,11 @@ export function isInvalidCredentials(error: { code?: string; message?: string })
   return error.code === 'invalid_credentials' || error.message === 'Invalid login credentials';
 }
 
+// Auth answers these only when the signed-in user or its session no longer exists.
+export function isAccountGone(error: { code?: string } | null | undefined) {
+  return ['user_not_found', 'session_not_found', 'refresh_token_not_found'].includes(error?.code ?? '');
+}
+
 // Translate stable Auth codes, not arbitrary server text or credential details.
 export function credentialErrorMessage(error: { code?: string; message?: string; status?: number }, mode: CredentialMode) {
   if (error.status === 429 || ['over_request_rate_limit', 'over_email_send_rate_limit'].includes(error.code ?? '')) return '操作太频繁，请稍后再试。';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { credentialErrorMessage, prepareCredentials } from '../src/auth/credentials.ts';
+import { credentialErrorMessage, isAccountGone, prepareCredentials } from '../src/auth/credentials.ts';
 import { createSingleFlight } from '../src/utils/publish-draft.ts';
 
 test('credentials trim identity fields but preserve intentional password whitespace', () => {
@@ -52,4 +52,9 @@ test('Auth codes produce Chinese feedback without leaking account existence or s
     assert.equal(value, '暂时无法登录，请稍后重试。');
     assert.ok(!value.includes('server-private-details'));
   }
+});
+
+test('only missing-user or missing-session auth codes count as a closed account', () => {
+  for (const code of ['user_not_found', 'session_not_found', 'refresh_token_not_found']) assert.equal(isAccountGone({ code }), true);
+  for (const error of [{ code: 'invalid_credentials' }, { code: 'over_request_rate_limit' }, {}, null, undefined]) assert.equal(isAccountGone(error), false);
 });
