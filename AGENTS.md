@@ -49,7 +49,7 @@ Roles
 
 Accuracy
 - Verify before you assert: read the relevant file, migration or doc before describing how something works. If you could not verify something, say "unverified" or ask. Never invent APIs, table columns, env vars, routes or file paths.
-- Before writing a Supabase query or schema change, confirm tables, columns and RLS in `mobile/supabase/migrations/`.
+- Before writing a Supabase query or schema change, confirm tables, columns and RLS in `mobile/supabase/migrations/`. Local migrations show what the code expects, not what is live: before claiming a migration is active in Dev, check its activation record in `docs/evidence/` or run a read-only check against that environment.
 - For Expo and React Native APIs, follow `mobile/AGENTS.md`: use the versioned docs, not memory.
 - Cite `path:line` for review findings and key technical claims.
 

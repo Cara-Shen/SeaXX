@@ -21,7 +21,7 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Verification follows `Done means verified` in the root `AGENTS.md`.
 
 ## Navigation & Routing
 
