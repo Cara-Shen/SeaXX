@@ -1,0 +1,54 @@
+{
+  "date_local": "2026-12-12",
+  "project": "hvzsbfvbepvcmofinexr",
+  "approval": "Owner (Cara) in thread 2026-12-13: 你帮我做吧 (merge into main, run 202612130002_moderation.sql in Dev, then build TestFlight)",
+  "migration": {
+    "file": "202612130002_moderation.sql",
+    "sha256": "10c85281defdda4f1a1d74ee6be347af16df8b0b8fae16f87b6d42281d062c97",
+    "activation_sql_sha256": "6ea24389babca107802e9bde053bdeb109ce3d51e7395e585a7ec100889229f7",
+    "atomic_transaction": true,
+    "committed_at_utc": "2026-12-13T06:01:03.93348+00:00",
+    "in_transaction_verification": "guard: app_admins absent; after migration: 4 new tables exist, anon/authenticated have no select/insert on them; row counts unchanged; no event_group_reports with status 'reviewed'",
+    "first_attempt": "An earlier run failed inside the verification block (it referenced a non-existent table name) and rolled back; a read-only check confirmed app_admins, blocked_terms and dm_messages.removed_at were absent before the successful run"
+  },
+  "preflight": {
+    "app_admins": false,
+    "dm_retained_body": true,
+    "server": "PostgreSQL 17.12",
+    "counts": {
+      "profiles": 19,
+      "posts": 43,
+      "comments": 11,
+      "dm_messages": 8,
+      "event_group_messages": 2,
+      "profile_follows": 5,
+      "dm_blocks": 0,
+      "reports": 0,
+      "comment_reports": 0,
+      "dm_reports": 1,
+      "event_group_reports": 1,
+      "reviewed_group_reports": 0
+    }
+  },
+  "post_commit_check": {
+    "new_tables": 4,
+    "client_select_on_moderation_tables_or_view": false,
+    "new_or_replaced_rpcs_present": 11,
+    "authenticated_execute_admin_report_queue": true,
+    "dm_messages_removed_at": true,
+    "event_group_messages_removed_at": true,
+    "app_admins": 0,
+    "blocked_terms": 0,
+    "policy_acceptances": 0,
+    "profiles": 19,
+    "posts": 43,
+    "comments": 11,
+    "dm_messages": 8,
+    "event_group_messages": 2,
+    "profile_follows": 5,
+    "dm_blocks": 0
+  },
+  "performed_genuine_content_or_interaction_writes": false,
+  "not_yet_configured": "No admin in app_admins, empty blocked_terms; support email and policy URLs are TODO before launch",
+  "phone_acceptance": "pending; owner chose to test with a dedicated account together with the rest of the phase"
+}

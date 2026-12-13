@@ -5,7 +5,7 @@
 
 ## 2026-12-13
 
-D-084 adds personal blocking, private report receipts, a single-reviewer queue, filtered text writes and versioned policy consent. Not yet active in SeaXX Dev.
+D-084 adds personal blocking, private report receipts, a single-reviewer queue, filtered text writes and versioned policy consent. The migration is active in SeaXX Dev; no reviewer or blocked terms are configured yet, no installed build includes the client, and phone acceptance is pending. [Activation receipt](evidence/moderation-activation-20261213.json).
 
 D-083 defines in-app account deletion and the optional removal of authored messages. The migration and the `delete-account` Edge Function are active in SeaXX Dev; no installed build includes the client yet, and phone acceptance is pending. [Activation receipt](evidence/account-deletion-activation-20261213.json).
 
