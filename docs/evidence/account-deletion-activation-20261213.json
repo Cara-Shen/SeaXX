@@ -1,0 +1,51 @@
+{
+  "date_local": "2026-12-12",
+  "project": "hvzsbfvbepvcmofinexr",
+  "approval": "Owner (Cara) in thread 2026-12-13T05:01Z: 我想推进，我可以帮你登陆supabase；测试账号之后统一测试",
+  "migration": {
+    "file": "202612130001_account_deletion.sql",
+    "sha256": "03f1da5359394a7ff7176ae12dfa9f09e5218a037b4d0779adb17d1494ad83b9",
+    "activation_sql_sha256": "90cf58e4247e371ecce3a2bf5e8d7b3a5b318bbeede9e49b9e6e13a399e71029",
+    "atomic_transaction": true,
+    "committed_at_utc": "2026-12-13T05:07:02.289126+00:00",
+    "in_transaction_verification": "md5(prosrc) of 11 functions matched local build; profiles->auth.users FK absent; purge_account_data execute only for service_role; no tombstones; row counts unchanged"
+  },
+  "preflight": {
+    "replaced_functions_matched_local_pre_migration": 9,
+    "altered_policies_present": 10,
+    "counts": {
+      "profiles": 19,
+      "auth_users": 19,
+      "posts": 43,
+      "comments": 11,
+      "dm_messages": 8,
+      "organizations": 4,
+      "tools": 2
+    }
+  },
+  "post_commit_check": {
+    "deleted_at_column": true,
+    "auth_fk": 0,
+    "service_role_execute": true,
+    "authenticated_execute": false,
+    "profiles": 19,
+    "tombstones": 0,
+    "posts": 43,
+    "comments": 11,
+    "dm_messages": 8
+  },
+  "edge_function": {
+    "name": "delete-account",
+    "deployed_via": "dashboard editor",
+    "files_sha256": {
+      "index.ts": "dad1c1db83b0d78045c5bf2b8600c6fe19303bfb31112155778fdbab51d42a22",
+      "deletion.ts": "77db7c6918f0144c5b04db32ad377bb2c1f052ddd87e8c31d5209e5c7cd97dae"
+    },
+    "notes": "Uses legacy SUPABASE_SERVICE_ROLE_KEY (legacy API keys still enabled). User JWTs are signed with ECC P-256.",
+    "verify_jwt": false,
+    "verify_jwt_change": "Owner approved turning off legacy-secret JWT verification (decision card 2026-12-13T05:10Z); the function verifies tokens itself via auth.getUser plus a password sign-in within 5 minutes.",
+    "smoke_test": "POST without token and with an invalid token both returned 401 {\"error\":\"请重新验证身份。\"} from the function code"
+  },
+  "performed_genuine_content_or_interaction_writes": false,
+  "phone_acceptance": "pending; owner chose to test with a dedicated account together with the rest of the phase"
+}
