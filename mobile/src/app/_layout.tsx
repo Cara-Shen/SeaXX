@@ -45,6 +45,8 @@ export default function RootLayout() {
           <Stack.Screen name="delete-account" options={{ headerShown: false }} />
           <Stack.Screen name="person-actions" options={{ headerShown: false }} />
           <Stack.Screen name="safety-history" options={{ headerShown: false }} />
+          <Stack.Screen name="moderation/index" options={{ headerShown: false }} />
+          <Stack.Screen name="moderation/detail" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="profile-edit" options={{ headerShown: false }} />
           <Stack.Screen name="avatar-setup" options={{ headerShown: false }} />
