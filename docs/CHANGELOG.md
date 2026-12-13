@@ -5,6 +5,8 @@
 
 ## 2026-12-13
 
+D-084 adds personal blocking, private report receipts, a single-reviewer queue, filtered text writes and versioned policy consent on the local feature branch.
+
 D-083 defines in-app account deletion and the optional removal of authored messages. Local implementation only.
 
 ## 2026-12-12
