@@ -2,6 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { registerAccount } from '../src/auth/registration.ts';
 
+function setConfirmationUrl(t, url) {
+  const previous = process.env.EXPO_PUBLIC_CONFIRMATION_URL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_CONFIRMATION_URL;
+    else process.env.EXPO_PUBLIC_CONFIRMATION_URL = previous;
+  });
+  if (url === undefined) delete process.env.EXPO_PUBLIC_CONFIRMATION_URL;
+  else process.env.EXPO_PUBLIC_CONFIRMATION_URL = url;
+}
+
 function fixture(capability = { data: true, error: null }, result = { data: { session: null }, error: null }) {
   const calls = [];
   return { calls, client: {
@@ -9,10 +19,26 @@ function fixture(capability = { data: true, error: null }, result = { data: { se
     auth: { signUp: async input => { calls.push(input); return result; } },
   } };
 }
-test('blank signup does not invent a number or send xx as a chosen name', async () => {
+test('blank signup does not invent a number or send xx as a chosen name', async t => {
+  setConfirmationUrl(t, undefined);
   const { client, calls } = fixture();
   assert.deepEqual(await registerAccount(client, '  ', ' qa@example.com ', ' password '), { error: null, needsEmailConfirmation: true });
   assert.deepEqual(calls, [{ rpc: 'account_numbers_enabled' }, { email: 'qa@example.com', password: ' password ', options: { data: {} } }]);
+});
+test('signup passes the configured HTTPS confirmation page to Auth without changing profile data', async t => {
+  const redirect = 'https://verify.example.invalid/email-confirmed.html';
+  setConfirmationUrl(t, ' ' + redirect + ' ');
+  const { client, calls } = fixture();
+  const result = await registerAccount(client, '', 'qa@example.com', 'password');
+  assert.equal(result.needsEmailConfirmation, true);
+  assert.deepEqual(calls[1].options, { emailRedirectTo: redirect, data: {} });
+});
+test('an invalid confirmation address stops signup before Auth creates a user', async t => {
+  setConfirmationUrl(t, 'http://verify.example.invalid/email-confirmed.html');
+  const { client, calls } = fixture();
+  const result = await registerAccount(client, '', 'qa@example.com', 'password');
+  assert.match(result.error, /验证回跳地址/);
+  assert.deepEqual(calls, [{ rpc: 'account_numbers_enabled' }]);
 });
 test('custom names remain independent of account allocation', async () => {
   for (const name of ['momo', 'xx', 'xx_7654321', '自选名称']) {

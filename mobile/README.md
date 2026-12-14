@@ -1,6 +1,15 @@
 # SeaXX Mobile
 
-## 当前 TestFlight（2026-11-19）
+## 10 号包审查与打包准备
+
+以 `release/build-9` 为单人复测基线。[10 号包配置](app.json)已在分支中，尚未构建。合并后、打包前分别取得以下两项批准。
+
+1. 在 Dev 启用[活动编辑与举报回执迁移](supabase/migrations/202612140001_event_edit_receipts.sql)。核对函数权限、活动改期保留时长、原帖与活动同时保存，以及本人回执隔离。不要重放旧迁移。
+2. 以 HTTPS 托管[邮箱验证页](public/email-confirmed.html)。将完整的 `https://域名/email-confirmed.html` 加入 Supabase Auth 的回跳允许列表，核对验证邮件模板沿用回跳地址，并在 [TestFlight 使用的 EAS preview 环境](eas.json)设置同一 `EXPO_PUBLIC_CONFIRMATION_URL`。本机 `.env` 不随包上传。
+
+更换地址后使用干净的构建缓存，核对 iOS 导出资源包含预期完整地址。用新注册邮件检查电脑端验证结果、过期提示和手机登录。仅通过本机模拟或导出不能确认实际邮件回跳成功。
+
+## 历史交付（2026-11-19）
 
 **1.0.0(8)**已合并构建、核对实际IPA并上传；Apple确认VALID／IN_BETA_TESTING且未过期。含D-082多图／活动／主页／聊天／分享／状态精修及原7号包能力；505项回归、236项React边界检查、类型／规范和实际包检查通过。沿用原preview／SeaXX Dev、冻结签名与本人试装范围，不建组／邀请或公开发行。负责人已确认8号安装；三项准确Dev变更已于19日一起启用，数据保全及独立接口／权限／角色只读核对通过。下一步集中真机复测，[启用回执](../docs/evidence/consolidated-activation-20261119.json)。[交付回执](../docs/evidence/consolidated-delivery-20261118.json)。下方为历史记录。
 
