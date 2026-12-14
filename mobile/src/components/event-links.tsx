@@ -1,16 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import type { CommunityEvent } from '@/data/fixtures';
 import { useTheme } from '@/hooks/use-theme';
-import { eventLinks } from '@/utils/event-discovery';
+import { eventLinks, registrationDeadline } from '@/utils/event-discovery';
 import { ExternalLink } from './external-link';
 import { ThemedText } from './themed-text';
 
 export function EventLinks({ event, primary = false }: { event: CommunityEvent; primary?: boolean }) {
   const theme = useTheme();
   const [failed, setFailed] = useState(false);
-  const links = eventLinks(event).filter(link => Boolean(link.action) === primary);
+  const [now, setNow] = useState(Date.now);
+  const deadline = event.registrationUrl ? registrationDeadline(event) : 0;
+  useEffect(() => {
+    if (!(deadline > now)) return;
+    // Recheck long schedules before the platform's signed 32-bit timer limit.
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(2_147_483_647, Math.max(0, deadline - Date.now())));
+    return () => clearTimeout(timer);
+  }, [deadline, now]);
+  const links = eventLinks(event, now).filter(link => Boolean(link.action) === primary);
   if (!links.length) return null;
 
   return (

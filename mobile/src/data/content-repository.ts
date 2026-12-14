@@ -88,6 +88,7 @@ type EventRow = {
   id: string;
   title: string;
   starts_at: string;
+  ends_at: string | null;
   timezone: string;
   format: CommunityEvent['format'];
   location_name: string | null;
@@ -102,7 +103,7 @@ function mapPerson(row: PersonRow): PublicPerson {
 }
 
 function mapEvent(row: EventRow, postId?: string): CommunityEvent {
-  return { id: row.id, postId, updatedAt: row.updated_at, title: row.title, startsAt: row.starts_at, timezone: row.timezone, format: row.format, location: row.location_name ?? '', region: row.region ?? '', onlineUrl: row.online_url ?? undefined, registrationUrl: row.registration_url ?? undefined };
+  return { id: row.id, postId, updatedAt: row.updated_at, title: row.title, startsAt: row.starts_at, endsAt: row.ends_at ?? undefined, timezone: row.timezone, format: row.format, location: row.location_name ?? '', region: row.region ?? '', onlineUrl: row.online_url ?? undefined, registrationUrl: row.registration_url ?? undefined };
 }
 
 type PostMediaRow = {
@@ -288,7 +289,7 @@ const fixtureRepository: ContentRepository = {
 
 const postSelection = 'id, author_id, status, content_type, title, body, published_at, updated_at, profiles!posts_author_id_fkey(display_name, region), topics!posts_primary_topic_code_fkey(label_zh), post_tags(tags(label))';
 const personSelection = 'id, display_name, role_title, region, industry, bio, expertise_summary';
-const eventSelection = 'id, updated_at, title, starts_at, timezone, format, location_name, region, online_url, registration_url';
+const eventSelection = 'id, updated_at, title, starts_at, ends_at, timezone, format, location_name, region, online_url, registration_url';
 const eventPostSelection = 'posts!posts_event_id_fkey(id, status, published_at)';
 const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 

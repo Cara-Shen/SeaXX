@@ -20,9 +20,14 @@ function httpLink(value?: string) {
   }
 }
 
-export function eventLinks(event: Pick<CommunityEvent, 'format' | 'onlineUrl' | 'registrationUrl'>) {
+// Match the recommendation feed when the organizer did not specify an end time.
+export function registrationDeadline(event: Pick<CommunityEvent, 'startsAt' | 'endsAt'>) {
+  return Date.parse(event.endsAt ?? event.startsAt);
+}
+
+export function eventLinks(event: Pick<CommunityEvent, 'startsAt' | 'endsAt' | 'format' | 'onlineUrl' | 'registrationUrl'>, now = Date.now()) {
   const online = event.format !== 'in_person' ? httpLink(event.onlineUrl) : null;
-  const registration = httpLink(event.registrationUrl);
+  const registration = registrationDeadline(event) > now ? httpLink(event.registrationUrl) : null;
   if (online && registration?.href === online.href) {
     return [{ ...online, label: '参与 / 报名链接', action: '前往报名' }];
   }

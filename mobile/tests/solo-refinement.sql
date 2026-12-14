@@ -24,6 +24,14 @@ begin
   payload:=payload||jsonb_build_object('startsAt',now()+interval '2 days','format','hybrid','locationName','LA','onlineUrl','https://fixture.invalid/room');
   perform public.edit_owned_event(pid,pr,'New title','New body','[]'::jsonb,null,null,null,false,null,payload);
   assert exists(select from public.events e join public.posts p on p.event_id=e.id where p.id=pid and e.id=eid and e.starts_at=now()+interval '2 days' and e.title=p.title and p.title='New title' and e.summary=p.body and e.location_name='LA' and e.format='hybrid');
+  assert (select ends_at is null from public.events where id=eid);
+  -- Existing events can have an end time even though the mobile form only edits the start.
+  update public.events set ends_at=starts_at+interval '90 minutes' where id=eid returning updated_at into er;
+  select updated_at into pr from public.posts where id=pid;
+  payload:=payload||jsonb_build_object('revision',er,'startsAt',now()+interval '5 days');
+  perform public.edit_owned_event(pid,pr,'Moved event','New body',null,null,null,null,false,null,payload);
+  assert exists(select from public.events where id=eid and starts_at=now()+interval '5 days'
+    and ends_at=starts_at+interval '90 minutes');
   begin
     perform public.edit_owned_event(pid,pr-interval '1 day','Oops','Body',null,null,null,null,false,null,payload);
     raise exception 'Stale edit accepted';

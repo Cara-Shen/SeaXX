@@ -44,6 +44,8 @@ begin
     perform public.edit_owned_post_media(p_post_id,p_revision,p_title,p_body,p_media,p_topic_code,p_tag_ids,p_custom_labels,p_set_cover_text,p_cover_text);
   end if;
   update public.events set title=btrim(p_title),summary=btrim(p_body),starts_at=start_time,
+    ends_at=case when start_time=e.starts_at or e.ends_at is null then e.ends_at
+                 else start_time+make_interval(secs=>extract(epoch from e.ends_at-e.starts_at)) end,
     timezone=p_event->>'timezone',format=(p_event->>'format')::public.event_format,location_name=place,
     region=nullif(btrim(p_event->>'region'),''),online_url=meeting,registration_url=registration where id=e.id;
   if not found then raise exception 'Event unavailable' using errcode='42501'; end if;

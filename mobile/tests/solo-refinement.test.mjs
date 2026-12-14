@@ -7,7 +7,7 @@ import ts from 'typescript';
 import * as React from 'react';
 import * as jsx from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { eventLinks, localEventTime, prepareEventDetails } from '../src/utils/event-discovery.ts';
+import { eventLinks, registrationDeadline, localEventTime, prepareEventDetails } from '../src/utils/event-discovery.ts';
 import { splitPlace, withPlace } from '../src/utils/post-place.ts';
 import { coverStyles, coverTypography, prepareCoverText } from '../src/utils/cover-style.ts';
 import { Brand, Night, byScheme } from '../src/constants/brand.ts';
@@ -32,11 +32,11 @@ test('event footer prioritizes registration and leaves only a distinct meeting l
     react: React, 'react/jsx-runtime': jsx,
     'react-native': { View: content, Pressable: content, Platform: { OS: 'ios' }, StyleSheet: { create: s => s, flatten: s => s } },
     '@/hooks/use-theme': { useTheme: () => Brand },
-    '@/utils/event-discovery': { eventLinks },
+    '@/utils/event-discovery': { eventLinks, registrationDeadline },
     './themed-text': { ThemedText: content },
     './external-link': { ExternalLink: ({ href, children }) => jsx.jsx('a', { href, children }) },
   });
-  const event = { format: 'hybrid', onlineUrl: 'https://meet.example', registrationUrl: 'https://signup.example/form' };
+  const event = { startsAt: '2099-01-01T12:00:00Z', format: 'hybrid', onlineUrl: 'https://meet.example', registrationUrl: 'https://signup.example/form' };
   const render = (primary, changes = {}) => renderToStaticMarkup(jsx.jsx(EventLinks, { primary, event: { ...event, ...changes } }));
   assert.match(render(true), /href="https:\/\/signup.example\/form".*前往报名.*signup.example/);
   assert.doesNotMatch(render(true), /meet.example/);
@@ -47,6 +47,12 @@ test('event footer prioritizes registration and leaves only a distinct meeting l
   assert.match(render(true, shared), /前往报名.*meet.example/);
   assert.match(render(true, { registrationUrl: 'javascript:void(0)' }), /线上参与.*meet.example/);
   assert.equal(render(true, { format: 'in_person', registrationUrl: '' }), '');
+  const started = { startsAt: '2020-01-01T12:00:00Z' };
+  assert.equal(render(true, { ...started, format: 'in_person', endsAt: '2020-01-01T13:00:00Z' }), '');
+  assert.match(render(true, { ...started, endsAt: event.startsAt }), /前往报名/);
+  assert.doesNotMatch(render(true, started), /报名|signup.example/);
+  assert.match(render(true, { ...started, ...shared }), /线上参与.*meet.example/);
+  assert.equal(render(false, started), '');
 });
 
 test('event start rolls past while composing, unchanged historical edits retain the original instant', () => {

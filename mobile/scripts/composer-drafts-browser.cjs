@@ -17,7 +17,7 @@ add('@/hooks/use-mention-service','src/hooks/use-mention-service.ts',true);
 add('@/hooks/use-owned-post-service','src/hooks/use-owned-post-service.ts',true);
 add('manage-post','src/app/post/[id]/manage.tsx',true);
 add('my-posts','src/app/my-posts.tsx',true);
-for (const name of ['comment-extra-panel','city-picker']) add('./' + name, 'src/components/' + name + '.tsx', true);
+for (const name of ['comment-extra-panel','city-picker','event-links']) add('./' + name, 'src/components/' + name + '.tsx', true);
 add('@/data/draft-storage', 'src/data/draft-storage.web.ts', true);
 add('@/hooks/use-content-real', 'src/hooks/use-content.ts', true);
 add('draft-box', 'src/app/drafts.tsx', true);
@@ -27,7 +27,7 @@ add('@/utils/post-edit', 'src/utils/post-edit.ts', true);
 modules['./event-time-picker']=modules['@/components/event-time-picker'];
 const harness = `
 mocks['expo-image']={Image:()=>null};
-mocks['./event-links']={EventLinks:()=>null};
+mocks['./external-link']={ExternalLink:({children})=>children};
 mocks['./event-group-entry']={EventGroupEntry:()=>null};
 
 const React=require('react'),h=React.createElement,{createRoot}=require('react-dom/client');
@@ -334,6 +334,17 @@ document.getElementById('run').onclick=async()=>{
  await act(()=>probe('focus-owner',false));failFeed=true;await act(()=>probe('focus-owner',true));await settle();expect(document.querySelector('[data-focus-snapshot]').dataset.focusSnapshot.includes('public-a')&&document.querySelector('[data-focus-loading]').dataset.focusLoading==='false'&&document.getElementById('screen').textContent.includes('仍显示上次加载'),'离开返回且断网时不清空当前信息流，停止加载并提示重试');
  await act(()=>probe('focus-owner',true,'following'));await settle();expect(document.querySelector('[data-focus-snapshot]').dataset.focusSnapshot==='null','切换板块失败不冒用旧板块内容');
  failFeed=false;feedValue=[{id:'account-a',title:'账户甲'}];await act(()=>probe('focus-a',true));await settle();failFeed=true;await act(()=>probe('focus-b',true));await settle();expect(document.querySelector('[data-focus-snapshot]').dataset.focusSnapshot==='null','切换账户不会复用上一账户的页面快照');
+ // Leave the real footer mounted across the cutoff, then reschedule the same event.
+ const {EventLinks}=require('./event-links'),footerText=()=>document.getElementById('screen').textContent;
+ const showFooter=(startsAt,endsAt)=>root.render(h(EventLinks,{primary:true,event:{format:'in_person',registrationUrl:'https://signup.example',startsAt,endsAt}}));
+ const cutoff=Date.now()+300;
+ await act(()=>showFooter(new Date(cutoff-3600000).toISOString(),new Date(cutoff).toISOString()));
+ expect(footerText().includes('前往报名'),'已开始但未到结束时间时仍能报名');
+ await React.act(async()=>{await new Promise(resolve=>setTimeout(resolve,Math.max(0,cutoff-Date.now())+50));});
+ expect(!footerText().includes('前往报名'),'停在详情页跨过结束时间后自动隐藏报名');
+ await act(()=>showFooter('2099-01-01T00:00:00Z','2099-01-01T01:00:00Z'));
+ expect(footerText().includes('前往报名'),'同一活动改期到未来后恢复报名');
+ await act(()=>root.render(null));
  document.getElementById('status').textContent='全部 '+document.getElementById('results').children.length+' 项通过：真实 React/IndexedDB，本机模拟，非云端或真机验收';
  }catch(error){document.getElementById('status').textContent='失败：'+error.message;throw error;}
 };
