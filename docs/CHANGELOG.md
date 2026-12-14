@@ -1,7 +1,11 @@
 # Product Changelog
 
 > Record product additions, changes, and confirmations.  
-> Version: 0.3 | Last updated: 2026-12-13
+> Version: 0.3 | Last updated: 2026-12-14
+
+## 2026-12-14
+
+D-085 follows system appearance and moves optional registration photos to local preview with verified Profile Save. D-081 groups post actions in a bottom sheet and keeps recovery under Profile → Published → Manage. Owners can move a started event to a future time while preserving its duration. Registration links follow the recommendation cutoff. Event edits and detailed personal report receipts require a new migration. Local implementation only, with Dev activation, email redirect hosting and phone acceptance pending.
 
 ## 2026-12-13
 

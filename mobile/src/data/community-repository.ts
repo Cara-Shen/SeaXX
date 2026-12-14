@@ -154,7 +154,8 @@ export type AccountPost = {
 };
 
 export type OwnedMediaRow = { storage_path: string; mime_type: string; width: number; height: number };
-export type OwnedMediaEdit = { postId: string; revision: string; title: string; body: string; media: OwnedMediaRow[]; taxonomy?: PostTaxonomyInput; coverText?: string };
+export class EventEditRejected extends Error {}
+export type OwnedMediaEdit = { event?: NonNullable<ReturnType<typeof prepareEventDetails>['data']> & { id: string; revision: string; keepMedia: boolean }; postId: string; revision: string; title: string; body: string; media: OwnedMediaRow[]; taxonomy?: PostTaxonomyInput; coverText?: string };
 
 // Two bounded reads per list, not one media request per tile. All existing RLS
 // remains in force; unavailable covers never masquerade as generated images.
@@ -344,6 +345,7 @@ export const communityRepository = {
       .select('id')
       .single();
 
+    if (eventError?.code === '22023') throw Error('请检查活动开始时间，修改后再发布。');
     if (eventError) throw new Error(eventError.message);
 
     const { data: post, error: postError } = await db
@@ -385,6 +387,8 @@ export const communityRepository = {
       if (tagError) throw new Error(tagError.message);
     }
 
+    // Uploading a poster can outlast the selected start minute.
+    if (Date.parse(details.startsAt) < Date.now()) throw Error('开始时间已过，请重新选择。内容仍保留。');
     const publishedAt = new Date().toISOString();
     await confirmPublication({ postId: post.id, eventId: event.id }, async () => {
       if (input.mentionsEnabled) {
@@ -392,12 +396,15 @@ export const communityRepository = {
         if (error) throw new Error(error.message);
         return;
       }
-      const [eventResult, postResult] = await Promise.all([
-        db.from('events').update({ status: 'published' }).eq('id', event.id).eq('created_by', authorId).select('id').single(),
-        db.from('posts').update({ status: 'published', published_at: publishedAt }).eq('id', post.id).eq('author_id', authorId).select('id').single(),
-      ]);
-      const publishError = eventResult.error ?? postResult.error;
-      if (publishError) throw new Error(publishError.message);
+      // Legacy environments lack atomic mention publication. Never reveal the post
+      // unless the event was accepted, even if the event response was lost.
+      const eventResult = await db.from('events').update({ status: 'published' }).eq('id', event.id).eq('created_by', authorId).select('id').single();
+      if (eventResult.error) {
+        const check = await db.from('events').select('status').eq('id', event.id).eq('created_by', authorId).maybeSingle();
+        if (check.error || check.data?.status !== 'published') throw Error('未能确认活动已发布。');
+      }
+      const postResult = await db.from('posts').update({ status: 'published', published_at: publishedAt }).eq('id', post.id).eq('author_id', authorId).select('id').single();
+      if (postResult.error) throw new Error(postResult.error.message);
     }, () => communityRepository.isPublicationConfirmed(authorId, { postId: post.id, eventId: event.id }));
     return post.id;
   },
@@ -442,21 +449,27 @@ export const communityRepository = {
   },
   async saveOwnedPostMedia(intent: OwnedMediaEdit) {
     const prepared = preparePostEdit(intent.title, intent.body, intent.taxonomy);
-    const { error } = await requestOnce(signal => client().rpc('edit_owned_post_media', {
-      p_post_id: intent.postId, p_revision: intent.revision, p_title: prepared.title, p_body: prepared.body, p_media: intent.media,
+    const { error } = await requestOnce(signal => client().rpc(intent.event ? 'edit_owned_event' : 'edit_owned_post_media', {
+      ...(intent.event ? { p_event: intent.event } : {}),
+      p_post_id: intent.postId, p_revision: intent.revision, p_title: prepared.title, p_body: prepared.body, p_media: intent.event?.keepMedia ? null : intent.media,
       p_topic_code: prepared.taxonomy?.topicCode ?? null, p_tag_ids: prepared.taxonomy?.tagIds ?? null, p_custom_labels: prepared.taxonomy?.customLabels ?? null,
       p_set_cover_text: intent.coverText !== undefined, p_cover_text: prepareCoverText(intent.coverText) ?? null,
     }).retry(false).abortSignal(signal));
     if (isFiltered(error)) throw Error(filteredContentMessage);
+    if (intent.event && error?.code === 'PGRST202') throw new EventEditRejected('活动编辑服务尚未启用，修改仍保留。');
+    if (intent.event && error?.code === '22023') throw new EventEditRejected('请检查活动时间、地点和链接，修改仍保留。');
+    if (intent.event && ['40001', '42501'].includes(error?.code ?? '')) throw new EventEditRejected('活动已更新或无法编辑，请保留文字并重新打开。');
     if (error) throw Error('保存结果尚未确认，修改已保留，请先核对。');
   },
   async checkOwnedPostMedia(authorId: string, intent: OwnedMediaEdit) {
     const db = client();
-    const [post, media, taxonomy] = await requestOnce(() => Promise.all([
+    const [post, media, taxonomy, event] = await requestOnce(() => Promise.all([
       db.from('posts').select('title, body, cover_text, updated_at').eq('id', intent.postId).eq('author_id', authorId).maybeSingle(),
       db.from('post_media').select('storage_path, mime_type, width, height').eq('post_id', intent.postId).order('sort_order'),
       intent.taxonomy ? communityRepository.getOwnedPostTaxonomy(authorId, intent.postId) : Promise.resolve(null),
+      intent.event ? db.from('events').select('title,summary,starts_at,timezone,format,location_name,region,online_url,registration_url').eq('id', intent.event.id).eq('created_by', authorId).single() : null,
     ]));
+    if (event?.error) throw Error('暂时无法核对活动安排，修改仍保留。');
     if (post.error || media.error || !post.data || !Array.isArray(media.data)) throw Error('暂时无法核对保存结果，修改仍保留。');
     const target = preparePostEdit(intent.title, intent.body, intent.taxonomy), tags = intent.taxonomy;
     const tagsMatch = !tags || Boolean(taxonomy && taxonomy.topicCode === tags.topicCode &&
@@ -464,7 +477,10 @@ export const communityRepository = {
       (tags.customLabels ?? []).every(label => taxonomy.tags.some(tag => tag.label.toLocaleLowerCase() === label.toLocaleLowerCase())) &&
       taxonomy.tags.every(tag => tags.tagIds.includes(tag.id) || (tags.customLabels ?? []).some(label => label.toLocaleLowerCase() === tag.label.toLocaleLowerCase())));
     const sameMedia = media.data.length === intent.media.length && media.data.every((row, i) => row.storage_path === intent.media[i].storage_path && row.mime_type === intent.media[i].mime_type && row.width === intent.media[i].width && row.height === intent.media[i].height);
-    if (post.data.title === target.title && post.data.body === target.body && sameMedia && tagsMatch && (intent.coverText === undefined || (post.data.cover_text ?? '') === (prepareCoverText(intent.coverText) ?? ''))) return true;
+    const e = event?.data, expected = intent.event;
+    const eventMatches = !expected || (e && e.title === target.title && e.summary === target.body && Date.parse(e.starts_at) === Date.parse(expected.startsAt) &&
+      e.timezone === expected.timezone && e.format === expected.format && (e.location_name ?? '') === expected.locationName && (e.region ?? '') === expected.region && e.online_url === expected.onlineUrl && e.registration_url === expected.registrationUrl);
+    if (eventMatches && post.data.title === target.title && post.data.body === target.body && (expected?.keepMedia || sameMedia) && tagsMatch && (intent.coverText === undefined || (post.data.cover_text ?? '') === (prepareCoverText(intent.coverText) ?? ''))) return true;
     if (post.data.updated_at !== intent.revision) throw Error('服务器上的帖子已变化，未覆盖其他修改。请保留文字并重新打开编辑。');
     return false;
   },

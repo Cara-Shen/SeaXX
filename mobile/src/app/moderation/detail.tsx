@@ -1,6 +1,7 @@
+import { Night } from '@/constants/brand';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 import { useAuth } from '@/auth/auth-context';
 import { ActionNotice, ContentImage, ErrorState, Field, LoadingState, MobileTopBar, PrimaryButton, Screen } from '@/components/product-ui';
 import { ThemedText } from '@/components/themed-text';
@@ -21,6 +22,7 @@ export default function ReviewDetail() {
   return <Detail key={session?.user.id + kind + id} owner={session?.user.id} id={id} kind={kind} />;
 }
 function Detail({ id, kind, owner }: { id: string; kind: string; owner?: string }) {
+  const night = useColorScheme() === 'dark' ? Night : undefined;
   const restore = kind === 'restore';
   const fetch = useCallback(async () => restore
     ? (await adminRepository.suspended()).find(p => p.profile_id === id) ?? null : adminRepository.detail(kind, id), [kind, id, restore]);
@@ -48,7 +50,7 @@ function Detail({ id, kind, owner }: { id: string; kind: string; owner?: string 
       <ThemedText>{'display_name' in result.data ? result.data.display_name : detail?.author ?? '未指定被举报人'}</ThemedText>
       {detail && <><ThemedText>{detail.content}</ThemedText>
         {detail.images?.map(path => <EvidencePhoto key={path} path={path} owner={owner} />)}
-        {detail.context?.map((row, i) => <View key={i} style={{ padding: 8, backgroundColor: row.target ? '#DEF4F6' : '#F5F6F7' }}>
+        {detail.context?.map((row, i) => <View key={i} style={{ padding: 8, backgroundColor: row.target ? night?.tint ?? '#DEF4F6' : night?.inset ?? '#F5F6F7' }}>
           {row.target && <ThemedText type="small">被举报的消息</ThemedText>}
           {row.body.startsWith('seaxx://dm-image/') ? <EvidencePhoto direct path={row.body.slice('seaxx://dm-image/'.length)} owner={owner} /> : <ThemedText>{row.body}</ThemedText>}
         </View>)}

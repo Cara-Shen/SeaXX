@@ -1,6 +1,6 @@
-import { Brand } from '@/constants/brand';
+import { Brand, Night } from '@/constants/brand';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useColorScheme, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, LoadingState, MobileTopBar, SectionHeader } from '@/components/product-ui';
@@ -10,12 +10,13 @@ import { useResource } from '@/hooks/use-content';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function ResourceDetailScreen() {
+  const night = useColorScheme() === 'dark' ? Night : undefined;
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: resource, isLoading, error, retry } = useResource(id);
   const theme = useTheme();
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.backgroundElement }]}> 
+    <View style={[styles.root, { backgroundColor: theme.backgroundElement }]}>
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <MobileTopBar title="详情" onBack={() => router.back()} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
@@ -25,13 +26,13 @@ export default function ResourceDetailScreen() {
 
           {resource ? (
             <>
-              <View style={[styles.hero, { backgroundColor: '#F5F9FF', borderColor: theme.border }]}> 
+              <View style={[styles.hero, { backgroundColor: night?.inset ?? '#F5F9FF', borderColor: theme.border }]}>
                 <View style={[styles.heroShape, { backgroundColor: theme.primarySoft }]} />
                 <View style={styles.heroTop}>
-                  <View style={[styles.emblem, { backgroundColor: theme.primary }]}> 
+                  <View style={[styles.emblem, { backgroundColor: theme.primary }]}>
                     <ThemedText style={styles.emblemText}>{resource.kind.slice(0, 1)}</ThemedText>
                   </View>
-                  <View style={[styles.kindPill, { backgroundColor: theme.primarySoft }]}> 
+                  <View style={[styles.kindPill, { backgroundColor: theme.primarySoft }]}>
                     <ThemedText type="smallBold" themeColor="primary">{resource.kind}</ThemedText>
                   </View>
                 </View>
@@ -46,7 +47,7 @@ export default function ResourceDetailScreen() {
 
               <View style={styles.tags}>
                 {resource.tags.map((tag) => (
-                  <View key={tag} style={[styles.tag, { backgroundColor: '#F4F6F9' }]}> 
+                  <View key={tag} style={[styles.tag, { backgroundColor: night?.inset ?? '#F4F6F9' }]}>
                     <ThemedText type="small" themeColor="textSecondary">{tag}</ThemedText>
                   </View>
                 ))}
@@ -55,7 +56,7 @@ export default function ResourceDetailScreen() {
               <View style={[styles.divider, { backgroundColor: theme.background }]} />
 
               <SectionHeader title="资料说明" />
-              <View style={[styles.notice, { backgroundColor: '#FAFBFD', borderColor: theme.border }]}> 
+              <View style={[styles.notice, { backgroundColor: night?.inset ?? '#FAFBFD', borderColor: theme.border }]}>
                 <ThemedText type="small" themeColor="textSecondary">平台展示公开资料和用户贡献内容，不代表验证、背书或安全保证。合作前请自行核实。</ThemedText>
               </View>
 

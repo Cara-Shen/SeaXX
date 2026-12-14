@@ -1,6 +1,7 @@
+import { byScheme } from '@/constants/brand';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useColorScheme, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { socialRepository } from '@/data/social-repository';
@@ -13,6 +14,7 @@ export function ProfileSocialStats({ profileId, viewerId, refreshKey = 0 }: { pr
 
 function ScopedStats({ profileId, refreshKey }: { profileId: string; refreshKey: number }) {
   'use no memo'; // External focus hook must retain explicit refresh/retry tokens.
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [counts, setCounts] = useState<ProfileSocialCounts | null>(null);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'missing' | 'hidden' | 'error'>('loading');
   const [revision, setRevision] = useState(0);
@@ -54,11 +56,11 @@ function ScopedStats({ profileId, refreshKey }: { profileId: string; refreshKey:
   </View>;
 }
 
-const styles = StyleSheet.create({
+const sheets = byScheme(night => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 8, paddingTop: 10, paddingBottom: 2 },
   item: { flex: 1, minWidth: 58, minHeight: 44, alignItems: 'flex-start' },
-  value: { fontSize: 20, lineHeight: 28, fontWeight: '700', color: '#20252D' },
-  label: { fontSize: 13, lineHeight: 21, color: '#657080' },
-  notice: { fontSize: 12, lineHeight: 20, color: '#657080', marginTop: 5 },
+  value: { fontSize: 20, lineHeight: 28, fontWeight: '700', color: night?.ink ?? '#20252D' },
+  label: { fontSize: 13, lineHeight: 21, color: night?.muted ?? '#657080' },
+  notice: { fontSize: 12, lineHeight: 20, color: night?.muted ?? '#657080', marginTop: 5 },
   retry: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-});
+}));

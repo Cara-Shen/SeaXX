@@ -1,6 +1,6 @@
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme } from '@/constants/brand';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useColorScheme, Pressable, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/auth/auth-context';
 import { EmptyState, ErrorState, LoadingState, PageHeader, PrimaryButton, Screen } from '@/components/product-ui';
@@ -20,6 +20,7 @@ export default function MessagesScreen() {
   return ownerId && !isLoading ? <ManagedMessages key={ownerId} ownerId={ownerId} fallback={fallback} /> : fallback;
 }
 function Inbox({ ownerId, authLoading }: { ownerId: string | null; authLoading: boolean }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const theme = useTheme();
   const { entries, loading, error, connected, retry, hasOlder, olderLoading, loadOlder } = useMessagingInbox(ownerId);
   return (
@@ -61,8 +62,8 @@ function Inbox({ ownerId, authLoading }: { ownerId: string | null; authLoading: 
     </Screen>
   );
 }
-const styles = StyleSheet.create({
-  section: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }, sectionMark: { width: 4, height: 15, backgroundColor: Brand.blue, borderRadius: 2 }, sectionTitle: { fontSize: 14, lineHeight: 22, color: '#344A69', fontWeight: '600' },
+const sheets = byScheme(night => StyleSheet.create({
+  section: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }, sectionMark: { width: 4, height: 15, backgroundColor: Brand.blue, borderRadius: 2 }, sectionTitle: { fontSize: 14, lineHeight: 22, color: night?.ink ?? '#344A69', fontWeight: '600' },
   sync: { minHeight: 44, justifyContent: 'center' },
   list: { borderRadius: 18, overflow: 'hidden' },
   row: { minHeight: 88, paddingHorizontal: 12, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 13 },
@@ -73,4 +74,4 @@ const styles = StyleSheet.create({
   preview: { flex: 1 },
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: Brand.onBlue, fontSize: 11, lineHeight: 14, fontWeight: '800' },
-});
+}));

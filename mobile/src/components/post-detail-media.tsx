@@ -18,7 +18,7 @@ export function PostDetailMedia({ post, onOpen, onRetry }: { post: PostPreview; 
   if (!post.coverUrl) return <PostCover title={post.title} kind={post.coverKind} style={styles.cover} onRetry={onRetry} />;
   return post.coverKind === 'video'
     ? <PostCover imageUrl={post.coverUrl} title={post.title} kind="video" style={styles.cover} />
-    : <PostImagePreview key={post.coverUrl} uri={post.coverUrl} title={post.title} style={styles.cover} onOpen={onOpen} />;
+    : <PostImagePreview key={post.coverUrl} uri={post.coverUrl} title={post.title} initialRatio={post.mediaImages?.[0]?.width && post.mediaImages[0].height ? post.mediaImages[0].width / post.mediaImages[0].height : 1} style={styles.cover} onOpen={onOpen} />;
 }
 
 function PostGallery({ post, onOpen, onRetry }: { post: PostPreview; onOpen?: () => void; onRetry?: () => void }) {
@@ -29,7 +29,7 @@ function PostGallery({ post, onOpen, onRetry }: { post: PostPreview; onOpen?: ()
   return <View onLayout={event => { const next = event.nativeEvent.layout.width; if (next !== width) { setWidth(next); setIndex(0); } }}>
     {width > 0 ? <ScrollView key={width} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ height }} onMomentumScrollEnd={event => setIndex(Math.max(0, Math.min(images.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}>
       {images.map((image, i) => <View key={image.path} style={{ width, height }}>
-        {image.url ? <PostImagePreview uri={image.url} title={`${post.title} · ${i + 1}/${images.length}`} style={{ width, height }} onOpen={onOpen} /> : <PostCover title={post.title} kind="image" style={{ width, height }} onRetry={onRetry} />}
+        {Math.abs(index - i) > 1 ? null : image.url ? <PostImagePreview uri={image.url} title={`${post.title} · ${i + 1}/${images.length}`} style={{ width, height }} onOpen={onOpen} /> : <PostCover title={post.title} kind="image" style={{ width, height }} onRetry={onRetry} />}
       </View>)}
     </ScrollView> : <View style={{ height }} />}
     <View pointerEvents="none" style={styles.page}><Text style={styles.pageLabel}>{index + 1}/{images.length}</Text></View>

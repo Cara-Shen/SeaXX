@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useColorScheme, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme, Night } from '@/constants/brand';
 import { messagingRepository, MessageRejectedError } from '@/data/messaging-repository';
 import type { DirectMessage } from '@/utils/direct-messaging';
 import { chatPreview } from '@/utils/chat-content';
@@ -13,6 +13,7 @@ export function DirectMessageActions({ message, ownerId, onClose, onQuote, onFor
   message: DirectMessage | null; ownerId: string; onClose: () => void; onQuote: (message: DirectMessage) => void; onForward: (message: DirectMessage) => void; onReport: (message: DirectMessage) => void;
   onChanged: (state: { id: string; hidden: boolean; recalled: boolean }) => void;
 }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const next = useRef<(() => void) | null>(null);
   const afterDismiss = () => { const callback = next.current; next.current = null; callback?.(); };
   const choose = (callback: (message: DirectMessage) => void) => {
@@ -29,6 +30,7 @@ function MessageMenu({ message, ownerId, onClose, onQuote, onForward, onReport, 
   message: DirectMessage; ownerId: string; onClose: () => void; onQuote: () => void; onForward: () => void; onReport: () => void;
   onChanged: (state: { id: string; hidden: boolean; recalled: boolean }) => void;
 }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [mode, setMode] = useState<'menu' | 'delete' | 'recall'>('menu'), [busy, setBusy] = useState(false), [pending, setPending] = useState(false), [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState(() => Date.now() - Date.parse(message.created_at) > 5 * 60_000);
   const active = useRef(true), acting = useRef(false);
@@ -63,9 +65,12 @@ function MessageMenu({ message, ownerId, onClose, onQuote, onForward, onReport, 
   </ScrollView>;
 }
 function MessageMenuAction({ label, icon, onPress, disabled, destructive = false }: { label: string; icon: SocialIconName; onPress: () => void; disabled: boolean; destructive?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={styles.action}><View style={[styles.icon, destructive && styles.dangerIcon]}><SocialIcon name={icon} size={20} color={destructive ? '#B85846' : Brand.blueStrong} /></View><ThemedText style={[styles.label, destructive && styles.danger]}>{label}</ThemedText></Pressable>;
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const styles = sheets[scheme];
+  const night = scheme === 'dark' ? Night : undefined;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={styles.action}><View style={[styles.icon, destructive && styles.dangerIcon]}><SocialIcon name={icon} size={20} color={destructive ? night?.danger ?? '#B85846' : night?.link ?? Brand.blueStrong} /></View><ThemedText style={[styles.label, destructive && styles.danger]}>{label}</ThemedText></Pressable>;
 }
-const styles = StyleSheet.create({
+const sheets = byScheme(night => StyleSheet.create({
   menuContent: { padding: 16, gap: 14 },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#14233B55' }, sheet: { maxWidth: 520, maxHeight: '95%', width: '100%', alignSelf: 'center', backgroundColor: '#F7FAFB', borderRadius: 24, overflow: 'hidden' }, handle: { width: 34, height: 4, backgroundColor: Brand.blueBorder, borderRadius: 2, alignSelf: 'center' }, preview: { fontSize: 13, lineHeight: 21, color: '#71838A', paddingHorizontal: 8, paddingVertical: 4 }, group: { borderRadius: 18, backgroundColor: '#FFFFFF', paddingHorizontal: 12 }, action: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#EFF2F4' }, icon: { width: 34, height: 34, borderRadius: 11, backgroundColor: Brand.blueSoft, alignItems: 'center', justifyContent: 'center' }, dangerIcon: { backgroundColor: '#FFF0EA' }, label: { fontSize: 16, lineHeight: 24, color: Brand.ink }, danger: { color: '#B85846' }, confirmation: { gap: 14, padding: 12 }, title: { fontSize: 19, lineHeight: 27, fontWeight: '600' }, explanation: { fontSize: 14, lineHeight: 23, color: '#71838A' }, confirm: { minHeight: 48, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center', borderRadius: 15 }, confirmLabel: { fontSize: 15, lineHeight: 23, color: Brand.onBlue, fontWeight: '600' }, cancel: { minHeight: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderRadius: 15 }, cancelLabel: { fontSize: 14, lineHeight: 22, color: '#71838A' },
-});
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#14233B55' }, sheet: { maxWidth: 520, maxHeight: '95%', width: '100%', alignSelf: 'center', backgroundColor: night?.inset ?? '#F7FAFB', borderRadius: 24, overflow: 'hidden' }, handle: { width: 34, height: 4, backgroundColor: night?.border ?? Brand.blueBorder, borderRadius: 2, alignSelf: 'center' }, preview: { fontSize: 13, lineHeight: 21, color: night?.muted ?? '#71838A', paddingHorizontal: 8, paddingVertical: 4 }, group: { borderRadius: 18, backgroundColor: night?.surface ?? '#FFFFFF', paddingHorizontal: 12 }, action: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: night?.border ?? '#EFF2F4' }, icon: { width: 34, height: 34, borderRadius: 11, backgroundColor: night?.tint ?? Brand.blueSoft, alignItems: 'center', justifyContent: 'center' }, dangerIcon: { backgroundColor: night?.alert ?? '#FFF0EA' }, label: { fontSize: 16, lineHeight: 24, color: night?.ink ?? Brand.ink }, danger: { color: night?.danger ?? '#B85846' }, confirmation: { gap: 14, padding: 12 }, title: { fontSize: 19, lineHeight: 27, fontWeight: '600' }, explanation: { fontSize: 14, lineHeight: 23, color: night?.muted ?? '#71838A' }, confirm: { minHeight: 48, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center', borderRadius: 15 }, confirmLabel: { fontSize: 15, lineHeight: 23, color: Brand.onBlue, fontWeight: '600' }, cancel: { minHeight: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: night?.surface ?? '#FFFFFF', borderRadius: 15 }, cancelLabel: { fontSize: 14, lineHeight: 22, color: night?.muted ?? '#71838A' },
+}));

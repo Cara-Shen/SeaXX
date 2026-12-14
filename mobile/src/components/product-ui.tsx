@@ -1,9 +1,9 @@
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme, Night } from '@/constants/brand';
 import { Link } from 'expo-router';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { postMediaRepository } from '@/data/post-media-repository';
-import {
+import { useColorScheme,
   ActivityIndicator,
   Pressable,
   ScrollView,
@@ -27,6 +27,7 @@ import type { CoverStyle } from '@/utils/cover-style';
 export { FishAvatar } from './fish-avatar';
 
 export function Screen({ children, style, quiet = false, keyboardShouldPersistTaps = 'never' }: PropsWithChildren<{ style?: StyleProp<ViewStyle>; quiet?: boolean; keyboardShouldPersistTaps?: 'always' | 'never' | 'handled' }>) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const theme = useTheme();
 
   return (
@@ -49,6 +50,7 @@ export function Screen({ children, style, quiet = false, keyboardShouldPersistTa
 }
 
 export function MobileTopBar({ title, subtitle, onBack, action }: { title: string; subtitle?: string; onBack: () => void; action?: ReactNode }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const theme = useTheme();
 
   return (
@@ -66,6 +68,7 @@ export function MobileTopBar({ title, subtitle, onBack, action }: { title: strin
 }
 
 export function PageHeader({ eyebrow, title, description, showSearchAction = false, onClose }: { eyebrow?: string; title: string; description?: string; showSearchAction?: boolean; onClose?: () => void }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const isNarrow = width < 360;
@@ -117,6 +120,7 @@ export function PageHeader({ eyebrow, title, description, showSearchAction = fal
 
 
 export function SectionHeader({ title, action }: { title: string; action?: string }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   return (
     <View style={styles.sectionHeader}>
       <View style={styles.sectionTitleLockup}>
@@ -134,6 +138,7 @@ export function SectionHeader({ title, action }: { title: string; action?: strin
 }
 
 export function Chip({ children, selected = false, onPress, disabled = false }: PropsWithChildren<{ selected?: boolean; onPress?: () => void; disabled?: boolean }>) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const theme = useTheme();
 
   const content = (
@@ -169,6 +174,7 @@ export function PostCover({
   readingPreview = false,
   coverStyle,
   coverText,
+  onCoverOverflow,
   onImageLoad,
   onRetry,
 }: {
@@ -183,9 +189,11 @@ export function PostCover({
   readingPreview?: boolean;
   coverStyle?: CoverStyle;
   coverText?: string;
+  onCoverOverflow?: (value: boolean) => void;
   onImageLoad?: (width: number, height: number) => void;
   onRetry?: () => void;
 }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const isMedia = kind !== 'generated' && Boolean(imageUrl);
 
   return (
@@ -204,7 +212,7 @@ export function PostCover({
           ) : null}
         </>
       ) : kind === 'generated' ? (
-        <GeneratedPostCover title={coverText?.trim() || title} seed={seed} coverStyle={coverStyle} thumbnail={thumbnail} />
+        <GeneratedPostCover onOverflow={onCoverOverflow} title={coverText?.trim() || title} seed={seed} coverStyle={coverStyle} thumbnail={thumbnail} />
       ) : <View accessibilityLabel="媒体预览暂不可用" style={styles.imagePlaceholder}>
         <ThemedText style={styles.imageHint}>媒体预览暂不可用</ThemedText>
         {onRetry ? <Pressable accessibilityRole="button" accessibilityLabel="重新读取帖子图片" onPress={event => { event.stopPropagation(); onRetry(); }} style={styles.stateRetry}><ThemedText style={styles.imageHint}>重新加载</ThemedText></Pressable> : null}
@@ -215,6 +223,9 @@ export function PostCover({
 
 
 export function Field({ label, error, multiline = false, appearance = 'default', ...props }: { label: string; error?: string; multiline?: boolean; appearance?: 'default' | 'quiet' } & TextInputProps) {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const styles = sheets[scheme];
+  const night = scheme === 'dark' ? Night : undefined;
   const theme = useTheme();
 
   return (
@@ -229,7 +240,7 @@ export function Field({ label, error, multiline = false, appearance = 'default',
           styles.input,
           multiline && styles.multiline,
           { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: error ? theme.error : theme.border },
-          appearance === 'quiet' && { backgroundColor: '#F7F8FA', borderColor: error ? theme.error : '#E8EBF0', borderRadius: 12, shadowOpacity: 0 },
+          appearance === 'quiet' && { backgroundColor: night?.inset ?? '#F7F8FA', borderColor: error ? theme.error : night?.inset ?? '#E8EBF0', borderRadius: 12, shadowOpacity: 0 },
         ]}
       />
       {error ? <ThemedText type="small" themeColor="error" accessibilityLiveRegion="polite">{error}</ThemedText> : null}
@@ -238,6 +249,7 @@ export function Field({ label, error, multiline = false, appearance = 'default',
 }
 
 export function PrimaryButton({ label, onPress, disabled = false, busy = false }: { label: string; onPress?: () => void; disabled?: boolean; busy?: boolean }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const theme = useTheme();
 
   return (
@@ -254,6 +266,7 @@ export function PrimaryButton({ label, onPress, disabled = false, busy = false }
 }
 
 export function LoadingState({ label = '正在加载…', variant = 'inline' }: { label?: string; variant?: 'inline' | 'list' | 'feed' | 'detail' }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const theme = useTheme();
   return (
     <View accessibilityLabel={label} accessibilityState={{ busy: true }} style={styles.loadingState}>
@@ -269,6 +282,7 @@ export function LoadingState({ label = '正在加载…', variant = 'inline' }: 
 }
 
 export function ErrorState({ message, onRetry, compact = false, title = '暂时无法加载', retryLabel = '重试' }: { message: string; onRetry: () => void; compact?: boolean; title?: string; retryLabel?: string }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const theme = useTheme();
   return (
     <View style={[styles.stateBox, compact && styles.compactState, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
@@ -286,6 +300,7 @@ export function ContentImage({ uri, ...props }: { uri: string; label: string; co
   return <ContentImageAttempt key={uri} uri={uri} {...props} />;
 }
 function ContentImageAttempt({ uri, label, contentFit = 'cover', cachePolicy = 'disk', onLoad, onRetry }: { uri: string; label: string; contentFit?: 'cover' | 'contain'; cachePolicy?: 'none' | 'disk' | 'memory'; onLoad?: (width: number, height: number) => void; onRetry?: () => void }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [source, setSource] = useState(uri);
   const retrying = useRef(false), live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
@@ -297,7 +312,7 @@ function ContentImageAttempt({ uri, label, contentFit = 'cover', cachePolicy = '
     return () => clearTimeout(timer);
   }, [phase, attempt]);
   return <View style={StyleSheet.absoluteFill}>
-    <Image key={attempt} source={source} accessibilityLabel={label} draggable={false} contentFit={contentFit} cachePolicy={attempt ? 'none' : postMediaRepository.path(uri) ? 'memory' : cachePolicy} transition={120} style={StyleSheet.absoluteFill}
+    <Image key={attempt} source={attempt ? source : postMediaRepository.source(source)} accessibilityLabel={label} draggable={false} contentFit={contentFit} cachePolicy={attempt ? 'none' : postMediaRepository.path(uri) ? 'memory' : cachePolicy} transition={120} style={StyleSheet.absoluteFill}
       onLoad={({ source }) => { setPhase('ready'); onLoad?.(source.width, source.height); }} onError={() => setPhase('error')} />
     {phase !== 'ready' ? <View style={styles.imagePlaceholder}>
       <View style={styles.imageGlyph}><View style={styles.imageSun} /><View style={styles.imageHill} /></View>
@@ -312,12 +327,16 @@ function ContentImageAttempt({ uri, label, contentFit = 'cover', cachePolicy = '
 }
 
 export function ActionNotice({ message, tone = 'error' }: { message: string; tone?: 'error' | 'uncertain' | 'success' | 'info' }) {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const styles = sheets[scheme];
+  const night = scheme === 'dark' ? Night : undefined;
   return <View style={[styles.actionNotice, tone === 'error' && styles.actionNoticeError, tone === 'uncertain' && styles.actionNoticeUncertain]}>
-    <ThemedText type="small" accessibilityLiveRegion="polite" style={[styles.actionNoticeText, tone === 'error' && { color: '#9D343C' }]}>{message}</ThemedText>
+    <ThemedText type="small" accessibilityLiveRegion="polite" style={[styles.actionNoticeText, tone === 'error' && { color: night?.danger ?? '#9D343C' }]}>{message}</ThemedText>
   </View>;
 }
 
 export function EmptyState({ title, description }: { title: string; description: string }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const theme = useTheme();
   return (
     <View style={[styles.stateBox, styles.emptyState, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}> 
@@ -335,7 +354,7 @@ export function EmptyState({ title, description }: { title: string; description:
 }
 
 
-const styles = StyleSheet.create({
+const sheets = byScheme(night => StyleSheet.create({
   scrollContent: { flexGrow: 1, alignItems: 'center', overflow: 'hidden' },
   ambientLayer: { position: 'absolute', top: 0, left: 0, right: 0, height: 310, overflow: 'hidden', pointerEvents: 'none' },
   ambientCircle: { position: 'absolute', borderRadius: 999, opacity: 0.38 },
@@ -351,7 +370,7 @@ const styles = StyleSheet.create({
   headerTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three, marginBottom: 5 },
   pageTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 7 },
-  brandRule: { width: 1, height: 15, backgroundColor: '#D5DDE8', marginHorizontal: 1 },
+  brandRule: { width: 1, height: 15, backgroundColor: night?.border ?? '#D5DDE8', marginHorizontal: 1 },
   compactSearch: { width: 44, height: 44, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', shadowColor: Brand.blue, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.25, shadowRadius: 16, elevation: 3, transform: [{ rotate: '3deg' }] },
   compactSearchIcon: { color: Brand.onBlue, fontSize: 24, lineHeight: 28, transform: [{ rotate: '-18deg' }] },
   compactClose: { shadowOpacity: 0.08, transform: [{ rotate: '-3deg' }] },
@@ -369,7 +388,7 @@ const styles = StyleSheet.create({
   sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   chip: { borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 15, paddingVertical: 9, shadowColor: Brand.blue, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 7 },
   selectedChipText: { color: Brand.onBlue, fontWeight: '700' },
-  postCover: { width: '100%', aspectRatio: 1, borderRadius: 16, borderWidth: 1, borderColor: '#E7E9ED', overflow: 'hidden', position: 'relative', justifyContent: 'center', backgroundColor: '#FAFAF8' },
+  postCover: { width: '100%', aspectRatio: 1, borderRadius: 16, borderWidth: 1, borderColor: night?.border ?? '#E7E9ED', overflow: 'hidden', position: 'relative', justifyContent: 'center', backgroundColor: night?.inset ?? '#FAFAF8' },
   coverThumbnail: { borderRadius: 12, shadowOpacity: 0 },
   videoPlay: { position: 'absolute', left: '50%', top: '50%', width: 48, height: 48, marginLeft: -24, marginTop: -24, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(16,22,32,0.62)' },
   videoPlayIcon: { color: '#FFFFFF', fontSize: 18, lineHeight: 22, marginLeft: 3 },
@@ -392,24 +411,24 @@ const styles = StyleSheet.create({
   stateBox: { borderWidth: 1, borderColor: 'transparent', borderRadius: 20, padding: Spacing.four, alignItems: 'center', gap: Spacing.two },
   compactState: { paddingVertical: 12, paddingHorizontal: 16, gap: 3 },
   stateAccent: { width: 28, height: 4, borderRadius: 2, backgroundColor: Brand.blue, marginBottom: 8 },
-  stateRetry: { minHeight: 44, minWidth: 72, paddingHorizontal: 14, justifyContent: 'center', alignItems: 'center', borderRadius: 13, backgroundColor: Brand.blueSoft, marginTop: 4 },
+  stateRetry: { minHeight: 44, minWidth: 72, paddingHorizontal: 14, justifyContent: 'center', alignItems: 'center', borderRadius: 13, backgroundColor: night?.tint ?? Brand.blueSoft, marginTop: 4 },
   loadingState: { width: '100%', gap: 16, paddingVertical: 16 },
   loadingCaption: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9, minHeight: 28 },
   skeletonGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 },
   skeletonStack: { gap: 12 },
-  skeletonCard: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', overflow: 'hidden' },
+  skeletonCard: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: 18, backgroundColor: night?.surface ?? '#FFFFFF', alignItems: 'center', overflow: 'hidden' },
   skeletonTile: { width: '48%', flexDirection: 'column', padding: 8, alignItems: 'stretch' },
-  skeletonBlock: { backgroundColor: '#EDF3F4', borderRadius: 12, maxHeight: 300 },
-  skeletonAvatar: { width: 42, height: 42, borderRadius: 15, backgroundColor: '#EDF3F4' },
+  skeletonBlock: { backgroundColor: night?.inset ?? '#EDF3F4', borderRadius: 12, maxHeight: 300 },
+  skeletonAvatar: { width: 42, height: 42, borderRadius: 15, backgroundColor: night?.inset ?? '#EDF3F4' },
   skeletonCopy: { flex: 1, minWidth: 0, width: '100%', gap: 10, paddingVertical: 6 },
-  skeletonLine: { height: 12, borderRadius: 6, backgroundColor: '#EDF3F4' },
-  imagePlaceholder: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8, backgroundColor: '#F1F6F6' },
-  imageGlyph: { width: 34, height: 28, borderRadius: 7, borderWidth: 1.5, borderColor: '#B5CFD3', overflow: 'hidden' },
-  imageSun: { width: 6, height: 6, borderRadius: 3, position: 'absolute', right: 6, top: 5, backgroundColor: '#B5CFD3' },
-  imageHill: { width: 23, height: 23, position: 'absolute', left: 0, bottom: -15, backgroundColor: '#B5CFD3', transform: [{ rotate: '45deg' }] },
-  imageHint: { fontSize: 11, lineHeight: 18, color: '#526E73', textAlign: 'center' },
-  actionNotice: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: Brand.blueSoft },
-  actionNoticeError: { backgroundColor: '#FFF4F3' }, actionNoticeUncertain: { backgroundColor: Brand.yellowSoft },
+  skeletonLine: { height: 12, borderRadius: 6, backgroundColor: night?.inset ?? '#EDF3F4' },
+  imagePlaceholder: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8, backgroundColor: night?.inset ?? '#F1F6F6' },
+  imageGlyph: { width: 34, height: 28, borderRadius: 7, borderWidth: 1.5, borderColor: night?.border ?? '#B5CFD3', overflow: 'hidden' },
+  imageSun: { width: 6, height: 6, borderRadius: 3, position: 'absolute', right: 6, top: 5, backgroundColor: night?.border ?? '#B5CFD3' },
+  imageHill: { width: 23, height: 23, position: 'absolute', left: 0, bottom: -15, backgroundColor: night?.border ?? '#B5CFD3', transform: [{ rotate: '45deg' }] },
+  imageHint: { fontSize: 11, lineHeight: 18, color: night?.muted ?? '#526E73', textAlign: 'center' },
+  actionNotice: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: night?.tint ?? Brand.blueSoft },
+  actionNoticeError: { backgroundColor: night?.inset ?? '#FFF4F3' }, actionNoticeUncertain: { backgroundColor: night?.warm ?? Brand.yellowSoft },
   actionNoticeText: { color: Brand.onBlue, lineHeight: 21 },
   emptyState: { paddingVertical: 30, overflow: 'hidden' },
   emptyOrnaments: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, pointerEvents: 'none' },
@@ -418,5 +437,5 @@ const styles = StyleSheet.create({
   emptyIcon: { width: 50, height: 50, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginBottom: 4, transform: [{ rotate: '-3deg' }] },
   stateTitle: { fontSize: 18, fontWeight: '800' },
   stateDescription: { textAlign: 'center', maxWidth: 420 },
-});
+}));
 

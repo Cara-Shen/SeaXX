@@ -14,14 +14,14 @@ const compiled = ts.transpileModule(source, { compilerOptions: {
 const module = { exports: {} };
 const theme = { primary: '#126BFF' };
 const dependency = name => {
-  if (name === '@/data/post-media-repository') return { postMediaRepository: { path: () => null, renew: async uri => uri } };
+  if (name === '@/data/post-media-repository') return { postMediaRepository: { source: uri => uri, path: () => null, renew: async uri => uri } };
   if (name === '@/constants/brand') return require('../src/constants/brand.ts');
   if (name === 'react/jsx-runtime') return require(name);
   if (name === 'react') return require(name);
   if (name === 'react-native') return {
     Pressable: 'Pressable', View: 'View', ScrollView: 'ScrollView', TextInput: 'TextInput',
     ActivityIndicator: 'ActivityIndicator', useWindowDimensions: () => ({ width: 390 }),
-    StyleSheet: { create: value => value, flatten: value => value, hairlineWidth: 1 },
+    useColorScheme: () => 'light', StyleSheet: { create: value => value, flatten: value => value, hairlineWidth: 1 },
   };
   if (name === 'expo-router') return { Link: 'Link' };
   if (name === 'expo-image') return { Image: 'Image' };

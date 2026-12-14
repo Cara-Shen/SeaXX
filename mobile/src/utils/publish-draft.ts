@@ -6,6 +6,7 @@ export type PublishDraft<Image = unknown> = {
   selectedImages?: Image[];
   coverStyle?: CoverStyle;
   coverText?: string;
+  placeId?: string;
   mentionsRequested?: boolean;
   visibility?: 'public' | 'only_me';
   references?: BodyReference[];
@@ -20,7 +21,7 @@ export function emptyPublishDraft<Image = unknown>(topicCode = ''): PublishDraft
 }
 
 export function hasPublishDraft(draft: PublishDraft, defaultTopicCode: string) {
-  return Boolean(draft.title.trim() || draft.body.trim() || draft.selectedImage || draft.coverStyle || draft.coverText?.trim() || draft.visibility === 'only_me' || draft.tagIds.length || draft.customLabels.length || draft.tagInput.trim() || draft.manualTopicCode
+  return Boolean(draft.placeId || draft.title.trim() || draft.body.trim() || draft.selectedImage || draft.coverStyle || draft.coverText?.trim() || draft.visibility === 'only_me' || draft.tagIds.length || draft.customLabels.length || draft.tagInput.trim() || draft.manualTopicCode
     || (draft.topicCode && draft.topicCode !== defaultTopicCode) || draft.startsAt.trim()
     || draft.eventFormat !== 'in_person' || draft.locationName.trim() || draft.region.trim()
     || draft.onlineUrl.trim() || draft.registrationUrl.trim());

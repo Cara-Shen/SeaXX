@@ -1,7 +1,7 @@
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme } from '@/constants/brand';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useColorScheme, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { chatMediaRepository } from '@/data/chat-media-repository';
 import { contentRepository } from '@/data/content-repository';
@@ -21,6 +21,7 @@ export async function readSharedPost(id: string) {
   return data ? post : null;
 }
 export function ChatMessageContent({ body, mine }: { body: string; mine: boolean }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const parsed = parseChatContent(body);
   if (parsed.kind === 'comment') return <SharedComment key={parsed.id} id={parsed.id} postId={parsed.postId} />;
   if (parsed.kind === 'post') return <SharedPost key={parsed.id} id={parsed.id} />;
@@ -29,6 +30,7 @@ export function ChatMessageContent({ body, mine }: { body: string; mine: boolean
 }
 function SharedPost({ id }: { id: string }) {
   'use no memo'; // External focus hook must retain explicit retry invalidation.
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [post, setPost] = useState<PostPreview | null>(null);
   const [phase, setPhase] = useState('loading');
   const [revision, setRevision] = useState(0);
@@ -44,6 +46,7 @@ function SharedPost({ id }: { id: string }) {
 }
 function SharedComment({ id, postId }: { id: string; postId: string }) {
   'use no memo';
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [value, setValue] = useState<{ body: string; title: string } | null>(null), [phase, setPhase] = useState('loading'), [revision, setRevision] = useState(0);
   useFocusEffect(useCallback(() => {
     void revision;
@@ -58,6 +61,7 @@ function SharedComment({ id, postId }: { id: string; postId: string }) {
 }
 function ChatImage({ body }: { body: string }) {
   'use no memo';
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -71,6 +75,6 @@ function ChatImage({ body }: { body: string }) {
     <Modal visible={open} animationType="fade" onRequestClose={() => setOpen(false)}><SafeAreaProvider><SafeAreaView style={styles.viewer}><Pressable accessibilityRole="button" accessibilityLabel="关闭聊天大图" onPress={() => setOpen(false)} style={styles.close}><ThemedText style={{ color: '#FFFFFF' }}>关闭</ThemedText></Pressable>{url && !error ? <View style={{ flex: 1 }}><ContentImage uri={url} label="聊天大图" cachePolicy="memory" contentFit="contain" onRetry={() => setRevision(value => value + 1)} /></View> : <Pressable accessibilityRole="button" disabled={!error} onPress={() => setRevision(value => value + 1)} style={styles.retry}><ThemedText style={{ color: '#FFFFFF' }}>{error ? '加载失败 · 重试' : '加载中…'}</ThemedText></Pressable>}</SafeAreaView></SafeAreaProvider></Modal>
   </View>;
 }
-const styles = StyleSheet.create({
-  ownText: { color: Brand.onBlue }, post: { width: 204, maxWidth: '100%', padding: 9, gap: 7, borderRadius: 15, backgroundColor: '#FFFFFF' }, cover: { width: '100%', borderRadius: 9 }, title: { fontSize: 14, lineHeight: 21, fontWeight: '600', color: '#243650' }, hint: { fontSize: 11, lineHeight: 18, color: '#788391' }, source: { fontSize: 10, lineHeight: 16, color: Brand.blueStrong }, line: { height: StyleSheet.hairlineWidth, backgroundColor: '#E9EDF3' }, image: { width: 220, maxWidth: '100%' }, photo: { width: '100%', height: 210, justifyContent: 'center', alignItems: 'center' }, viewer: { flex: 1, backgroundColor: '#111824' }, close: { minHeight: 48, paddingHorizontal: 20, justifyContent: 'center', alignSelf: 'flex-end' }, retry: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-});
+const sheets = byScheme(night => StyleSheet.create({
+  ownText: { color: Brand.onBlue }, post: { width: 204, maxWidth: '100%', padding: 9, gap: 7, borderRadius: 15, backgroundColor: night?.surface ?? '#FFFFFF' }, cover: { width: '100%', borderRadius: 9 }, title: { fontSize: 14, lineHeight: 21, fontWeight: '600', color: night?.ink ?? '#243650' }, hint: { fontSize: 11, lineHeight: 18, color: night?.muted ?? '#788391' }, source: { fontSize: 10, lineHeight: 16, color: night?.link ?? Brand.blueStrong }, line: { height: StyleSheet.hairlineWidth, backgroundColor: night?.inset ?? '#E9EDF3' }, image: { width: 220, maxWidth: '100%' }, photo: { width: '100%', height: 210, justifyContent: 'center', alignItems: 'center' }, viewer: { flex: 1, backgroundColor: '#111824' }, close: { minHeight: 48, paddingHorizontal: 20, justifyContent: 'center', alignSelf: 'flex-end' }, retry: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+}));

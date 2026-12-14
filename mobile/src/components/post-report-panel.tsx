@@ -1,6 +1,8 @@
+import { byScheme, Night } from '@/constants/brand';
+import { ReportReasons } from './report-reasons';
 import { uuid } from 'expo-modules-core';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useColorScheme, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { postReportRepository } from '@/data/post-report-repository';
 import { commentReportRepository } from '@/data/comment-discussion-repository';
@@ -10,9 +12,12 @@ import { startFocusedRequest } from '@/utils/focused-request';
 import { PrimaryButton } from './product-ui';
 import { ThemedText } from './themed-text';
 
-export function PostReportPanel({ visible, postId, ownerId, onClose, commentId, onConfirmed }: {
-  visible: boolean; postId: string; ownerId: string; onClose: () => void; commentId?: string; onConfirmed?: () => void;
+export function PostReportPanel({ visible, subject, postId, ownerId, onClose, commentId, onConfirmed }: {
+  subject?: string; visible: boolean; postId: string; ownerId: string; onClose: () => void; commentId?: string; onConfirmed?: () => void;
 }) {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const styles = sheets[scheme];
+  const night = scheme === 'dark' ? Night : undefined;
   const targetLabel = commentId ? '评论' : '帖子';
   const [reason, setReason] = useState('');
   const [intent] = useState(() => createPostReportIntent(() => uuid.v4()));
@@ -72,11 +77,13 @@ export function PostReportPanel({ visible, postId, ownerId, onClose, commentId, 
             <PrimaryButton label="完成" onPress={close} />
           </> : <>
             <ThemedText type="small" themeColor="textSecondary">请说明具体问题。举报原因会交给管理员审核。</ThemedText>
-            <TextInput accessibilityLabel={`${targetLabel}举报原因`} value={reason} editable={!busy && !intent.pending} onChangeText={setReason} multiline placeholder="填写举报原因（1–500 字）" placeholderTextColor="#9299A3" style={styles.input} />
-            <ThemedText type="small" themeColor="textSecondary">{Array.from(reason.trim()).length}/500 · 请勿填写密码、验证码等敏感信息。</ThemedText>
+            {subject ? <ThemedText type="smallBold" numberOfLines={2}>{subject}</ThemedText> : null}
+            <ReportReasons value={reason} onChange={setReason} disabled={busy || !!intent.pending} />
+            <TextInput accessibilityLabel={`${targetLabel}举报原因`} value={reason} editable={!busy && !intent.pending} onChangeText={setReason} multiline placeholder="填写举报原因（1–500 字）" placeholderTextColor={night?.muted ?? "#9299A3"} style={styles.input} />
+            <ThemedText type="small" themeColor="textSecondary">{Array.from(reason.trim()).length}/500 · {!reason.trim() ? '举报原因不能为空' : Array.from(reason.trim()).length > 500 ? '请精简至 500 字以内' : '请勿填写密码或验证码'}</ThemedText>
             {service === 'checking' ? <ThemedText type="small">正在检查举报服务…</ThemedText> : service === 'missing' ? <ThemedText type="small" themeColor="textSecondary">{commentId ? '评论举报尚待启用，暂时不能提交。' : postReportsUnavailable}</ThemedText> : service === 'error' ? <Pressable accessibilityRole="button" accessibilityLabel="重试举报服务检查" onPress={() => setRevision(value => value + 1)} style={styles.action}><ThemedText type="small" themeColor="primary">检查失败，点此重试</ThemedText></Pressable> : null}
             {message ? <ThemedText type="small" themeColor="error" accessibilityLiveRegion="polite">{message}</ThemedText> : null}
-            <PrimaryButton label={busy ? '正在核对…' : intent.pending ? '重试本次举报' : '提交举报'} disabled={busy || service !== 'ready' || !reason.trim()} onPress={() => { void attempt(); }} />
+            <PrimaryButton label={busy ? '正在核对…' : intent.pending ? '重试本次举报' : '提交举报'} disabled={busy || service !== 'ready' || !reason.trim() || Array.from(reason.trim()).length > 500} onPress={() => { void attempt(); }} />
             {intent.pending ? <Pressable accessibilityRole="button" accessibilityLabel={`核对${targetLabel}举报结果`} disabled={busy || service !== 'ready'} onPress={() => { void attempt(true); }} style={styles.action}><ThemedText themeColor="primary">核对提交结果</ThemedText></Pressable> : null}
             <ThemedText type="small" themeColor="textSecondary">关闭只收起面板，不撤销举报。本次输入仅在当前帖子页面保留，离开页面后不保证保留。</ThemedText>
           </>}
@@ -85,11 +92,11 @@ export function PostReportPanel({ visible, postId, ownerId, onClose, commentId, 
     </KeyboardAvoidingView>
   </Modal>;
 }
-const styles = StyleSheet.create({
+const sheets = byScheme(night => StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20,35,59,0.22)' },
-  panel: { width: '100%', maxWidth: 560, maxHeight: '85%', alignSelf: 'center', backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 18 },
+  panel: { width: '100%', maxWidth: 560, maxHeight: '85%', alignSelf: 'center', backgroundColor: night?.surface ?? '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 18 },
   heading: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 17, lineHeight: 25, fontWeight: '600' }, close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, cross: { fontSize: 26 },
-  content: { gap: 12, paddingBottom: 16 }, input: { minHeight: 120, maxHeight: 180, borderRadius: 14, padding: 14, backgroundColor: '#F5F6F8', fontSize: 15, lineHeight: 23, textAlignVertical: 'top', color: '#20252D' },
+  content: { gap: 12, paddingBottom: 16 }, input: { minHeight: 120, maxHeight: 180, borderRadius: 14, padding: 14, backgroundColor: night?.inset ?? '#F5F6F8', fontSize: 15, lineHeight: 23, textAlignVertical: 'top', color: night?.ink ?? '#20252D' },
   action: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-});
+}));

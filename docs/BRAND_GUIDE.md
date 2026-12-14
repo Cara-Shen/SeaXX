@@ -4,7 +4,11 @@ Updated 2026-11-10. D-070 confirms **SeaXX** as the public product name and adop
 
 D-071 follow-up: use the cleaned original-reference fish artwork for install/Home branding, not the simplified approximation. User avatars are a separate six-creature family; the owner explicitly allows independent illustration palettes. The screen palette below applies to the app icon/interface, not every avatar. See `DECISIONS.md` for activation/client compatibility boundaries.
 
-## Screen palette
+## System appearance
+
+D-085 preserves the light palette below. In dark mode, use the Night tokens for canvas, surfaces, text, links and error states. Keep bright brand fills paired with dark ink. Photos, generated covers and illustrations keep their authored colors.
+
+## Light palette
 
 | Token | sRGB | Use |
 | --- | --- | --- |

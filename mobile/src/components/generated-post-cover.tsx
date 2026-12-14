@@ -6,17 +6,18 @@ import { coverTitle, coverTypography, resolveCoverStyle, type CoverStyle } from 
 import { ThemedText } from './themed-text';
 
 // Code-native title composition: no external artwork, generated claims or upload.
-export function GeneratedPostCover({ title, seed = title, coverStyle, thumbnail = false }: {
-  title: string; seed?: string; coverStyle?: CoverStyle; thumbnail?: boolean;
+export function GeneratedPostCover({ title, seed = title, coverStyle, thumbnail = false, onOverflow }: {
+  title: string; seed?: string; coverStyle?: CoverStyle; thumbnail?: boolean; onOverflow?: (value: boolean) => void;
 }) {
   void seed;
   const variant = resolveCoverStyle(coverStyle, coverTitle(title));
   // A square in a two-column feed is much narrower than Detail. Never paint
   // speculative 320-point type before native layout reports the real width.
   void thumbnail;
+  const [height, setHeight] = useState(0);
   const [width, setWidth] = useState<number | null>(null);
-  const type = width === null ? null : coverTypography(title, width);
-  return <View accessibilityLabel={`文字封面：${title}`} onLayout={event => { const next = event.nativeEvent.layout.width; setWidth(Number.isFinite(next) && next > 0 ? next : null); }} style={[styles.canvas, backgrounds[variant]]}>
+  const type = width === null ? null : coverTypography(title, width, variant, height || width);
+  return <View accessibilityLabel={`文字封面：${title}`} onLayout={event => { const next = event.nativeEvent.layout.width; setHeight(event.nativeEvent.layout.height); setWidth(Number.isFinite(next) && next > 0 ? next : null); }} style={[styles.canvas, backgrounds[variant]]}>
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {variant === 'paper' ? <><View style={styles.paperStroke} /><View style={styles.paperDot} /></> : null}
       {variant === 'note' ? <><View style={styles.tape} /><View style={styles.margin} />{[32, 44, 56, 68, 80].map(top => <View key={top} style={[styles.rule, { top: `${top}%` }]} />)}</> : null}
@@ -24,7 +25,13 @@ export function GeneratedPostCover({ title, seed = title, coverStyle, thumbnail 
       {variant === 'pool' ? <><View style={styles.sun} /><View style={styles.water} /><View style={styles.rippleOne} /><View style={styles.rippleTwo} /></> : null}
     </View>
     <View style={[styles.copy, variant === 'note' && styles.noteCopy, variant === 'collage' && styles.collageCopy, variant === 'pool' && styles.poolCopy]}>
-      {type ? <ThemedText numberOfLines={6} style={[styles.title, type, variant === 'pool' && styles.poolTitle]}>{coverTitle(title)}</ThemedText> : null}
+      {type && onOverflow ? <View accessible={false} aria-hidden style={{ height: 0, overflow: 'hidden' }}>
+        <ThemedText allowFontScaling={false} style={[styles.title, type, variant === 'pool' && styles.poolTitle]}
+          onTextLayout={({ nativeEvent: { lines } }) => onOverflow(lines.length > 6 || lines.reduce((sum, line) => sum + line.height, 0) > height * (variant === 'paper' ? 0.76 : variant === 'note' ? 0.72 : 0.64))}>
+          {coverTitle(title)}
+        </ThemedText>
+      </View> : null}
+      {type ? <ThemedText adjustsFontSizeToFit allowFontScaling={false} numberOfLines={6} style={[styles.title, type, variant === 'pool' && styles.poolTitle]}>{coverTitle(title)}</ThemedText> : null}
     </View>
   </View>;
 }

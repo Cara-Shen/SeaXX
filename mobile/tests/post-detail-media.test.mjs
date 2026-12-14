@@ -9,12 +9,12 @@ function component(file, mocks = {}) {
   const compiled = ts.transpileModule(readFileSync(new URL('../src/' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const module = { exports: {} };
   new Function('require', 'module', 'exports', compiled)(name => {
-    if (name === '@/data/post-media-repository') return { postMediaRepository: { path: () => null, renew: async uri => uri } };
+    if (name === '@/data/post-media-repository') return { postMediaRepository: { source: uri => uri, path: () => null, renew: async uri => uri } };
     if (name === '@/constants/brand') return require('../src/constants/brand.ts');
     if (name in mocks) return mocks[name];
     if (name === 'react/jsx-runtime') return require(name);
     if (name === 'react') return { useState: value => [typeof value === 'function' ? value() : value, () => {}], useEffect: () => {}, useCallback: fn => fn, useMemo: fn => fn(), useRef: value => ({ current: value }) };
-    if (name === 'react-native') return { Modal: 'Modal', View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', Image: 'Image', ActivityIndicator: 'ActivityIndicator', PanResponder: { create: () => ({ panHandlers: {} }) }, StyleSheet: { create: value => value, absoluteFill: {} } };
+    if (name === 'react-native') return { Modal: 'Modal', View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', Image: 'Image', ActivityIndicator: 'ActivityIndicator', PanResponder: { create: () => ({ panHandlers: {} }) }, useColorScheme: () => 'light', StyleSheet: { flatten: value => value, create: value => value, absoluteFill: {} } };
     if (name === 'react-native-safe-area-context') return { SafeAreaProvider: 'ModalSafeAreaProvider', SafeAreaView: 'SafeAreaView' };
     if (name === '@/components/product-ui') return { PostCover: 'PostCover' };
     if (name === '@/components/post-image-preview') return { PostImagePreview: 'PostImagePreview' };
@@ -41,6 +41,48 @@ test('Detail renders stored generated styles without requiring an uploaded URL',
     assert.equal(node.props.seed, 'one');
     assert.equal(node.props.style.aspectRatio, 1);
   }
+});
+
+test('portrait gallery cell preserves measured bounds and single viewer accepts pinch, pan and tap', () => {
+  const slots = [];
+  let cursor = 0;
+  const react = {
+    useState(initial) {
+      const i = cursor++;
+      if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial;
+      return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }];
+    },
+    useEffect() {}, useRef: value => react.useState(() => ({ current: value }))[0],
+  };
+  const { PostImagePreview } = component('components/post-image-preview.tsx', { react, '@/utils/image-viewer': require('../src/utils/image-viewer.ts') });
+  const preview = PostImagePreview({ uri: 'local', title: '照片', style: { width: 300, height: 400 } });
+  const open = preview.props.children[0];
+  const cell = Object.assign({}, ...open.props.children.props.style);
+  assert.equal(cell.width, 300);
+  assert.equal(cell.height, 400);
+  assert.equal(cell.aspectRatio, undefined);
+  open.props.onPress();
+  let closed = false;
+  const render = () => {
+    cursor = 0;
+    const viewer = PostImagePreview({ uri: 'local', title: '照片' }).props.children[1];
+    return viewer.type({ ...viewer.props, onClose: () => { closed = true; } }).props.children.props.children.props.children[1].props;
+  };
+  const touch = (...xs) => ({ nativeEvent: { touches: xs.map(pageX => ({ pageX, pageY: 100 })) } });
+  render().onLayout({ nativeEvent: { layout: { width: 300, height: 400 } } });
+  const viewport = () => render().children.props;
+  viewport().onResponderGrant(touch(100,200));
+  viewport().onResponderMove(touch(50,250));
+  viewport().onResponderRelease();
+  assert.equal(viewport().children.props.children.props.width, 600);
+  viewport().onResponderGrant(touch(100));
+  viewport().onResponderMove(touch(150));
+  viewport().onResponderRelease();
+  assert.equal(viewport().children.props.style.transform[0].translateX, 50);
+  assert.equal(closed, false);
+  viewport().onResponderGrant(touch(140));
+  viewport().onResponderRelease();
+  assert.equal(closed, true);
 });
 test('legacy text posts retain deterministic automatic covers', () => {
   assert.equal(hasGeneratedPostCover({}), true);

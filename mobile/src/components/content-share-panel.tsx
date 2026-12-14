@@ -5,9 +5,9 @@ import { sharedCommentBody, sharedPostBody } from '@/utils/chat-content';
 import { startFocusedRequest } from '@/utils/focused-request';
 import { UserAvatar } from './user-avatar';
 import { DirectRecipientPicker, type SharePeer } from './direct-recipient-picker';
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme, Night } from '@/constants/brand';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { useColorScheme, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { SocialIcon } from './social-icon';
 import { ThemedText } from './themed-text';
@@ -17,6 +17,9 @@ export type ContentShare = { title: string; message: string; postId?: string; co
 // This app-owned entry is deliberately separate from system sharing. No fake
 // friends, successful sends or installed partner-app claims.
 export function ContentSharePanel({ content, onClose, onError }: { content: ContentShare | null; onClose: () => void; onError: (message: string) => void }) {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const styles = sheets[scheme];
+  const night = scheme === 'dark' ? Night : undefined;
   const { session } = useAuth();
   const ownerId = session?.user.id;
   const [friendSnapshot, setFriendSnapshot] = useState<{ owner: string; items: SharePeer[] } | null>(null), [friendsFailed, setFriendsFailed] = useState(false), [friendRevision, setFriendRevision] = useState(0);
@@ -72,8 +75,8 @@ export function ContentSharePanel({ content, onClose, onError }: { content: Cont
           </View>
           <View style={styles.divider} />
           <View style={styles.channels}>
-            <Pressable style={[styles.channel, styles.friendChannel]} accessibilityRole="button" accessibilityLabel="私信分享" disabled={!content?.postId} onPress={() => selectRecipient()}><View style={[styles.channelIcon, styles.friendIcon]}><SocialIcon name="comment" size={24} color={Brand.blueStrong} /></View><ThemedText style={styles.channelLabel}>私信好友</ThemedText></Pressable>
-            <View style={[styles.channel, styles.partnerChannel]} accessibilityLabel="微信分享，待接入" accessibilityState={{ disabled: true }}><View style={[styles.channelIcon, styles.partnerIcon]}><SocialIcon name="share" size={24} color={Brand.blueStrong} /></View><ThemedText style={styles.channelLabel}>微信等应用</ThemedText><ThemedText style={styles.pendingLabel}>待接入</ThemedText></View>
+            <Pressable style={[styles.channel, styles.friendChannel]} accessibilityRole="button" accessibilityLabel="私信分享" disabled={!content?.postId} onPress={() => selectRecipient()}><View style={[styles.channelIcon, styles.friendIcon]}><SocialIcon name="comment" size={24} color={night?.link ?? Brand.blueStrong} /></View><ThemedText style={styles.channelLabel}>私信好友</ThemedText></Pressable>
+            <View style={[styles.channel, styles.partnerChannel]} accessibilityLabel="微信分享，待接入" accessibilityState={{ disabled: true }}><View style={[styles.channelIcon, styles.partnerIcon]}><SocialIcon name="share" size={24} color={night?.link ?? Brand.blueStrong} /></View><ThemedText style={styles.channelLabel}>微信等应用</ThemedText><ThemedText style={styles.pendingLabel}>待接入</ThemedText></View>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="打开系统更多分享方式" onPress={more} style={styles.more}><SocialIcon name="share" size={21} color={Brand.onBlue} /><ThemedText style={styles.moreLabel}>更多分享方式</ThemedText></Pressable>
           <ThemedText style={styles.linkHint}>分享链接供已安装 App 的用户打开原帖</ThemedText>
@@ -83,20 +86,20 @@ export function ContentSharePanel({ content, onClose, onError }: { content: Cont
     </View></SafeAreaProvider>
   </Modal>{recipient && recipient.owner === ownerId && ownerId ? <DirectRecipientPicker key={`${ownerId}:${recipient.body}`} ownerId={ownerId} body={recipient.body} initialPeer={recipient.peer} onClose={() => setRecipient(null)} /> : null}</>;
 }
-const styles = StyleSheet.create({
-  friendsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, friendMore: { minHeight: 44, minWidth: 44, justifyContent: 'center' }, quickFriends: { gap: 15, paddingTop: 6 }, quickFriend: { width: 64, alignItems: 'center', gap: 7 }, quickName: { fontSize: 11, lineHeight: 16, textAlign: 'center', color: '#657080' }, emptyFriends: { paddingVertical: 10, fontSize: 12, lineHeight: 19, color: '#8993A3' },
+const sheets = byScheme(night => StyleSheet.create({
+  friendsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, friendMore: { minHeight: 44, minWidth: 44, justifyContent: 'center' }, quickFriends: { gap: 15, paddingTop: 6 }, quickFriend: { width: 64, alignItems: 'center', gap: 7 }, quickName: { fontSize: 11, lineHeight: 16, textAlign: 'center', color: night?.muted ?? '#657080' }, emptyFriends: { paddingVertical: 10, fontSize: 12, lineHeight: 19, color: night?.muted ?? '#8993A3' },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20,35,59,0.3)' },
-  sheet: { maxHeight: '80%', width: '100%', maxWidth: 560, alignSelf: 'center', borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: Brand.blueTint, overflow: 'hidden' },
-  header: { backgroundColor: Brand.blueTint },
-  handle: { width: 34, height: 4, borderRadius: 2, backgroundColor: Brand.blueBorder, alignSelf: 'center', marginTop: 10 },
+  sheet: { maxHeight: '80%', width: '100%', maxWidth: 560, alignSelf: 'center', borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: night?.inset ?? Brand.blueTint, overflow: 'hidden' },
+  header: { backgroundColor: night?.inset ?? Brand.blueTint },
+  handle: { width: 34, height: 4, borderRadius: 2, backgroundColor: night?.border ?? Brand.blueBorder, alignSelf: 'center', marginTop: 10 },
   heading: { paddingHorizontal: 18, paddingVertical: 8, gap: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, headingSpacer: { width: 44 },
-  title: { fontSize: 18, lineHeight: 26, fontWeight: '600', color: '#142F53' },
-  close: { width: 44, minHeight: 44, borderRadius: 16, backgroundColor: Brand.blueTint, alignItems: 'center', justifyContent: 'center' }, closeText: { fontSize: 26, lineHeight: 30, color: Brand.blueStrong },
+  title: { fontSize: 18, lineHeight: 26, fontWeight: '600', color: night?.ink ?? '#142F53' },
+  close: { width: 44, minHeight: 44, borderRadius: 16, backgroundColor: night?.inset ?? Brand.blueTint, alignItems: 'center', justifyContent: 'center' }, closeText: { fontSize: 26, lineHeight: 30, color: night?.link ?? Brand.blueStrong },
   content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 18, gap: 16 },
-  friends: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, minHeight: 84, paddingVertical: 10 }, friendTitle: { fontSize: 15, lineHeight: 22, fontWeight: '600', color: '#314565' }, divider: { height: StyleSheet.hairlineWidth, backgroundColor: Brand.blueBorder },
-  hint: { fontSize: 12, lineHeight: 19, color: '#657080' }, linkHint: { fontSize: 11, lineHeight: 18, color: '#77869C', textAlign: 'center' },
+  friends: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, minHeight: 84, paddingVertical: 10 }, friendTitle: { fontSize: 15, lineHeight: 22, fontWeight: '600', color: night?.ink ?? '#314565' }, divider: { height: StyleSheet.hairlineWidth, backgroundColor: night?.border ?? Brand.blueBorder },
+  hint: { fontSize: 12, lineHeight: 19, color: night?.muted ?? '#657080' }, linkHint: { fontSize: 11, lineHeight: 18, color: night?.muted ?? '#77869C', textAlign: 'center' },
   channels: { flexDirection: 'row', gap: 10 }, channel: { flex: 1, minHeight: 112, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 18 },
-  friendChannel: { backgroundColor: Brand.blueSoft }, partnerChannel: { backgroundColor: Brand.blueSoft }, channelIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 2 }, friendIcon: { backgroundColor: Brand.blueSoft, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }, partnerIcon: { backgroundColor: Brand.blueBorder },
-  channelLabel: { fontSize: 14, lineHeight: 22, fontWeight: '600', color: '#314565' }, pendingLabel: { fontSize: 10, lineHeight: 16, color: '#61738E' },
+  friendChannel: { backgroundColor: night?.tint ?? Brand.blueSoft }, partnerChannel: { backgroundColor: night?.tint ?? Brand.blueSoft }, channelIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 2 }, friendIcon: { backgroundColor: night?.tint ?? Brand.blueSoft, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }, partnerIcon: { backgroundColor: night?.border ?? Brand.blueBorder },
+  channelLabel: { fontSize: 14, lineHeight: 22, fontWeight: '600', color: night?.ink ?? '#314565' }, pendingLabel: { fontSize: 10, lineHeight: 16, color: night?.muted ?? '#61738E' },
   more: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, backgroundColor: Brand.blue }, moreLabel: { fontSize: 15, lineHeight: 22, includeFontPadding: false, textAlignVertical: 'center', textAlign: 'center', padding: 0, fontWeight: '600', color: Brand.onBlue },
-});
+}));

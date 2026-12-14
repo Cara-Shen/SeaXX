@@ -39,10 +39,12 @@ export type PublicPerson = {
 };
 
 export type CommunityEvent = {
+  updatedAt?: string;
   id: string;
   postId?: string;
   title: string;
   startsAt: string;
+  endsAt?: string;
   timezone: string;
   format: 'online' | 'in_person' | 'hybrid';
   location: string;

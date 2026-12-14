@@ -1,6 +1,7 @@
+import { Night } from '@/constants/brand';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useColorScheme, Pressable, View } from 'react-native';
 import { useAuth } from '@/auth/auth-context';
 import { ActionNotice, ErrorState, LoadingState, MobileTopBar, PrimaryButton, Screen } from '@/components/product-ui';
 import { ThemedText } from '@/components/themed-text';
@@ -10,6 +11,7 @@ import { useModerationRead } from '@/hooks/use-moderation-read';
 import { reviewAge } from '@/utils/moderation-review';
 
 export default function ReviewQueue() {
+  const night = useColorScheme() === 'dark' ? Night : undefined;
   const { session } = useAuth();
   const owner = session?.user.id;
   const queue = useModerationRead(adminRepository.queue, owner);
@@ -23,7 +25,7 @@ export default function ReviewQueue() {
         return <Pressable key={row.kind + row.target} accessibilityRole="button" onPress={() => router.push({ pathname: '/moderation/detail', params: { kind: row.kind, id: row.target } })} style={{ minHeight: 64, paddingVertical: 10, gap: 4 }}>
           <ThemedText>{reportKinds[row.kind]} · {row.author ?? '未指定被举报人'}</ThemedText>
           {!!row.summary && <ThemedText numberOfLines={2}>{row.summary}</ThemedText>}
-          <ThemedText type="small" style={age.urgent ? { color: '#AC3939' } : undefined}>{row.reports} 条举报 · {age.label}</ThemedText>
+          <ThemedText type="small" style={age.urgent ? { color: night?.danger ?? '#AC3939' } : undefined}>{row.reports} 条举报 · {age.label}</ThemedText>
         </Pressable>;
       })}
       {suspended.error ? <ErrorState message={suspended.error} onRetry={suspended.retry} /> : !!suspended.data?.length && <View style={{ gap: 8 }}><ThemedText>已暂停账号</ThemedText>

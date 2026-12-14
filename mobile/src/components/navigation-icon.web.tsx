@@ -1,3 +1,5 @@
+import { useColorScheme } from 'react-native';
+import { Night } from '@/constants/brand';
 import type { NavigationIconProps } from './navigation-icon';
 
 const paths = {
@@ -10,5 +12,6 @@ const paths = {
 
 // Real vector outlines, not font characters whose baselines vary by glyph.
 export function NavigationIcon({ name, color }: NavigationIconProps) {
-  return <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" style={{ display: 'block', flexShrink: 0 }} fill="none" stroke={typeof color === 'string' ? color : '#65738A'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
+  const night = useColorScheme() === 'dark' ? Night : undefined;
+  return <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" style={{ display: 'block', flexShrink: 0 }} fill="none" stroke={typeof color === 'string' ? color : night?.muted ?? '#65738A'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
 }

@@ -52,8 +52,16 @@ export function readSavedDraft(value: unknown, owner: string): SavedDraft {
     ...(record.form.selectedImages ? { selectedImages: cleanImages } : {}) } };
 }
 export function draftSummary(record: SavedDraft) {
+  const images = publishImages(record.form);
+  const body = parseBodyReferences(record.form.body).text.trim();
+  const coverText = record.form.coverText?.trim();
+  const heading = record.form.title.trim() || coverText;
+  const firstLine = Array.from(body.split('\n')[0]).slice(0, 60).join('');
+  const title = heading || firstLine || (images.length ? `${images.length} 张照片` : record.mode === 'event' ? '未命名活动' : '未命名动态');
+  const rest = body.startsWith(title) ? body.slice(title.length).trim() : body;
   return { id: record.id, mode: record.mode, updatedAt: record.updatedAt,
-    title: record.form.title.trim() || record.form.body.trim().split('\n')[0].slice(0, 60) || (record.mode === 'event' ? '未命名活动' : '未命名动态'),
-    excerpt: parseBodyReferences(record.form.body).text.slice(0, 120), hasImage: Boolean(record.form.selectedImage), publication: record.publication };
+    thumbnail: images[0]?.uri, count: images.length, coverStyle: record.form.coverStyle,
+    coverText: coverText || record.form.title.trim() || firstLine, title,
+    excerpt: Array.from(rest).slice(0, 120).join(''), hasImage: images.length > 0, publication: record.publication };
 }
-export type DraftSummary = ReturnType<typeof draftSummary>;
+export type DraftSummary = ReturnType<typeof draftSummary> & { previewBlob?: Blob };

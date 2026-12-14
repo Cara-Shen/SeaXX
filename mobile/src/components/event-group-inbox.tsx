@@ -1,7 +1,7 @@
-import { Brand } from '@/constants/brand';
+import { Brand, Night } from '@/constants/brand';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { AppState, Pressable, View } from 'react-native';
+import { useColorScheme, AppState, Pressable, View } from 'react-native';
 import { eventGroupRepository as groups, eventGroupsUnavailable } from '@/data/event-group-repository';
 import { createRefreshQueue } from '@/utils/direct-messaging';
 import type { GroupInboxEntry } from '@/utils/event-groups';
@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 export function EventGroupInbox({ ownerId }: { ownerId: string }) {
   'use no memo'; // Preserve explicit retry invalidation through the focus hook.
+  const night = useColorScheme() === 'dark' ? Night : undefined;
   const theme = useTheme();
   const [entries, setEntries] = useState<GroupInboxEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +47,7 @@ export function EventGroupInbox({ ownerId }: { ownerId: string }) {
   };
   if (error === eventGroupsUnavailable) return <ThemedText type="small" themeColor="textSecondary" style={{ paddingVertical: 12 }}>{eventGroupsUnavailable}</ThemedText>;
   return <View style={{ gap: 8 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 }}><View style={{ width: 4, height: 15, backgroundColor: Brand.blue, borderRadius: 2 }} /><ThemedText type="smallBold" style={{ color: '#344A69' }}>活动群</ThemedText></View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 }}><View style={{ width: 4, height: 15, backgroundColor: Brand.blue, borderRadius: 2 }} /><ThemedText type="smallBold" style={{ color: night?.ink ?? '#344A69' }}>活动群</ThemedText></View>
     {error ? <ErrorState message={error} onRetry={retry} /> : loading && !entries.length ? <ThemedText type="small" themeColor="textSecondary">正在加载活动群…</ThemedText> : !entries.length ? <ThemedText type="small" themeColor="textSecondary">加入活动讨论后，群聊会显示在这里。</ThemedText> : entries.map(entry => <Pressable key={entry.event_id} accessibilityRole="button" accessibilityLabel={`${entry.title}活动群，${entry.unread}条未读`} onPress={() => router.push({ pathname: '/event-chat/[id]', params: { id: entry.event_id } })} style={{ minHeight: 88, padding: 14, borderRadius: 16, backgroundColor: theme.backgroundElement, flexDirection: 'row', alignItems: 'center', gap: 13 }}>
       <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}><ThemedText themeColor="primary" type="smallBold">群</ThemedText></View>
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}><ThemedText numberOfLines={1} type="smallBold">{entry.title}</ThemedText><ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>{entry.preview}</ThemedText></View>

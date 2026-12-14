@@ -1,7 +1,7 @@
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme } from '@/constants/brand';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useColorScheme, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/auth-context';
 import { EmptyState, ErrorState, LoadingState, MobileTopBar } from '@/components/product-ui';
@@ -18,6 +18,7 @@ export default function ActivityScreen() {
 }
 function ActivityList({ category, ownerId, authLoading }: { category: ActivityCategory | null; ownerId: string | null; authLoading: boolean }) {
   'use no memo';
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const entry = ACTIVITY_ENTRIES.find(item => item.id === category);
   const [items, setItems] = useState<ActivityItem[]>([]);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
@@ -77,6 +78,6 @@ function activityLabel(item: ActivityItem) {
   if (item.kind === 'mention') return `${item.actor_name || '用户'}在帖子中提到了你`;
   return `${item.actor_name || '用户'}${item.kind === 'reply' ? '回复了你' : '评论了你的帖子'}`;
 }
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: Brand.blueTint }, content: { padding: 16, gap: 12 }, info: { padding: 14, borderRadius: 16, backgroundColor: Brand.blueSoft }, infoText: { fontSize: 12, lineHeight: 20, color: '#617C9F' }, item: { flexDirection: 'row', gap: 12, padding: 16, borderRadius: 20, backgroundColor: '#FFFFFF' }, icon: { width: 40, height: 40, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }, copy: { flex: 1, minWidth: 0, gap: 8 }, label: { fontSize: 14, lineHeight: 23, color: '#263B57', fontWeight: '600' }, body: { fontSize: 14, lineHeight: 23, color: '#49596D' }, reference: { backgroundColor: '#F3F6FA', padding: 10, borderRadius: 10 }, referenceText: { fontSize: 13, lineHeight: 21, color: '#687B94' }, date: { fontSize: 11, lineHeight: 18, color: '#8594A7' }, more: { minHeight: 48, justifyContent: 'center', alignItems: 'center' }, moreText: { fontSize: 13, lineHeight: 21, color: Brand.blueStrong },
-});
+const sheets = byScheme(night => StyleSheet.create({
+  root: { flex: 1, backgroundColor: night?.inset ?? Brand.blueTint }, content: { padding: 16, gap: 12 }, info: { padding: 14, borderRadius: 16, backgroundColor: night?.tint ?? Brand.blueSoft }, infoText: { fontSize: 12, lineHeight: 20, color: night?.muted ?? '#617C9F' }, item: { flexDirection: 'row', gap: 12, padding: 16, borderRadius: 20, backgroundColor: night?.surface ?? '#FFFFFF' }, icon: { width: 40, height: 40, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }, copy: { flex: 1, minWidth: 0, gap: 8 }, label: { fontSize: 14, lineHeight: 23, color: night?.ink ?? '#263B57', fontWeight: '600' }, body: { fontSize: 14, lineHeight: 23, color: night?.ink ?? '#49596D' }, reference: { backgroundColor: night?.inset ?? '#F3F6FA', padding: 10, borderRadius: 10 }, referenceText: { fontSize: 13, lineHeight: 21, color: night?.muted ?? '#687B94' }, date: { fontSize: 11, lineHeight: 18, color: night?.muted ?? '#8594A7' }, more: { minHeight: 48, justifyContent: 'center', alignItems: 'center' }, moreText: { fontSize: 13, lineHeight: 21, color: night?.link ?? Brand.blueStrong },
+}));

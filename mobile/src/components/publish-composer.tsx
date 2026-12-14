@@ -1,12 +1,13 @@
-import { Brand } from '@/constants/brand';
+import { withPlace } from '@/utils/post-place';
+import { Brand, byScheme, Night } from '@/constants/brand';
 import { Link, router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { usePreventRemove, type NavigationAction } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useColorScheme, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/auth-context';
-import { ActionNotice, Chip, EmptyState, ErrorState, Field, LoadingState, PageHeader, PostCover, Screen } from '@/components/product-ui';
+import { ActionNotice, EmptyState, ErrorState, LoadingState, PageHeader, PostCover, Screen } from '@/components/product-ui';
 import { ThemedText } from '@/components/themed-text';
 import { HashtagInput } from '@/components/hashtag-input';
 import { PublishTools } from '@/components/publish-tools';
@@ -16,11 +17,11 @@ import { bodyTagSource, changedBodyCursor, insertBodyTool, rebaseBodyReferences,
 import { draftStorage } from '@/data/draft-storage';
 import { newDraftId, type SavedDraft } from '@/utils/saved-drafts';
 import { usePublishEntry } from '@/components/publish-entry';
-import { Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Fonts, MaxContentWidth } from '@/constants/theme';
 import { communityRepository, type TagOption } from '@/data/community-repository';
 import { useTheme } from '@/hooks/use-theme';
 import { useWebUnsavedWarning } from '@/hooks/use-web-unsaved-warning';
-import { deviceEventTimezone, parseEventStart, prepareEventDetails } from '@/utils/event-discovery';
+import { prepareEventDetails } from '@/utils/event-discovery';
 import { createSingleFlight, derivePublishTitle, emptyPublishDraft, hasPublishDraft, publishImages, MAX_POST_IMAGES, preparePublishText, type PublishDraft, type PublishMode } from '@/utils/publish-draft';
 import { bodyTagLabels, prepareBodyTags } from '@/utils/body-tags';
 import { PublicationUnconfirmedError, type PublicationReference } from '@/utils/publication-confirmation';
@@ -33,7 +34,7 @@ import { PostVisibilityChoice } from '@/components/post-visibility-choice';
 import { visibilityLabels } from '@/utils/owned-posts';
 import { SocialIcon } from '@/components/social-icon';
 import { activeMention, insertMention } from '@/utils/body-mentions';
-import { EventTimePicker } from '@/components/event-time-picker';
+import { EventFields } from '@/components/event-fields';
 import { PostMediaSelection } from '@/components/post-media-selection';
 import type { EditablePostImage } from '@/data/image-edit';
 
@@ -44,6 +45,9 @@ export function PublishComposer({ mode }: { mode: PublishMode }) {
 }
 
 function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?: string; draftId?: string }) {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const styles = sheets[scheme];
+  const night = scheme === 'dark' ? Night : undefined;
   const theme = useTheme();
   const navigation = useNavigation();
   const { session, isLoading, isConfigured } = useAuth();
@@ -51,7 +55,6 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
   const authorId = session?.user.id;
   const mentionService = useMentionService(authorId);
   const postService = useOwnedPostService(mode === 'post' ? authorId : undefined);
-  const [timePickerOpen, setTimePickerOpen] = useState(false);
   const [visibilityOpen, setVisibilityOpen] = useState(false);
   const [mentionVisible, setMentionVisible] = useState(false);
   const formScroll = useRef<ScrollView>(null);
@@ -87,12 +90,6 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
     setRequestedSelection(undefined);
     setDraft(current => ({ ...current, body: value, references: rebaseBodyReferences(current.body, value, current.references) }));
   };
-  const setStartsAt = (value: string) => patchDraft('startsAt', value);
-  const setEventFormat = (value: Draft['eventFormat']) => patchDraft('eventFormat', value);
-  const setLocationName = (value: string) => patchDraft('locationName', value);
-  const setRegion = (value: string) => patchDraft('region', value);
-  const setOnlineUrl = (value: string) => patchDraft('onlineUrl', value);
-  const setRegistrationUrl = (value: string) => patchDraft('registrationUrl', value);
   const [defaultTopicCode, setDefaultTopicCode] = useState('');
   const [tags, setTags] = useState<TagOption[]>([]);
   const [didValidateEvent, setDidValidateEvent] = useState(false);
@@ -156,9 +153,7 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
     else if (pendingAction) navigation.dispatch(pendingAction);
     else if (router.canGoBack()) router.back(); else router.replace('/');
   }, [exiting, publishedId, pendingAction, navigation]);
-  const eventDetails = prepareEventDetails({ startsAt, format: eventFormat, locationName, region, onlineUrl, registrationUrl });
-  const startPreview = parseEventStart(startsAt);
-  const eventErrors = didValidateEvent ? eventDetails.errors : {};
+  const arrangement = { startsAt, format: eventFormat, locationName, region, onlineUrl, registrationUrl };
 
   useEffect(() => {
     if (!isConfigured || !authorId) return;
@@ -251,13 +246,14 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
     let text: ReturnType<typeof preparePublishText>;
     let selection: ReturnType<typeof prepareBodyTags>;
     try { if (!selectedImage) prepareCoverText(coverText); } catch (reason) { return setMessage(reason instanceof Error ? reason.message : '请检查封面文案。'); }
-    try { text = preparePublishText(title, body); text.body = serializeBodyReferences(body, references).trim(); } catch (reason) { return setMessage(reason instanceof Error ? reason.message : '请检查标题和正文。'); }
+    try { text = preparePublishText(title, body); text.body = withPlace(serializeBodyReferences(body, references).trim(), mode === 'post' ? draft.placeId : undefined); } catch (reason) { return setMessage(reason instanceof Error ? reason.message : '请检查标题和正文。'); }
     try { selection = prepareBodyTags(bodyTagSource(body, references), tags, [], tagHints); } catch (reason) { return setMessage(reason instanceof Error ? reason.message : '请检查标签。'); }
     if (!topicCode) return setMessage('发布选项还在加载，请稍后再试。');
 
     if (mode === 'event') {
       setDidValidateEvent(true);
-      if (!eventDetails.data) return setMessage('请检查标出的活动信息。');
+      const checked = prepareEventDetails(arrangement);
+      if (!checked.data) return setMessage(Object.values(checked.errors)[0] || '请检查标出的活动信息。');
     }
 
     await submission.current.run(async () => {
@@ -334,24 +330,28 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
       <View style={styles.topBar}>
         <Pressable accessibilityRole="button" accessibilityLabel="返回" disabled={isSubmitting || isSavingDraft || mediaBusy} style={styles.backAction} onPress={() => { if (backToCover) setCoverStep('style'); else exitComposer(); }}><ThemedText style={{ fontSize: 28 }}>‹</ThemedText></Pressable>
         <View style={styles.titleLockup}><View style={styles.titleAccent} /><ThemedText style={styles.pageTitle}>{mode === 'event' ? '发活动' : '发动态'}</ThemedText></View>
-        <Pressable accessibilityRole="button" accessibilityLabel="存草稿" disabled={locked || !dirty} onPress={() => { void saveDraft(); }} style={styles.draftAction}><ThemedText style={{ fontSize: 13, color: locked || !dirty ? '#A0A7B1' : '#657080' }}>{isSavingDraft ? '保存中…' : '存草稿'}</ThemedText></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="存草稿" disabled={locked || !dirty} onPress={() => { void saveDraft(); }} style={styles.draftAction}><ThemedText style={{ fontSize: 13, color: locked || !dirty ? night?.muted ?? '#A0A7B1' : night?.muted ?? '#657080' }}>{isSavingDraft ? '保存中…' : '存草稿'}</ThemedText></Pressable>
 
       </View>
       {message ? <View style={styles.formNotice}><ActionNotice message={message} tone={pendingPublication ? 'uncertain' : 'error'} /></View> : null}
-      <ScrollView ref={formScroll} onLayout={() => { if (mentionVisible) formScroll.current?.scrollTo({ y: bodyLayout.current.writing + bodyLayout.current.body, animated: false }); }} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={formScroll} onLayout={() => { if (mentionVisible || focusedInput === 'body') formScroll.current?.scrollTo({ y: bodyLayout.current.writing + bodyLayout.current.body, animated: false }); }} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
       {draftLoading ? <LoadingState label="正在读取本机草稿…" /> : null}
       {draftError ? <ErrorState message={draftError} onRetry={() => { setDraftLoading(true); setDraftError(null); setDraftRevision(value => value + 1); }} /> : null}
       {savedRecord?.publication && !pendingPublication ? <Link href="/profile" asChild><Pressable style={styles.mediaAction}><ThemedText themeColor="primary">先查看我的发布，勿重复提交</ThemedText></Pressable></Link> : null}
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+      {!selectedImage ? <Pressable accessibilityRole="button" accessibilityLabel="编辑文字封面" disabled={locked} style={styles.coverButton} onPress={editCover}>{title.trim() || body.trim() || coverText?.trim() ? <PostCover title={title.trim() || derivePublishTitle(body)} coverText={coverText} coverStyle={coverStyle} thumbnail style={styles.mediaThumbnail} /> : <ThemedText type="small" themeColor="primary">文字封面</ThemedText>}</Pressable> : null}
+        <View style={{ flex: 1 }}>
       <PostMediaSelection addLabel={mode === 'event' ? '添加活动海报' : '添加图片'} images={selectedImages} disabled={locked} onBusyChange={setImageEditorOpen} onChange={setImages} onAdd={() => openImages(images => {
         if (mounted.current) setImages([...selectedImages, ...images].slice(0, MAX_POST_IMAGES));
       }, MAX_POST_IMAGES - selectedImages.length)} />
-      {!selectedImage ? <Pressable accessibilityRole="button" accessibilityLabel="编辑文字封面" disabled={locked} style={styles.mediaAction} onPress={editCover}>{title.trim() || body.trim() || coverText?.trim() ? <PostCover title={title.trim() || derivePublishTitle(body)} coverText={coverText} coverStyle={coverStyle} thumbnail style={styles.mediaThumbnail} /> : null}<ThemedText themeColor="primary" type="small">编辑封面</ThemedText></Pressable> : null}
+        </View>
+      </View>
 
       <View style={styles.writingArea} onLayout={event => { bodyLayout.current.writing = event.nativeEvent.layout.y; }}>
       <TextInput
         accessibilityLabel={mode === 'event' ? '活动名称' : '标题（可选）'}
         placeholder={mode === 'event' ? '活动名称' : '添加标题（可选）'}
-        placeholderTextColor="#8993A3"
+        placeholderTextColor={night?.muted ?? "#8993A3"}
         selectionColor={theme.primaryStrong}
         style={[styles.titleInput, { color: theme.text }]}
         onFocus={() => setFocusedInput('title')}
@@ -361,6 +361,7 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
         onChangeText={setTitle}
         maxLength={160}
       />
+      {Array.from(title).length > 24 ? <ThemedText type="small" themeColor="textSecondary">建议标题在 24 字以内，长标题可能折行</ThemedText> : null}
       <View style={[styles.writingDivider, focusedInput === 'title' && { backgroundColor: theme.primary }]} />
       <View onLayout={event => { bodyLayout.current.body = event.nativeEvent.layout.y; }}><HashtagInput
         inputRef={bodyInput}
@@ -370,7 +371,7 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
         accessibilityLabel={mode === 'event' ? '活动介绍' : '正文'}
         knownLabels={[...tags.map(tag => tag.label), ...tagHints]}
         placeholder={mode === 'event' ? '介绍活动，用 #标签 标记…' : '写下想分享的内容，用 #标签 标记…'}
-        placeholderTextColor="#8993A3"
+        placeholderTextColor={night?.muted ?? "#8993A3"}
         selectionColor={theme.primaryStrong}
         style={[styles.bodyInput, { color: theme.text, borderBottomColor: focusedInput === 'body' ? theme.primary : 'transparent' }]}
         onFocus={() => setFocusedInput('body')}
@@ -391,10 +392,9 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
           if (!tags.some(value => value.id === tag.id)) setTags(current => [...current, { id: tag.id, label: tag.label, slug: tag.slug ?? '' }]);
           setDraft(current => ({ ...current, body: result.text, references: result.references, tagHints: bodyTagLabels(bodyTagSource(result.text, result.references), [...knownLabels, tag.label]) }));
           bodySelection.current = { start: result.cursor, end: result.cursor }; setRequestedSelection(bodySelection.current); setTagCursor(result.cursor); setMessage(null);
-          bodyInput.current?.focus();
         } catch (reason) { setMessage(reason instanceof Error ? reason.message : '标签未加入，正文仍保留。'); }
       }} />
-      <PublishTools disabled={locked} onMention={mentionService.phase === 'ready' ? () => {
+      <PublishTools disabled={locked} placeId={draft.placeId} onPlace={mode === 'post' ? id => patchDraft('placeId', id) : undefined} onMention={mentionService.phase === 'ready' ? () => {
         if (locked) return;
         try {
           if (!activeMention(body, references, bodySelection.current)) {
@@ -413,30 +413,14 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
         } catch (reason) { setMessage(reason instanceof Error ? reason.message : '无法插入内容，正文仍保留。'); }
       }} />
 
-      {mode === 'event' ? (
-        <View style={styles.eventFields}>
-          <View style={styles.timeFields}>
-            <Field appearance="quiet" label="开始时间" placeholder="2026-11-12 18:30" value={startsAt} editable={!locked} onChangeText={(value) => { setStartsAt(value); setMessage(null); }} autoCapitalize="none" autoCorrect={false} error={eventErrors.startsAt} />
-            <Pressable accessibilityRole="button" accessibilityLabel="从日历选择活动时间" disabled={locked} onPress={() => { Keyboard.dismiss(); setTimePickerOpen(true); }} style={styles.mediaAction}><SocialIcon name="calendar" size={18} color={Brand.blueStrong} /><ThemedText themeColor="primary">选择日期与时间</ThemedText></Pressable>
-            <ThemedText type="small" themeColor="textSecondary">按当前设备时区：{deviceEventTimezone() || '无法识别'}</ThemedText>
-            {startPreview.data ? <ThemedText type="small" themeColor="primary">{startsAt.trim().slice(0, 16).replace('T', ' ')} · {startPreview.data.offsetLabel}</ThemedText> : null}
-          </View>
-          <ThemedText type="smallBold">活动形式</ThemedText>
-          <View style={styles.chips}>
-            <Chip disabled={locked} selected={eventFormat === 'in_person'} onPress={() => setEventFormat('in_person')}>线下</Chip>
-            <Chip disabled={locked} selected={eventFormat === 'online'} onPress={() => setEventFormat('online')}>线上</Chip>
-            <Chip disabled={locked} selected={eventFormat === 'hybrid'} onPress={() => setEventFormat('hybrid')}>线上＋线下</Chip>
-          </View>
-          <Field appearance="quiet" label={eventFormat === 'online' ? '平台或会议室（可选）' : '活动地点'} editable={!locked} placeholder={eventFormat === 'online' ? '例如：Zoom' : '例如：Arts District, Los Angeles'} value={locationName} onChangeText={(value) => { setLocationName(value); setMessage(null); }} error={eventErrors.locationName} />
-          <Field appearance="quiet" label="城市（可选）" placeholder="例如：Los Angeles, CA" value={region} editable={!locked} onChangeText={setRegion} />
-          {eventFormat !== 'in_person' ? <Field appearance="quiet" label="线上参与链接（可选）" editable={!locked} placeholder="https://…" value={onlineUrl} onChangeText={(value) => { setOnlineUrl(value); setMessage(null); }} autoCapitalize="none" autoCorrect={false} keyboardType="url" error={eventErrors.onlineUrl} /> : null}
-          <Field appearance="quiet" label="报名链接（可选）" editable={!locked} placeholder="https://…" value={registrationUrl} onChangeText={(value) => { setRegistrationUrl(value); setMessage(null); }} autoCapitalize="none" autoCorrect={false} keyboardType="url" error={eventErrors.registrationUrl} />
-        </View>
-      ) : null}
+      {mode === 'event' ? <EventFields value={arrangement} disabled={locked} validate={didValidateEvent} onChange={({ format, startsAt, locationName, region, onlineUrl, registrationUrl }) => {
+        setDraft(current => ({ ...current, eventFormat: format, startsAt, locationName: locationName ?? '', region: region ?? '', onlineUrl: onlineUrl ?? '', registrationUrl: registrationUrl ?? '' }));
+        setMessage(null);
+      }} /> : null}
 
       {optionsError ? <ErrorState message={optionsError} onRetry={() => { setIsPreparing(true); setOptionsError(null); setRevision((value) => value + 1); }} /> : null}
       {mode === 'post' && (postService.phase === 'ready' || draft.visibility === 'only_me') ? <>
-        <Pressable accessibilityRole="button" accessibilityLabel="选择帖子可见范围" disabled={locked} onPress={() => { Keyboard.dismiss(); setVisibilityOpen(true); }} style={styles.visibilityRow}><View style={styles.visibilityLabel}><SocialIcon name={draft.visibility === 'only_me' ? 'lock' : 'eye'} size={18} color={Brand.blueStrong} /><ThemedText style={styles.visibilityText}>{visibilityLabels[draft.visibility ?? 'public']}</ThemedText></View><ThemedText style={styles.visibilityArrow}>›</ThemedText></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="选择帖子可见范围" disabled={locked} onPress={() => { Keyboard.dismiss(); setVisibilityOpen(true); }} style={styles.visibilityRow}><View style={styles.visibilityLabel}><SocialIcon name={draft.visibility === 'only_me' ? 'lock' : 'eye'} size={18} color={night?.link ?? Brand.blueStrong} /><ThemedText style={styles.visibilityText}>{visibilityLabels[draft.visibility ?? 'public']}</ThemedText></View><ThemedText style={styles.visibilityArrow}>›</ThemedText></Pressable>
         {draft.visibility === 'only_me' && ['missing', 'error'].includes(postService.phase) ? <ErrorState compact message="可见范围服务暂不可用，输入仍保留。" onRetry={postService.retry} /> : null}
       </> : null}
       </ScrollView>
@@ -451,15 +435,16 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
         } catch (reason) { setMessage(reason instanceof Error ? reason.message : '未能关联用户，正文仍保留。'); }
       }} />
       </View>
-      {!mentionVisible ? <>
+      {focusedInput ? <Pressable accessibilityRole="button" accessibilityLabel="完成输入" onPress={Keyboard.dismiss} style={{ alignSelf: 'flex-end', paddingHorizontal: 22, minHeight: 44, justifyContent: 'center' }}><ThemedText type="smallBold" themeColor="primary">完成</ThemedText></Pressable> : null}
+      {!mentionVisible && !focusedInput ? <>
       <View style={styles.publishFooter}>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: !canSubmit, busy: isSubmitting }}
           disabled={!canSubmit}
           onPress={() => { void publish(); }}
-          style={({ pressed }) => [styles.publishAction, { backgroundColor: canSubmit ? theme.primary : Brand.blueSoft, opacity: pressed ? 0.75 : 1 }]}>
-          <ThemedText style={[styles.publishLabel, { color: canSubmit ? Brand.onBlue : '#60779D' }]}>{isSubmitting ? pendingPublication ? '正在核对…' : '正在发布…' : pendingPublication ? '核对发布结果' : mode === 'event' ? '发布活动' : '发布动态'}</ThemedText>
+          style={({ pressed }) => [styles.publishAction, { backgroundColor: canSubmit ? theme.primary : night?.tint ?? Brand.blueSoft, opacity: pressed ? 0.75 : 1 }]}>
+          <ThemedText style={[styles.publishLabel, { color: canSubmit ? Brand.onBlue : night?.muted ?? '#60779D' }]}>{isSubmitting ? pendingPublication ? '正在核对…' : '正在发布…' : pendingPublication ? '核对发布结果' : mode === 'event' ? '发布活动' : '发布动态'}</ThemedText>
         </Pressable>
       </View>
       </> : null}
@@ -470,7 +455,6 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
           onBack={() => { Keyboard.dismiss(); if (coverStep === 'style') setCoverStep('writing'); else if (returnToDetails) { setReturnToDetails(false); setCoverStep('details'); } else exitComposer(); }}
           onNext={() => { try { prepareCoverText(coverText); setMessage(null); if (coverStep === 'style') setReturnToDetails(false); setCoverStep(coverStep === 'writing' ? 'style' : 'details'); } catch (reason) { setMessage(reason instanceof Error ? reason.message : '请检查封面文案。'); } }} />
       </>}
-      {timePickerOpen ? <EventTimePicker value={startsAt} onClose={() => setTimePickerOpen(false)} onChange={value => { setStartsAt(value); setMessage(null); }} /> : null}
       <Modal visible={visibilityOpen} transparent animationType="slide" onRequestClose={() => setVisibilityOpen(false)}>
         <SafeAreaProvider><SafeAreaView style={styles.visibilityBackdrop} edges={['bottom']}><View style={styles.visibilityPanel} accessibilityViewIsModal>
           <PostVisibilityChoice value={draft.visibility ?? 'public'} onChange={value => { patchDraft('visibility', value); setVisibilityOpen(false); }} />
@@ -492,34 +476,32 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
   );
 }
 
-const styles = StyleSheet.create({
-  visibilityRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E7EEF0' }, visibilityLabel: { flexDirection: 'row', alignItems: 'center', gap: 10 }, visibilityText: { fontSize: 14, color: '#647B82' }, visibilityArrow: { fontSize: 24, color: '#A0B2B8' }, visibilityBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20,42,49,0.28)' }, visibilityPanel: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 22, gap: 12 },
+const sheets = byScheme(night => StyleSheet.create({
+  visibilityRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: night?.border ?? '#E7EEF0' }, visibilityLabel: { flexDirection: 'row', alignItems: 'center', gap: 10 }, visibilityText: { fontSize: 14, color: night?.muted ?? '#647B82' }, visibilityArrow: { fontSize: 24, color: night?.muted ?? '#A0B2B8' }, visibilityBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20,42,49,0.28)' }, visibilityPanel: { backgroundColor: night?.surface ?? '#FFFFFF', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 22, gap: 12 },
   backAction: { width: 44, minHeight: 44, justifyContent: 'center', paddingLeft: 4 },
-  draftAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, marginLeft: 'auto', borderRadius: 22, borderWidth: 1, borderColor: '#E6EDEF' },
-  exitPanel: { width: '100%', maxWidth: 360, backgroundColor: '#FFFFFF', padding: 24, borderRadius: 20, gap: 12 },
+  draftAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, marginLeft: 'auto', borderRadius: 22, borderWidth: 1, borderColor: night?.border ?? '#E6EDEF' },
+  exitPanel: { width: '100%', maxWidth: 360, backgroundColor: night?.surface ?? '#FFFFFF', padding: 24, borderRadius: 20, gap: 12 },
   exitAction: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
-  coverWritingRoot: { backgroundColor: Brand.blueSoft },
+  root: { flex: 1, backgroundColor: night?.surface ?? '#FFFFFF' },
+  coverWritingRoot: { backgroundColor: night?.tint ?? Brand.blueSoft },
   topBar: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', minHeight: 60, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
   titleLockup: { justifyContent: 'center', flexShrink: 0 },
   titleAccent: { position: 'absolute', height: 7, width: 28, borderRadius: 4, backgroundColor: Brand.yellow, bottom: 0, left: 0 },
-  pageTitle: { fontSize: 18, lineHeight: 26, fontWeight: '700', color: '#14233B' },
+  pageTitle: { fontSize: 18, lineHeight: 26, fontWeight: '700', color: night?.ink ?? '#14233B' },
   mentionDock: { paddingHorizontal: 20, paddingBottom: 8 },
-  publishFooter: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, backgroundColor: '#FFFFFF' },
+  publishFooter: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12, backgroundColor: night?.surface ?? '#FFFFFF' },
   publishAction: { minHeight: 52, paddingHorizontal: 20, borderRadius: 26, justifyContent: 'center', alignItems: 'center' },
   publishLabel: { fontSize: 16, lineHeight: 24, fontWeight: '700' },
   formNotice: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 10 },
   scroll: { flex: 1 },
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28, gap: 16 },
   writingArea: { gap: 12 },
-  mediaThumbnail: { width: 76, flexShrink: 0, borderRadius: 16 },
+  coverButton: { width: 78, height: 78, borderRadius: 13, backgroundColor: night?.inset ?? Brand.blueTint, marginTop: 5, alignItems: 'center', justifyContent: 'center' },
+  mediaThumbnail: { width: 78, height: 78, flexShrink: 0, borderRadius: 16 },
   mediaAction: { minWidth: 44, minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 12 },
   titleInput: { minHeight: 50, paddingVertical: 10, paddingHorizontal: 0, fontFamily: Fonts.sans, fontSize: 20, lineHeight: 30, textAlignVertical: 'center', fontWeight: '600', backgroundColor: 'transparent', outlineWidth: 0 },
-  writingDivider: { height: StyleSheet.hairlineWidth, backgroundColor: '#E5ECF6' },
-  bodyInput: { height: 208, paddingHorizontal: 0, paddingVertical: 3, fontFamily: Fonts.sans, fontSize: 16, lineHeight: 28, textAlignVertical: 'top', backgroundColor: 'transparent', borderBottomWidth: 1, outlineWidth: 0 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  eventFields: { gap: 16 },
-  timeFields: { gap: 7 },
+  writingDivider: { height: StyleSheet.hairlineWidth, backgroundColor: night?.border ?? '#E5ECF6' },
+  bodyInput: { height: 120, paddingHorizontal: 0, paddingVertical: 3, fontFamily: Fonts.sans, fontSize: 16, lineHeight: 28, textAlignVertical: 'top', backgroundColor: 'transparent', borderBottomWidth: 1, outlineWidth: 0 },
   centerAction: { textAlign: 'center' },
   previewBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(20,35,59,0.3)' },
-});
+}));

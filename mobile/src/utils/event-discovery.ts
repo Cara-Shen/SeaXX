@@ -20,15 +20,20 @@ function httpLink(value?: string) {
   }
 }
 
-export function eventLinks(event: Pick<CommunityEvent, 'format' | 'onlineUrl' | 'registrationUrl'>) {
+// Match the recommendation feed when the organizer did not specify an end time.
+export function registrationDeadline(event: Pick<CommunityEvent, 'startsAt' | 'endsAt'>) {
+  return Date.parse(event.endsAt ?? event.startsAt);
+}
+
+export function eventLinks(event: Pick<CommunityEvent, 'startsAt' | 'endsAt' | 'format' | 'onlineUrl' | 'registrationUrl'>, now = Date.now()) {
   const online = event.format !== 'in_person' ? httpLink(event.onlineUrl) : null;
-  const registration = httpLink(event.registrationUrl);
+  const registration = registrationDeadline(event) > now ? httpLink(event.registrationUrl) : null;
   if (online && registration?.href === online.href) {
-    return [{ ...online, label: '参与 / 报名链接' }];
+    return [{ ...online, label: '参与 / 报名链接', action: '前往报名' }];
   }
   return [
-    ...(online ? [{ ...online, label: '线上参与链接' }] : []),
-    ...(registration ? [{ ...registration, label: '报名链接' }] : []),
+    ...(online ? [{ ...online, label: '线上参与链接', action: registration ? null : '线上参与' }] : []),
+    ...(registration ? [{ ...registration, label: '报名链接', action: '前往报名' }] : []),
   ];
 }
 
@@ -91,9 +96,17 @@ export type EventDetailsInput = {
   registrationUrl?: string;
 };
 
-export function prepareEventDetails(input: EventDetailsInput) {
+export function localEventTime(iso: string) {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return '';
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace('T', ' ');
+}
+
+export function prepareEventDetails(input: EventDetailsInput, now = Date.now(), original?: { wall: string; startsAt: string; timezone: string }) {
   const errors: Partial<Record<'startsAt' | 'format' | 'locationName' | 'onlineUrl' | 'registrationUrl', string>> = {};
-  const start = parseEventStart(input.startsAt);
+  const unchanged = original && original.wall === input.startsAt;
+  const start = unchanged ? { data: original, error: null } : parseEventStart(input.startsAt);
+  if (!unchanged && start.data && Date.parse(start.data.startsAt) < now) errors.startsAt = '开始时间不能早于现在，请重新选择。';
   if (start.error) errors.startsAt = start.error;
   if (!['online', 'in_person', 'hybrid'].includes(input.format)) errors.format = '请选择活动形式。';
   const locationName = input.locationName?.trim() || '';

@@ -44,7 +44,7 @@ test('missing aggregates are not fabricated zeros; missing service remains unava
   assert.equal((await repository.feedLikes(['one', 'absent'], 'owner')).has('absent'), false);
   const missing = fixture({ data: null, error: { code: 'PGRST202' } });
   assert.equal(await missing.repository.feedLikes(['one'], 'owner'), null);
-  assert.equal(missing.calls.length, 1);
+  assert.equal(missing.calls.length, 4); // Both independent reads start together.
 });
 test('failed private/public Home reads never masquerade as unliked or zero', async () => {
   await assert.rejects(fixture(counts, { data: null, error: { code: '42501' } }).repository.feedLikes(['one'], 'owner'), /状态加载失败/);
@@ -58,7 +58,7 @@ function cardFixture() {
   const module = { exports: {} };
   const dependency = name => name === '@/constants/brand' ? require('../src/constants/brand.ts') : name === 'react/jsx-runtime' ? require(name)
     : name === 'expo-router' ? { router: { push: value => routes.push(value) } }
-    : name === 'react-native' ? { Pressable: 'Pressable', View: 'View', StyleSheet: { create: value => value } }
+    : name === 'react-native' ? { Pressable: 'Pressable', View: 'View', useColorScheme: () => 'light', StyleSheet: { create: value => value } }
     : name === '@/utils/post-presentation' ? { postLabels: () => [] }
     : name === '@/utils/profile-social' ? require('../src/utils/profile-social.ts')
     : Object.fromEntries(['PostCover','HomePostCover','UserAvatar','PostHashtags','PostText','SocialIcon','ThemedText'].map(key => [key, key]));

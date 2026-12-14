@@ -32,8 +32,9 @@ export const draftStorage = {
   async list(owner: string) {
     draftOwner(owner);
     const rows = await transaction<Row[]>('readonly', store => store.getAll(IDBKeyRange.bound(`${owner}:`, `${owner}:\uffff`)));
-    return rows.filter(row => row.record.ownerId === owner).map(row => readSavedDraft(row.record, owner))
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(draftSummary);
+    return rows.filter(row => row.record.ownerId === owner).map(row => ({
+      ...draftSummary(readSavedDraft(row.record, owner)), previewBlob: row.images?.[0]?.image ?? row.image,
+    })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   },
   async get(owner: string, id: string) {
     const row = await transaction<Row | undefined>('readonly', store => store.get(key(owner, id)));

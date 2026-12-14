@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
@@ -20,7 +20,7 @@ export default function TabsLayout() {
 
 function TabsContent() {
   const { open } = usePublishEntry();
-  const colors = Colors.light;
+  const colors = Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const bottomInset = bottomBarInset(insets.bottom, Platform.OS);
