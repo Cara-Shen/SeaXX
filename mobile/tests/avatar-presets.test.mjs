@@ -6,7 +6,6 @@ import { createRequire } from 'node:module';
 import ts from 'typescript';
 import { AVATAR_PRESETS, avatarPresetFromPath, fallbackAvatarPreset, isAvatarPresetId, presetAvatarPath, randomAvatarPreset } from '../src/utils/avatar-presets.ts';
 import { requireOwnedAvatarPath } from '../src/utils/profile-avatar.ts';
-import { finishAvatarOnboarding, needsAvatarOnboarding } from '../src/utils/avatar-onboarding.ts';
 const require = createRequire(import.meta.url);
 const owner = 'd0000000-0000-4000-8000-000000000001';
 const read = file => readFileSync(new URL(file, import.meta.url),'utf8');
@@ -37,22 +36,13 @@ test('all preset raster assets are bounded, opaque and distinct with independent
  }
  assert.equal(hashes.size,6);assert.ok(backgrounds.size>=5);
 });
-test('onboarding completion is optional, account-local and never mutates Auth metadata',()=>{
- const entries=new Map(),storage={getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v)};
- const metadata={avatar_setup_requested:true};
- assert.equal(needsAvatarOnboarding({},owner,storage),false);assert.equal(needsAvatarOnboarding(metadata,owner,storage),true);
- assert.ok(finishAvatarOnboarding(owner,storage));assert.equal(needsAvatarOnboarding(metadata,owner,storage),false);
- assert.equal(needsAvatarOnboarding(metadata,'other-user',storage),true);assert.deepEqual(metadata,{avatar_setup_requested:true});
- assert.equal(finishAvatarOnboarding(owner,undefined),false);assert.equal(needsAvatarOnboarding(metadata,owner,undefined),true);
- const broken={getItem(){throw Error('local storage unavailable')},setItem(){throw Error('local storage unavailable')}};
- assert.equal(needsAvatarOnboarding(metadata,owner,broken),true);assert.equal(finishAvatarOnboarding(owner,broken),false);
-});
+
 function component(file){
  const module={exports:{}};
  const code=ts.transpileModule(read(`../src/components/${file}.tsx`),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  new Function('require','module','exports',code)(id=>{
   if(id==='react/jsx-runtime')return require(id);
-  if(id==='react-native')return{View:'View',Pressable:'Pressable',StyleSheet:{create:x=>x}};
+  if(id==='react-native')return{View:'View',Pressable:'Pressable',useColorScheme: () => 'light', StyleSheet:{create:x=>x}};
   if(id==='expo-image')return{Image:'Image'};
   if(id==='@/utils/avatar-presets')return{AVATAR_PRESETS};
   if(id==='@/constants/brand')return require('../src/constants/brand.ts');

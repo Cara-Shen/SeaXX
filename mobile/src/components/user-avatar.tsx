@@ -1,3 +1,5 @@
+import { Night } from '@/constants/brand';
+import { useColorScheme, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -14,9 +16,10 @@ export function AvatarImage({ uri, size = 42, fallbackPreset = 'whale-v1' }: { u
 }
 function Photo({ uri, size, fallbackPreset }: { uri: string; size: number; fallbackPreset: AvatarPresetId }) {
   const [failed, setFailed] = useState(false);
-  return failed ? <DefaultAvatar preset={fallbackPreset} size={size} /> : <Image source={{ uri }} accessibilityLabel="用户头像" contentFit="cover" cachePolicy="none" onError={() => setFailed(true)} style={{ width: size, height: size, borderRadius: size * 0.34, flexShrink: 0 }} />;
+  return failed ? <DefaultAvatar preset={fallbackPreset} size={size} /> : <Image source={{ uri }} accessibilityLabel="用户头像" contentFit="cover" cachePolicy="none" onError={() => setFailed(true)} style={{ width: size, height: size, borderRadius: size * 0.5, flexShrink: 0 }} />;
 }
 export function UserAvatar({ profileId, avatarPath, size = 42 }: { profileId?: string; avatarPath?: string; size?: number }) {
+  const night = useColorScheme() === 'dark' ? Night : undefined;
   const { session, isLoading } = useAuth();
   const focused = useIsFocused();
   const viewer = session?.user.id ?? 'guest';
@@ -35,5 +38,8 @@ export function UserAvatar({ profileId, avatarPath, size = 42 }: { profileId?: s
     });
   }, [focused, profileId, viewer, key, isLoading, avatarPath]);
   const preset = avatarPresetFromPath(avatarPath);
+  if (profileId && (isLoading || (!preset && avatarPath !== '' && photo?.key !== key))) {
+    return <View style={{ width: size, height: size, flexShrink: 0, borderRadius: size / 2, backgroundColor: night?.inset ?? '#E8F0F2' }} />;
+  }
   return <AvatarImage uri={!isLoading && preset ? avatarPath : !isLoading && avatarPath !== '' && photo?.key === key ? photo.uri : null} fallbackPreset={fallbackAvatarPreset(profileId)} size={size} />;
 }

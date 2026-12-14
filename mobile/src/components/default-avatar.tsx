@@ -10,5 +10,5 @@ const sources = {
   'nautilus-v1': require('../../assets/avatars/nautilus-v1.png'),
 };
 export function DefaultAvatar({ preset = 'whale-v1', size = 42 }: { preset?: AvatarPresetId; size?: number }) {
-  return <Image source={sources[preset]} contentFit="cover" accessibilityLabel={`默认头像：${AVATAR_PRESETS.find(p => p.id === preset)?.label ?? '海洋伙伴'}`} style={{ width: size, height: size, borderRadius: size * 0.34, flexShrink: 0 }} />;
+  return <Image source={sources[preset]} contentFit="cover" accessibilityLabel={`默认头像：${AVATAR_PRESETS.find(p => p.id === preset)?.label ?? '海洋伙伴'}`} style={{ width: size, height: size, borderRadius: size / 2, flexShrink: 0 }} />;
 }

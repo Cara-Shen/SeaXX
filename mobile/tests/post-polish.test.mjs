@@ -20,7 +20,7 @@ test('cover never paints speculative large type; first measured frame uses actua
   let width = null;
   const { GeneratedPostCover } = load('components/generated-post-cover.tsx', {
     react: { useState: () => [width, next => { width = next; }] },
-    'react-native': { View: 'View', StyleSheet: { create: value => value, absoluteFill: {} } },
+    'react-native': { View: 'View', useColorScheme: () => 'light', StyleSheet: { create: value => value, absoluteFill: {} } },
     '@/constants/theme': { Fonts: { rounded: 'local' } },
     '@/utils/cover-style': { coverTitle, coverTypography, resolveCoverStyle },
     './themed-text': { ThemedText: 'Text' },
@@ -67,7 +67,7 @@ test('app share is destination-first without a content card or fake contacts; ex
   let shares = 0, closed = 0, sent;
   const { ContentSharePanel } = load('components/content-share-panel.tsx', {
     react: { useState: () => [null, () => {}], useEffect: () => {}, useRef: value => ({ current: value }) },
-    'react-native': { Modal: 'Modal', View: 'View', ScrollView: 'ScrollView', Pressable: 'Pressable', Platform: { OS: 'web' }, Share: { share: async value => { shares++; sent = value; } }, StyleSheet: { create: value => value } },
+    'react-native': { Modal: 'Modal', View: 'View', ScrollView: 'ScrollView', Pressable: 'Pressable', Platform: { OS: 'web' }, Share: { share: async value => { shares++; sent = value; } }, useColorScheme: () => 'light', StyleSheet: { create: value => value } },
     'react-native-safe-area-context': { SafeAreaProvider: 'Provider', SafeAreaView: 'SafeArea' },
     './social-icon': { SocialIcon: 'Icon' }, './themed-text': { ThemedText: 'Text' },
   });
@@ -98,7 +98,7 @@ test('confirmed report toast expires without blocking touches and cancels its ti
   t.mock.method(globalThis, 'clearTimeout', timer => { cleared = timer; });
   const { ReportToast } = load('components/report-toast.tsx', {
     react: { useState: () => [true, value => { update = value; }], useEffect: callback => { cleanup = callback(); } },
-    'react-native': { View: 'View', StyleSheet: { create: value => value } },
+    'react-native': { View: 'View', useColorScheme: () => 'light', StyleSheet: { create: value => value } },
     'react-native-safe-area-context': { SafeAreaView: 'SafeArea' }, './themed-text': { ThemedText: 'Text' },
   });
   const toast = ReportToast(); assert.equal(toast.props.pointerEvents, 'none');
@@ -122,7 +122,7 @@ test('comment like pending feedback preserves confirmed count/selection and chan
   const comment = { id: 'one', author: '甲', body: '正文' };
   const { CommentThreadList } = load('components/comment-thread-list.tsx', {
     react: { useState: initial => [initial, () => {}], useEffect: () => {}, useRef: value => ({ current: value }) },
-    'react-native': { Modal: 'Modal', View: 'View', ScrollView: 'ScrollView', Pressable: 'Pressable', Platform: { OS: 'web' }, StyleSheet: { create: value => value } },
+    'react-native': { Modal: 'Modal', View: 'View', ScrollView: 'ScrollView', Pressable: 'Pressable', Platform: { OS: 'web' }, useColorScheme: () => 'light', StyleSheet: { create: value => value } },
     'react-native-safe-area-context': { SafeAreaProvider: 'Provider', SafeAreaView: 'SafeArea' }, 'expo-router': {},
     '@/utils/comment-discussion': { commentThreads: () => [{ root: comment, replies: [] }] }, '@/utils/profile-social': { socialCountLabel: String },
     './user-avatar': { UserAvatar: 'Avatar' }, './comment-text': {}, './social-icon': { SocialIcon: 'Icon' }, './themed-text': { ThemedText: 'Text' },
@@ -153,7 +153,7 @@ test('iOS share waits for the app modal to dismiss before opening another presen
   let shares = 0, closed = 0;
   const { ContentSharePanel } = load('components/content-share-panel.tsx', {
     react: { useState: () => [null, () => {}], useEffect: () => {}, useRef: value => ({ current: value }) },
-    'react-native': { Modal: 'Modal', View: 'View', ScrollView: 'ScrollView', Pressable: 'Pressable', Platform: { OS: 'ios' }, Share: { share: async () => { shares++; } }, StyleSheet: { create: value => value } },
+    'react-native': { Modal: 'Modal', View: 'View', ScrollView: 'ScrollView', Pressable: 'Pressable', Platform: { OS: 'ios' }, Share: { share: async () => { shares++; } }, useColorScheme: () => 'light', StyleSheet: { create: value => value } },
     'react-native-safe-area-context': { SafeAreaProvider: 'Provider', SafeAreaView: 'SafeArea' },
     './social-icon': { SocialIcon: 'Icon' }, './themed-text': { ThemedText: 'Text' },
   });
@@ -182,7 +182,7 @@ test('comment menu waits for iOS dismissal and Web focus-trap release, while And
     const comment = { id: 'one', author: '甲', body: '正文' };
     const { CommentThreadList } = load('components/comment-thread-list.tsx', {
       react: { useState: () => [stateIndex++ ? comment : {}, () => { closed++; }], useEffect: () => {}, useRef: value => ({ current: value }) },
-      'react-native': { Modal: 'Modal', View: 'View', ScrollView: 'ScrollView', Pressable: 'Pressable', Platform: { OS: platform }, StyleSheet: { create: value => value } },
+      'react-native': { Modal: 'Modal', View: 'View', ScrollView: 'ScrollView', Pressable: 'Pressable', Platform: { OS: platform }, useColorScheme: () => 'light', StyleSheet: { create: value => value } },
       'react-native-safe-area-context': { SafeAreaProvider: 'Provider', SafeAreaView: 'SafeArea' },
       'expo-router': {}, '@/utils/comment-discussion': { commentThreads: () => [] }, '@/utils/profile-social': {},
       './user-avatar': { UserAvatar: 'Avatar' }, './comment-text': {}, './social-icon': { SocialIcon: 'Icon' }, './themed-text': { ThemedText: 'Text' },

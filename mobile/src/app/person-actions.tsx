@@ -1,18 +1,25 @@
+import { AccountNumber } from '@/components/account-number';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useColorScheme, Pressable, View } from 'react-native';
+import { UserAvatar } from '@/components/user-avatar';
+import { ReportReasons } from '@/components/report-reasons';
+import { Brand, Night } from '@/constants/brand';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
-import { ActionNotice, Field, MobileTopBar, PrimaryButton, Screen } from '@/components/product-ui';
+import { ActionNotice, Field, MobileTopBar, PrimaryButton } from '@/components/product-ui';
 import { ThemedText } from '@/components/themed-text';
 import { messagingRepository, newMessageToken } from '@/data/messaging-repository';
 import { moderationRepository } from '@/data/moderation-repository';
 import { prepareReport } from '@/utils/direct-messaging';
 
 export default function PersonActions() {
-  const { id, mode } = useLocalSearchParams<{ id: string; mode?: string }>();
+  const { id, mode, name } = useLocalSearchParams<{ name?: string; id: string; mode?: string }>();
   const { session } = useAuth();
-  return <Actions key={session?.user.id} id={id} mode={mode} owner={session?.user.id} />;
+  return <Actions key={session?.user.id + id} name={name} id={id} mode={mode} owner={session?.user.id} />;
 }
-function Actions({ id, mode, owner }: { id: string; mode?: string; owner?: string }) {
+function Actions({ id, mode, owner, name }: { name?: string; id: string; mode?: string; owner?: string }) {
+  const night = useColorScheme() === 'dark' ? Night : undefined;
   const [step, setStep] = useState(mode ?? 'menu');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,13 +44,21 @@ function Actions({ id, mode, owner }: { id: string; mode?: string; owner?: strin
     } catch (e) { setError(e instanceof Error ? e.message : '操作未确认，请重试。'); }
     finally { lock.current = false; setBusy(false); }
   };
-  return <Screen quiet><MobileTopBar title="用户操作" onBack={back} />
+  const dismiss = () => { if (!lock.current) back(); };
+  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(8,18,28,0.45)' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel="关闭" style={StyleSheet.absoluteFill} onPress={dismiss} />
+    <SafeAreaView edges={['bottom']} style={{ maxHeight: '90%', backgroundColor: night?.surface ?? Brand.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' }}>
+    <MobileTopBar title={step === 'report' ? '举报用户' : step === 'block' ? '拉黑用户' : '用户操作'} onBack={() => { if (busy) return; if (step === 'menu' || mode || step === 'reported' || step === 'blocked') back(); else { setError(''); setStep('menu'); } }} />
+    <ScrollView key={step} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12 }}>
     {!owner || id === owner ? <ThemedText>当前账号无法操作此用户。</ThemedText> : <>
-      {step === 'menu' && <><PrimaryButton label="举报此人" onPress={() => setStep('report')} /><PrimaryButton label="拉黑作者" onPress={() => setStep('block')} /></>}
-      {step === 'report' && <><Field multiline label="举报原因" maxLength={500} editable={!busy} value={reason} onChangeText={setReason} /><PrimaryButton label="提交举报" busy={busy} disabled={busy || !reason.trim()} onPress={run} /></>}
-      {(step === 'block' || step === 'reported') && <><ThemedText>{step === 'reported' ? '举报已提交。是否同时拉黑这位用户？' : '拉黑后，你将看不到对方的帖子和评论。双方的关注关系也会解除。'}</ThemedText><PrimaryButton label="确认拉黑" disabled={busy} busy={busy} onPress={run} /><PrimaryButton label="返回" disabled={busy} onPress={back} /></>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}><UserAvatar profileId={id} size={52} /><View style={{ flex: 1 }}><ThemedText type="smallBold" numberOfLines={2}>{name || '用户'}</ThemedText><AccountNumber profileId={id} viewerId={owner} /></View></View>
+      {step === 'menu' && (['report', 'block'] as const).map(action => <Pressable key={action} accessibilityRole="button" onPress={() => setStep(action)} style={{ backgroundColor: night?.inset ?? Brand.blueTint, padding: 16, borderRadius: 14, gap: 6 }}><ThemedText type="smallBold">{action === 'report' ? '举报此人' : '拉黑作者'}　›</ThemedText><ThemedText type="small" themeColor="textSecondary">{action === 'report' ? '提交给平台处理，进度可在我的举报查看' : '隐藏对方的帖子和评论，解除双方关注'}</ThemedText></Pressable>)}
+      {step === 'report' && <><ReportReasons value={reason} onChange={setReason} disabled={busy} /><Field multiline placeholder="描述具体情况…" label="举报原因" editable={!busy} value={reason} onChangeText={setReason} /><ThemedText type="small" themeColor="textSecondary">{Array.from(reason.trim()).length}/500 · {Array.from(reason.trim()).length > 500 ? '请精简至 500 字以内' : reason.trim() ? '请勿填写密码或验证码' : '举报原因不能为空'}</ThemedText><PrimaryButton label="提交举报" busy={busy} disabled={busy || !reason.trim() || Array.from(reason.trim()).length > 500} onPress={run} /></>}
+      {(step === 'block' || step === 'reported') && <><ThemedText>{step === 'reported' ? '举报已提交。拉黑会隐藏对方的帖子和评论，并解除双方关注。' : '拉黑后，你将看不到对方的帖子和评论。双方的关注关系也会解除。'}</ThemedText><PrimaryButton label="确认拉黑" disabled={busy} busy={busy} onPress={run} /><Pressable accessibilityRole="button" disabled={busy} onPress={back} style={{ padding: 14, alignItems: 'center' }}><ThemedText>{step === 'reported' ? '暂不拉黑' : '取消'}</ThemedText></Pressable></>}
       {step === 'blocked' && <><ThemedText>已加入黑名单</ThemedText><PrimaryButton label="完成" onPress={back} /></>}
     </>}
     {!!error && <ActionNotice message={error} />}
-  </Screen>;
+    </ScrollView>
+    </SafeAreaView>
+  </KeyboardAvoidingView>;
 }

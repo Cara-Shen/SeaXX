@@ -91,9 +91,17 @@ export type EventDetailsInput = {
   registrationUrl?: string;
 };
 
-export function prepareEventDetails(input: EventDetailsInput) {
+export function localEventTime(iso: string) {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return '';
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace('T', ' ');
+}
+
+export function prepareEventDetails(input: EventDetailsInput, now = Date.now(), original?: { wall: string; startsAt: string; timezone: string }) {
   const errors: Partial<Record<'startsAt' | 'format' | 'locationName' | 'onlineUrl' | 'registrationUrl', string>> = {};
-  const start = parseEventStart(input.startsAt);
+  const unchanged = original && original.wall === input.startsAt;
+  const start = unchanged ? { data: original, error: null } : parseEventStart(input.startsAt);
+  if (!unchanged && start.data && Date.parse(start.data.startsAt) < now) errors.startsAt = '开始时间不能早于现在，请重新选择。';
   if (start.error) errors.startsAt = start.error;
   if (!['online', 'in_person', 'hybrid'].includes(input.format)) errors.format = '请选择活动形式。';
   const locationName = input.locationName?.trim() || '';

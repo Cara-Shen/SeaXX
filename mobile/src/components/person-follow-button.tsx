@@ -1,7 +1,7 @@
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme } from '@/constants/brand';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useColorScheme, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { socialRepository } from '@/data/social-repository';
@@ -16,6 +16,7 @@ export function PersonFollowButton(props: Props) {
 }
 
 function ScopedFollow({ profileId, accountId, name, onConfirmed }: Props) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [following, setFollowing] = useState(false);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [pending, setPending] = useState(false);
@@ -71,12 +72,12 @@ function ScopedFollow({ profileId, accountId, name, onConfirmed }: Props) {
   </View>;
 }
 
-const styles = StyleSheet.create({
+const sheets = byScheme(night => StyleSheet.create({
   root: { minWidth: 0, flex: 1, flexBasis: 0 },
   button: { minHeight: 44, paddingHorizontal: 20, borderRadius: 14, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
-  following: { backgroundColor: '#F0F3F8' },
+  following: { backgroundColor: night?.inset ?? '#F0F3F8' },
   label: { fontSize: 14, lineHeight: 22, fontWeight: '600', color: Brand.onBlue },
-  followingLabel: { color: '#657080' },
-  notice: { fontSize: 12, lineHeight: 20, color: '#657080', marginTop: 4 },
+  followingLabel: { color: night?.muted ?? '#657080' },
+  notice: { fontSize: 12, lineHeight: 20, color: night?.muted ?? '#657080', marginTop: 4 },
   retry: { minHeight: 44, justifyContent: 'center' },
-});
+}));

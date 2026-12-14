@@ -13,6 +13,39 @@ test('saved draft metadata preserves event facts, tags, style and incomplete wri
   assert.equal(helpers.draftSummary(value).hasImage, true);
   assert.equal(helpers.draftSummary(value).mode, 'event');
 });
+
+test('preview uses cover style, first line or image count without repeating the heading', () => {
+  const value = record({ mode: 'post' });
+  value.form.title = '';
+  value.form.body = '';
+  value.form.selectedImages = [value.form.selectedImage, { ...value.form.selectedImage, uri: 'file:///second.jpg' }];
+  assert.equal(helpers.draftSummary(value).title, '2 张照片');
+  value.form.selectedImages = [];
+  value.form.selectedImage = null;
+  value.form.body = '第一行\n余下内容';
+  assert.equal(helpers.draftSummary(value).title, '第一行');
+  assert.equal(helpers.draftSummary(value).excerpt, '余下内容');
+  value.form.coverStyle = 'note';
+  value.form.coverText = '另一张封面';
+  const summary = helpers.draftSummary(value);
+  assert.equal(summary.coverStyle, 'note');
+  assert.equal(summary.title, '另一张封面');
+  assert.equal(summary.excerpt, value.form.body);
+});
+
+test('preview identifies an untitled photo draft and an expired event retains its original start', () => {
+  const value = record();
+  value.form.title = '';
+  value.form.body = '';
+  value.form.coverText = '旧活动海报';
+  value.form.startsAt = '2001-01-02 10:30';
+  const saved = helpers.readSavedDraft(value, 'owner');
+  assert.equal(saved.form.startsAt, value.form.startsAt);
+  const summary = helpers.draftSummary(saved);
+  assert.equal(summary.count, 1);
+  assert.equal(summary.thumbnail, value.form.selectedImage.uri);
+  assert.equal(summary.title, '旧活动海报');
+});
 test('drafts reject other owners, path traversal and malformed records', () => {
   for (const value of [record({ ownerId: 'other' }), record({ id: '../outside' }), record({ version: 2 }), record({ form: {} })]) assert.throws(() => helpers.readSavedDraft(value, 'owner'));
   assert.throws(() => helpers.draftOwner('../outside'));

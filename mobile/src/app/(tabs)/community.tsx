@@ -1,6 +1,6 @@
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme } from '@/constants/brand';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useColorScheme, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { EmptyState, ErrorState, LoadingState, PageHeader, Screen, SectionHeader } from '@/components/product-ui';
 import { UserAvatar } from '@/components/user-avatar';
@@ -13,6 +13,7 @@ import { useAuth } from '@/auth/auth-context';
 import { displayRole } from '@/utils/profile-role';
 
 export default function CommunityScreen() {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const theme = useTheme();
   const { session } = useAuth();
   const { data, isLoading, error, retry } = useCommunity();
@@ -37,13 +38,13 @@ export default function CommunityScreen() {
             <View style={styles.avatarWell}><UserAvatar profileId={person.id} size={54} /></View>
             <ThemedText style={styles.personName} numberOfLines={1}>{person.name}</ThemedText>
             <ThemedText type="smallBold" themeColor="primary" numberOfLines={2} style={styles.personRole}>{displayRole(person.role) || '社区成员'}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>{person.region || '地区未填写'}</ThemedText>
+            {person.region ? <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>{person.region}</ThemedText> : null}
           </Pressable>
         ))}
       </ScrollView>
 
       <SectionHeader title="近期活动" />
-      {!isLoading && !error && events.length === 0 ? <EmptyState title="近期还没有活动" description="新发布的活动会出现在这里。" /> : null}
+      {!isLoading && !error && events.length === 0 ? <ThemedText type="small" themeColor="textSecondary">近期还没有活动</ThemedText> : null}
       <View style={styles.eventList}>
         {events.map((event) => (
           <Pressable
@@ -72,19 +73,19 @@ export default function CommunityScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const sheets = byScheme(night => StyleSheet.create({
   peopleRow: { gap: 12, paddingRight: Spacing.three, paddingVertical: 4 },
-  personCard: { width: 150, borderWidth: 1, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 16, gap: 6, alignItems: 'center', overflow: 'hidden' },
-  avatarWell: { padding: 5, borderRadius: 23, backgroundColor: Brand.blueTint, marginBottom: 4 },
+  personCard: { width: 138, borderWidth: 1, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 10, gap: 4, alignItems: 'center', overflow: 'hidden' },
+  avatarWell: { padding: 5, borderRadius: 23, backgroundColor: night?.inset ?? Brand.blueTint, marginBottom: 4 },
   personName: { fontSize: 15, lineHeight: 23, fontWeight: '700', textAlign: 'center', alignSelf: 'stretch' },
-  personRole: { minHeight: 42, lineHeight: 21, textAlign: 'center', alignSelf: 'stretch' },
+  personRole: { lineHeight: 20, textAlign: 'center', alignSelf: 'stretch' },
   eventList: { gap: 11 },
   eventCard: { minHeight: 88, borderWidth: 1, borderRadius: 22, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden', shadowColor: Brand.blue, shadowOffset: { width: 0, height: 7 }, shadowOpacity: 0.075, shadowRadius: 15, elevation: 2 },
   dateCard: { width: 56, height: 62, borderRadius: 18, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-2deg' }] },
   dateNumber: { fontSize: 23, lineHeight: 25, fontWeight: '900' },
   dateMonth: { fontSize: 10, lineHeight: 13, fontWeight: '800', letterSpacing: 0.8 },
-  eventCopy: { flex: 1, gap: 7 },
+  eventCopy: { flex: 1, gap: 4 },
   eventTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
   eventTitle: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '800' },
   chevron: { fontSize: 24 },
-});
+}));

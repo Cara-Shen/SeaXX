@@ -1,5 +1,6 @@
+import { useColorScheme } from 'react-native';
 import { PolicyGate } from '@/components/policy-gate';
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { AuthProvider, useAuth } from '@/auth/auth-context';
@@ -8,19 +9,15 @@ import { HomeRegionProvider } from '@/components/home-region';
 import type { PropsWithChildren } from 'react';
 import { Colors } from '@/constants/theme';
 
-const navigationTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: Colors.light.primary,
-    background: Colors.light.background,
-    card: Colors.light.backgroundElement,
-    text: Colors.light.text,
-    border: Colors.light.border,
-  },
-};
-
 export default function RootLayout() {
+  const mode = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const base = mode === 'dark' ? DarkTheme : DefaultTheme;
+  const palette = Colors[mode];
+  const navigationTheme = {
+    ...base,
+    colors: { ...base.colors, primary: palette.primaryStrong, background: palette.background,
+      card: palette.backgroundElement, text: palette.text, border: palette.border },
+  };
   return (
     <AuthProvider>
       <ThemeProvider value={navigationTheme}>
@@ -34,7 +31,7 @@ export default function RootLayout() {
           <Stack.Screen name="reset-password" options={{ headerShown: false }} />
           <Stack.Screen name="post/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="post/[id]/edit" options={{ headerShown: false }} />
-          <Stack.Screen name="post/[id]/manage" options={{ headerShown: false }} />
+          <Stack.Screen name="post/[id]/manage" options={{ headerShown: false, presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="my-posts" options={{ headerShown: false }} />
           <Stack.Screen name="resource/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="chat/[id]" options={{ headerShown: false }} />
@@ -44,17 +41,16 @@ export default function RootLayout() {
           <Stack.Screen name="compose-event" options={{ headerShown: false }} />
           <Stack.Screen name="drafts" options={{ headerShown: false }} />
           <Stack.Screen name="delete-account" options={{ headerShown: false }} />
-          <Stack.Screen name="person-actions" options={{ headerShown: false }} />
+          <Stack.Screen name="person-actions" options={{ headerShown: false, presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="safety-history" options={{ headerShown: false }} />
           <Stack.Screen name="moderation/index" options={{ headerShown: false }} />
           <Stack.Screen name="moderation/detail" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="profile-edit" options={{ headerShown: false }} />
-          <Stack.Screen name="avatar-setup" options={{ headerShown: false }} />
           <Stack.Screen name="activity/[category]" options={{ headerShown: false }} />
           <Stack.Screen name="topic/[label]" options={{ headerShown: false }} />
         </Stack>
-        <StatusBar style="dark" />
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         </AccountPublishing>
       </ThemeProvider>
     </AuthProvider>

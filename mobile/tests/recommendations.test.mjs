@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import ts from 'typescript';
 import * as preferences from '../src/utils/recommendation-preferences.ts';
 import * as focused from '../src/utils/focused-request.ts';
-import { Brand } from '../src/constants/brand.ts';
+import { Brand, byScheme } from '../src/constants/brand.ts';
 const require = createRequire(import.meta.url);
 const id = n => `10000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const storage = () => { const map = new Map(); return { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key,value) }; };
@@ -67,11 +67,18 @@ function contentFixture(view='recommended',ids=[id(3),id(2)]) {
   const calls=[], baseRows=[2,3].map(n=>({id:id(n),author_id:id(10+n),status:'published',title:'fixture',body:'text',updated_at:'2026-11-12',published_at:'2026-11-12',profiles:{display_name:'fixture'},post_tags:[]}));
   const db={async rpc(name,params){calls.push({rpc:name,params});return{data:baseRows.map(r=>({post_id:r.id})),error:null};},from(table){const call={table};calls.push(call);return{select(fields){call.fields=fields;return this;},eq(){return this;},in(_,value){call.ids=value;return this;},order(){call.order=true;return this;},limit(){return this;},then(resolve,reject){return Promise.resolve({data:table==='posts'?(call.fields==='id, cover_style'?[]:baseRows):[],error:null}).then(resolve,reject);}};}};
   const repo=compile('data/content-repository.ts',{'./supabase':{hasSupabaseConfig:true,supabase:db},'./fixtures':{people:[],posts:[],resources:[]},'./social-repository':{socialRepository:{counts:async()=>new Map()}},'./recommendation-repository':{recommendationRepository:{postIds:async()=>{calls.push({ranking:true});return ids;}}}}).contentRepository;
-  return {calls,run:()=>repo.listHomePosts({view,region:'city',accountId:id(1)})};
+  return {calls,run:(latest=false)=>repo.listHomePosts({view,region:'city',accountId:id(1),latest})};
 }
 test('actual Home repository preserves ranking through mapping/media and never orders it by date again',async()=>{
   const f=contentFixture();assert.deepEqual((await f.run()).map(p=>p.id),[id(3),id(2)]);
   assert.ok(!f.calls.find(c=>c.table==='posts'&&c.fields!=='id, cover_style').order);
+});
+test('temporary latest reads the chronological feed once and leaves the original ranking available',async()=>{
+  const f=contentFixture('recommended',[]);
+  assert.equal((await f.run(true)).length,2);
+  assert.ok(!f.calls.some(call=>call.ranking));
+  assert.equal(f.calls.filter(call=>call.rpc==='community_feed_post_ids').length,1);
+  assert.deepEqual(await f.run(),[]);
 });
 test('Following/Local keep legacy chronological reads, without preference/ranking calls',async()=>{
   for(const view of ['following','local']){const f=contentFixture(view);await f.run();assert.ok(!f.calls.some(c=>c.ranking));assert.ok(f.calls.some(c=>c.rpc==='community_feed_post_ids'));assert.ok(f.calls.find(c=>c.table==='posts').order);}
@@ -86,7 +93,7 @@ const text=value=>typeof value==='string'?value:!value||typeof value!=='object'?
 function uiFixture({version='hybrid-v1',readTags=async()=>[{id:id(7),label:'Amazon'}],local=storage()}={}){
   let cursor=0;const state=[],effects=[];
   const hooks={useState(initial){const i=cursor++;if(!(i in state))state[i]=initial;return[state[i],next=>state[i]=typeof next==='function'?next(state[i]):next];},useEffect:fn=>effects.push(fn)};
-  const Component=compile('components/recommendation-preferences.tsx',{react:hooks,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':{View:'View',Pressable:'Pressable',StyleSheet:{create:x=>x}},'@/constants/brand':{Brand},'@/data/community-repository':{communityRepository:{listTags:readTags}},'@/data/recommendation-repository':{recommendationRepository:{version:async()=>version}},'@/data/supabase-storage':{authStorage:local},'@/utils/focused-request':focused,'./product-ui':{ErrorState:'ErrorState',LoadingState:'LoadingState'},'./themed-text':{ThemedText:'Text'}}).RecommendationPreferences;
+  const Component=compile('components/recommendation-preferences.tsx',{react:hooks,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':{View:'View',Pressable:'Pressable',useColorScheme: () => 'light', StyleSheet:{create:x=>x}},'@/constants/brand':{ Brand, byScheme },'@/data/community-repository':{communityRepository:{listTags:readTags}},'@/data/recommendation-repository':{recommendationRepository:{version:async()=>version}},'@/data/supabase-storage':{authStorage:local},'@/utils/focused-request':focused,'./social-icon':{SocialIcon:'Icon'},'./product-ui':{ErrorState:'ErrorState',LoadingState:'LoadingState'},'./themed-text':{ThemedText:'Text'}}).RecommendationPreferences;
   return {local,state,render(){cursor=0;effects.length=0;return Component({accountId:id(1)});},effect(){return effects.at(-1)();}};
 }
 test('actual preferences panel is optional, user-selected, account-local and 44pt',async()=>{

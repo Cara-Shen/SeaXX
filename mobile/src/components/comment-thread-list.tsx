@@ -1,6 +1,6 @@
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme, Night } from '@/constants/brand';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useColorScheme, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import type { PostComment } from '@/data/community-repository';
@@ -17,6 +17,9 @@ type Props = { accountId?: string; onBlock: (comment: PostComment) => void; targ
   onShare: (comment: PostComment) => void; onReport: (comment: PostComment) => void; onMenuOpen?: () => void };
 
 export function CommentThreadList(props: Props) {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const styles = sheets[scheme];
+  const night = scheme === 'dark' ? Night : undefined;
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [menu, setMenu] = useState<PostComment | null>(null);
   const pendingAction = useRef<(() => void) | null>(null);
@@ -63,7 +66,7 @@ export function CommentThreadList(props: Props) {
             <View style={styles.actionGroup}>
               <Pressable accessibilityRole="button" accessibilityLabel="菜单不喜欢或恢复评论" disabled={!props.ready || !menuState || Boolean(props.pendingId)} onPress={() => select('hide')} style={[styles.menuAction, (!props.ready || !menuState || Boolean(props.pendingId)) && styles.disabled]}><MenuIcon name="hide" tone="quiet" /><ThemedText style={styles.menuLabel}>{menuState?.hidden ? '恢复显示' : '不喜欢'}</ThemedText><ThemedText style={styles.menuHint}>仅对我折叠</ThemedText></Pressable>
               {props.accountId && menu?.authorId && menu.authorId !== props.accountId && <Pressable accessibilityRole="button" onPress={() => select('block')} style={styles.menuAction}><MenuIcon name="hide" tone="quiet" /><ThemedText style={styles.menuLabel}>拉黑作者</ThemedText></Pressable>}
-              <Pressable accessibilityRole="button" accessibilityLabel="举报这条评论" onPress={() => select('report')} style={styles.menuAction}><View style={[styles.menuIcon, { backgroundColor: '#FFE9E3' }]}><ThemedText style={styles.reportMark}>!</ThemedText></View><ThemedText style={styles.menuLabel}>举报</ThemedText></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="举报这条评论" onPress={() => select('report')} style={styles.menuAction}><View style={[styles.menuIcon, { backgroundColor: night?.alert ?? '#FFE9E3' }]}><ThemedText style={styles.reportMark}>!</ThemedText></View><ThemedText style={styles.menuLabel}>举报</ThemedText></Pressable>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="取消评论菜单" onPress={() => setMenu(null)} style={styles.cancel}><ThemedText style={styles.cancelLabel}>取消</ThemedText></Pressable>
           </ScrollView>
@@ -74,9 +77,13 @@ export function CommentThreadList(props: Props) {
 }
 const menuPalette = { blue: { background: Brand.blueSoft, ink: Brand.blue }, lavender: { background: Brand.blueSoft, ink: Brand.blueStrong }, sun: { background: Brand.yellowSoft, ink: Brand.onYellow }, quiet: { background: '#EDF1F6', ink: '#61738E' } };
 function MenuIcon({ name, tone }: { name: SocialIconName; tone: keyof typeof menuPalette }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   return <View pointerEvents="none" style={[styles.menuIcon, { backgroundColor: menuPalette[tone].background }]}><SocialIcon name={name} size={20} color={menuPalette[tone].ink} /></View>;
 }
 function CommentRow({ comment, nested = false, onMenu, ...props }: Props & { comment: PostComment; nested?: boolean; onMenu: () => void }) {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const styles = sheets[scheme];
+  const night = scheme === 'dark' ? Night : undefined;
   const state = props.states.get(comment.id);
   const disabled = !props.ready || !state || Boolean(props.pendingId);
   const target = props.comments.find(item => item.id === comment.replyToId);
@@ -94,32 +101,32 @@ function CommentRow({ comment, nested = false, onMenu, ...props }: Props & { com
       <View style={styles.footer}>
         <View style={styles.timeReply}><ThemedText numberOfLines={1} style={styles.time}>{comment.createdAt}</ThemedText><Pressable accessibilityRole="button" accessibilityLabel={`回复${comment.author}的评论`} disabled={!props.canReply} onPress={() => props.onReply(comment)} style={styles.reply}><ThemedText style={styles.time}>回复</ThemedText></Pressable></View>
         <Pressable accessibilityRole="button" accessibilityLabel={`${state?.liked ? '取消点赞' : '点赞'}${comment.author}的评论`} accessibilityHint={state ? `共 ${state.count} 个赞` : '数量待确认'} accessibilityState={{ selected: state?.liked ?? false, disabled, busy: props.pendingId === comment.id }} disabled={disabled} onPress={() => props.onLike(comment)} style={[styles.action, props.pendingId === comment.id && styles.pendingAction]}>
-          <SocialIcon name={state?.liked ? 'heartFilled' : 'heart'} size={18} color={state?.liked ? Brand.blueStrong : '#87909D'} /><ThemedText numberOfLines={1} style={styles.count}>{state ? state.count ? socialCountLabel(state.count) : '' : '—'}</ThemedText>
+          <SocialIcon name={state?.liked ? 'heartFilled' : 'heart'} size={18} color={state?.liked ? night?.link ?? Brand.blueStrong : night?.muted ?? '#87909D'} /><ThemedText numberOfLines={1} style={styles.count}>{state ? state.count ? socialCountLabel(state.count) : '' : '—'}</ThemedText>
         </Pressable>
-        {!state?.hidden ? <Pressable accessibilityRole="button" accessibilityLabel={`不喜欢${comment.author}的评论`} accessibilityHint="仅对你折叠，可恢复，不改变公开点赞数" disabled={disabled} onPress={() => props.onHide(comment)} style={[styles.action, disabled && styles.disabled]}><SocialIcon name="hide" size={17} color="#87909D" /></Pressable> : null}
+        {!state?.hidden ? <Pressable accessibilityRole="button" accessibilityLabel={`不喜欢${comment.author}的评论`} accessibilityHint="仅对你折叠，可恢复，不改变公开点赞数" disabled={disabled} onPress={() => props.onHide(comment)} style={[styles.action, disabled && styles.disabled]}><SocialIcon name="hide" size={17} color={night?.muted ?? "#87909D"} /></Pressable> : null}
         <Pressable accessibilityRole="button" accessibilityLabel={`打开${comment.author}的评论菜单`} onPress={onMenu} style={styles.action}><ThemedText style={styles.dots}>···</ThemedText></Pressable>
       </View>
     </View>
   </View>;
 }
-const styles = StyleSheet.create({
-  highlighted: { backgroundColor: Brand.blueTint, borderRadius: 12, paddingVertical: 8 },
+const sheets = byScheme(night => StyleSheet.create({
+  highlighted: { backgroundColor: night?.inset ?? Brand.blueTint, borderRadius: 12, paddingVertical: 8 },
   thread: { paddingVertical: 8 }, row: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   avatar: { minWidth: 44, minHeight: 44, alignItems: 'center' }, copy: { flex: 1, minWidth: 0 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 3 }, name: { color: '#87909D', fontSize: 12, lineHeight: 19 }, badge: { color: Brand.blueStrong, fontSize: 10, lineHeight: 16 },
-  body: { fontSize: 15, lineHeight: 23, color: '#303640' }, replyTo: { fontSize: 12, lineHeight: 20, color: Brand.blueStrong },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 3 }, name: { color: night?.muted ?? '#87909D', fontSize: 12, lineHeight: 19 }, badge: { color: night?.link ?? Brand.blueStrong, fontSize: 10, lineHeight: 16 },
+  body: { fontSize: 15, lineHeight: 23, color: night?.ink ?? '#303640' }, replyTo: { fontSize: 12, lineHeight: 20, color: night?.link ?? Brand.blueStrong },
   footer: { flexDirection: 'row', alignItems: 'center' }, timeReply: { flex: 1, minWidth: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5 },
-  time: { fontSize: 11, lineHeight: 18, color: '#87909D', flexShrink: 1 }, reply: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  action: { minWidth: 44, maxWidth: 56, minHeight: 44, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 }, count: { fontSize: 11, lineHeight: 16, color: '#87909D', flexShrink: 1 }, dots: { fontSize: 22, lineHeight: 24, color: '#87909D' },
-  replies: { marginLeft: 43, gap: 4 }, expand: { minHeight: 44, paddingLeft: 43, justifyContent: 'center' }, expandLabel: { color: Brand.blueStrong, fontSize: 12, lineHeight: 20 },
-  folded: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }, blue: { color: Brand.blueStrong, fontSize: 12 },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20,35,59,0.3)' }, menu: { maxHeight: '80%', width: '100%', maxWidth: 560, alignSelf: 'center', borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: '#F1F5FC', paddingHorizontal: 16 },
-  handle: { width: 34, height: 4, borderRadius: 2, backgroundColor: '#B7CDEA', alignSelf: 'center', marginTop: 10 },
-  menuHeading: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 16 }, menuAccent: { width: 5, height: 22, borderRadius: 3, backgroundColor: Brand.blue }, menuTitle: { fontSize: 20, lineHeight: 27, fontWeight: '700', color: '#243E60' },
-  menuPreviewCard: { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 16, backgroundColor: '#E2ECFC', marginBottom: 12 }, menuAuthor: { fontSize: 12, lineHeight: 20, fontWeight: '600', color: '#365A87' }, menuPreview: { fontSize: 13, lineHeight: 21, color: '#4D6380' },
-  menuBody: { gap: 10, paddingBottom: 12 }, actionGroup: { backgroundColor: '#FFFFFF', borderRadius: 18, paddingHorizontal: 12 },
-  menuAction: { minHeight: 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 11, paddingVertical: 8 }, menuIcon: { width: 34, height: 34, borderRadius: 12, justifyContent: 'center', alignItems: 'center' }, menuLabel: { fontSize: 15, lineHeight: 23, fontWeight: '500', color: '#293E57' }, menuHint: { marginLeft: 'auto', fontSize: 11, lineHeight: 18, color: '#77869C' },
-  cancel: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: '#FFFFFF' }, cancelLabel: { fontSize: 14, lineHeight: 22, color: '#61738E' }, reportMark: { borderWidth: 1.5, borderColor: '#C76B51', width: 17, height: 17, borderRadius: 6, textAlign: 'center', fontSize: 12, fontWeight: '700', lineHeight: 15, color: '#B75D45' },
+  time: { fontSize: 11, lineHeight: 18, color: night?.muted ?? '#87909D', flexShrink: 1 }, reply: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
+  action: { minWidth: 44, maxWidth: 56, minHeight: 44, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 }, count: { fontSize: 11, lineHeight: 16, color: night?.muted ?? '#87909D', flexShrink: 1 }, dots: { fontSize: 22, lineHeight: 24, color: night?.muted ?? '#87909D' },
+  replies: { marginLeft: 43, gap: 4 }, expand: { minHeight: 44, paddingLeft: 43, justifyContent: 'center' }, expandLabel: { color: night?.link ?? Brand.blueStrong, fontSize: 12, lineHeight: 20 },
+  folded: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }, blue: { color: night?.link ?? Brand.blueStrong, fontSize: 12 },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20,35,59,0.3)' }, menu: { maxHeight: '80%', width: '100%', maxWidth: 560, alignSelf: 'center', borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: night?.inset ?? '#F1F5FC', paddingHorizontal: 16 },
+  handle: { width: 34, height: 4, borderRadius: 2, backgroundColor: night?.border ?? '#B7CDEA', alignSelf: 'center', marginTop: 10 },
+  menuHeading: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 16 }, menuAccent: { width: 5, height: 22, borderRadius: 3, backgroundColor: Brand.blue }, menuTitle: { fontSize: 20, lineHeight: 27, fontWeight: '700', color: night?.ink ?? '#243E60' },
+  menuPreviewCard: { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 16, backgroundColor: night?.border ?? '#E2ECFC', marginBottom: 12 }, menuAuthor: { fontSize: 12, lineHeight: 20, fontWeight: '600', color: night?.muted ?? '#365A87' }, menuPreview: { fontSize: 13, lineHeight: 21, color: night?.muted ?? '#4D6380' },
+  menuBody: { gap: 10, paddingBottom: 12 }, actionGroup: { backgroundColor: night?.surface ?? '#FFFFFF', borderRadius: 18, paddingHorizontal: 12 },
+  menuAction: { minHeight: 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 11, paddingVertical: 8 }, menuIcon: { width: 34, height: 34, borderRadius: 12, justifyContent: 'center', alignItems: 'center' }, menuLabel: { fontSize: 15, lineHeight: 23, fontWeight: '500', color: night?.ink ?? '#293E57' }, menuHint: { marginLeft: 'auto', fontSize: 11, lineHeight: 18, color: night?.muted ?? '#77869C' },
+  cancel: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: night?.surface ?? '#FFFFFF' }, cancelLabel: { fontSize: 14, lineHeight: 22, color: night?.muted ?? '#61738E' }, reportMark: { borderWidth: 1.5, borderColor: night?.border ?? '#C76B51', width: 17, height: 17, borderRadius: 6, textAlign: 'center', fontSize: 12, fontWeight: '700', lineHeight: 15, color: night?.danger ?? '#B75D45' },
   disabled: { opacity: 0.4 },
   pendingAction: { opacity: 0.55 },
-});
+}));

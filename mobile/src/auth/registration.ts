@@ -18,10 +18,12 @@ export async function registerAccount(client: Pick<SupabaseClient, 'rpc' | 'auth
     if (isFiltered(check.error)) return { error: filteredContentMessage };
     if (check.error) return { error: '昵称暂时未能验证，请检查后重试。' };
   }
+  const redirect = process.env.EXPO_PUBLIC_CONFIRMATION_URL?.trim();
+  if (redirect && !/^https:\/\/[a-z0-9.-]+\/email-confirmed\.html$/i.test(redirect)) return { error: '验证回跳地址配置有误，尚未创建账号。' };
   const { data, error } = await client.auth.signUp({
     email: email.trim(), password,
     // No client-generated number or generic xx placeholder. The DB owns identity.
-    options: { data: { ...(acceptedVersion ? { policy_version: acceptedVersion } : {}), ...(name ? { display_name: name } : {}), ...(avatarPreset ? { avatar_preset: avatarPreset, avatar_setup_requested: true } : {}) } },
+    options: { ...(redirect ? { emailRedirectTo: redirect } : {}), data: { ...(acceptedVersion ? { policy_version: acceptedVersion } : {}), ...(name ? { display_name: name } : {}), ...(avatarPreset ? { avatar_preset: avatarPreset, avatar_setup_requested: true } : {}) } },
   });
-  return { error: error ? credentialErrorMessage(error, 'signUp') : null, needsEmailConfirmation: !error && !data.session };
+  return { error: error ? credentialErrorMessage(error, 'signUp') : null, needsEmailConfirmation: !error && !data.session, ...(!error && data.user?.id ? { registeredId: data.user.id } : {}) };
 }

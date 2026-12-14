@@ -55,8 +55,8 @@ function useAsyncData<T>(load: () => Promise<T>): AsyncState<T> {
   return { data: retained, isLoading: retained === null && isLoading, isRefreshing, error, retry: () => { if (retained !== null) current.current?.refresh(); else setRevision((value) => value + 1); }, refresh: () => current.current?.refresh() };
 }
 
-export function useHomePosts(view: FeedOptions['view'] = 'recommended', region = '', accountId?: string) {
-  const load = useCallback(() => contentRepository.listHomePosts({ view, region, accountId }), [view, region, accountId]);
+export function useHomePosts(view: FeedOptions['view'] = 'recommended', region = '', accountId?: string, latest = false) {
+  const load = useCallback(() => contentRepository.listHomePosts({ view, region, accountId, latest }), [view, region, accountId, latest]);
   return useAsyncData(load);
 }
 

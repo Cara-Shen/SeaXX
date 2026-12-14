@@ -10,9 +10,9 @@ function add(id, path, compile = false) {
   modules[id] = compile ? ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText : source;
 }
 for (const [id, file] of [['react','react/cjs/react.development.js'],['react/jsx-runtime','react/cjs/react-jsx-runtime.development.js'],['react-dom','react-dom/cjs/react-dom.development.js'],['react-dom/client','react-dom/cjs/react-dom-client.development.js'],['scheduler','scheduler/cjs/scheduler.development.js']]) add(id, 'node_modules/' + file);
-for (const name of ['publish-draft','topic-tags','event-discovery','publication-confirmation','cover-style','post-image','image-edit','body-tags','post-presentation','saved-drafts','body-references','body-mentions','owned-posts','city-options','focused-request','tag-recommendations','event-calendar']) add('@/utils/' + name, 'src/utils/' + name + '.ts', true);
-for (const name of ['topic-tags','body-tags','publish-draft','body-references','cover-style']) add('./' + name + '.ts', 'src/utils/' + name + '.ts', true);
-for (const name of ['publish-entry','publish-composer','hashtag-input','publish-tools','tag-suggestions','text-cover-flow','mention-suggestions','post-visibility-choice','post-media-selection','event-time-picker']) add('@/components/' + name, 'src/components/' + name + '.tsx', true);
+for (const name of ['moderation','post-place','event-time','publish-draft','topic-tags','event-discovery','publication-confirmation','cover-style','post-image','image-edit','body-tags','post-presentation','saved-drafts','body-references','body-mentions','owned-posts','city-options','focused-request','tag-recommendations','event-calendar']) add('@/utils/' + name, 'src/utils/' + name + '.ts', true);
+for (const name of ['city-options','topic-tags','body-tags','publish-draft','body-references','cover-style']) add('./' + name + '.ts', 'src/utils/' + name + '.ts', true);
+for (const name of ['event-fields','event-ticket','publish-entry','publish-composer','hashtag-input','publish-tools','tag-suggestions','text-cover-flow','mention-suggestions','post-visibility-choice','post-media-selection','event-time-picker']) add('@/components/' + name, 'src/components/' + name + '.tsx', true);
 add('@/hooks/use-mention-service','src/hooks/use-mention-service.ts',true);
 add('@/hooks/use-owned-post-service','src/hooks/use-owned-post-service.ts',true);
 add('manage-post','src/app/post/[id]/manage.tsx',true);
@@ -24,7 +24,12 @@ add('draft-box', 'src/app/drafts.tsx', true);
 add('owned-editor', 'src/app/post/[id]/edit.tsx', true);
 add('@/utils/post-edit', 'src/utils/post-edit.ts', true);
 
+modules['./event-time-picker']=modules['@/components/event-time-picker'];
 const harness = `
+mocks['expo-image']={Image:()=>null};
+mocks['./event-links']={EventLinks:()=>null};
+mocks['./event-group-entry']={EventGroupEntry:()=>null};
+
 const React=require('react'),h=React.createElement,{createRoot}=require('react-dom/client');
 const highlightProbe=document.createElement('span');
 highlightProbe.style.color=require('@/constants/brand').Brand.blueStrong;
@@ -42,7 +47,7 @@ const press=({children,onPress,disabled,accessibilityLabel})=>h('button',{onClic
 const input=({value,onChangeText,onSelectionChange,onFocus,onBlur,editable,accessibilityLabel,placeholder,multiline,style,ref})=>h(multiline?'textarea':'input',{ref,value,style:{color:Object.assign({},...[style].flat(Infinity).filter(Boolean)).color},onFocus,onBlur,onChange:event=>onChangeText(event.target.value),onSelect:event=>onSelectionChange?.({nativeEvent:{selection:{start:event.target.selectionStart,end:event.target.selectionEnd}}}),disabled:editable===false,'aria-label':accessibilityLabel,placeholder});
 const platform={OS:'web'};
 function Modal({visible,children,onDismiss}){const wasVisible=React.useRef(false);React.useEffect(()=>{if(wasVisible.current&&!visible&&platform.OS==='ios'&&onDismiss){if(delayDismiss)pendingDismiss=onDismiss;else onDismiss();}wasVisible.current=visible;},[visible]);return visible?h('div',{role:'dialog'},children):null;}
-mocks['react-native']={View:view,Text:text,ScrollView:view,KeyboardAvoidingView:view,Modal,TextInput:input,Pressable:press,Platform:platform,Keyboard:{dismiss(){}},StyleSheet:{create:value=>value,flatten:value=>Object.assign({},...[value].flat(Infinity).filter(Boolean)),hairlineWidth:1,absoluteFill:{}}};
+mocks['react-native']={useColorScheme:()=> 'light',View:view,Text:text,ScrollView:({children})=>h('div',{'data-scroll':'true'},children),KeyboardAvoidingView:view,Modal,TextInput:input,Pressable:press,Platform:platform,Keyboard:{dismiss(){document.activeElement?.blur()}},StyleSheet:{create:value=>value,flatten:value=>Object.assign({},...[value].flat(Infinity).filter(Boolean)),hairlineWidth:1,absoluteFill:{}}};
 mocks['react-native-safe-area-context']={SafeAreaProvider:view,SafeAreaView:view};
 mocks['@/auth/auth-context']={useAuth:()=>{const id=React.useContext(Account);return {session:id==='guest'?null:{user:{id}},isLoading:false,isConfigured:true};}};
 mocks['expo-router']={useLocalSearchParams:()=>current.params,useNavigation:()=>nav,useFocusEffect:callback=>{const active=React.useContext(Focus);React.useEffect(()=>active?callback():undefined,[callback,active]);},Link:({href,children})=>React.cloneElement(children,{onPress:()=>transition(href)}),router:{push:route=>{routes.push(route);transition(route);},replace:route=>transition(route,true),canGoBack:()=>stack.length>0,back:()=>{const route=stack.at(-1)??{path:'home',params:{}};const destination={pathname:route.path,params:route.params};if(prevent)prevent({data:{action:{type:'LOCAL',payload:{route:destination,replace:true}}}});else{stack.pop();apply(destination);}}}};
@@ -68,7 +73,7 @@ mocks['@/components/product-ui']={Screen:view,PageHeader:view,MobileTopBar:({tit
 mocks['@/components/product-ui'].ActionNotice=({message})=>h('p',null,message);
 mocks['./product-ui']=mocks['@/components/product-ui'];
 mocks['./post-image-preview']={PostImagePreview:({uri})=>h('button',{'aria-label':'查看帖子大图','data-image':uri},'预览图片')};
-mocks['@/components/post-image-editor']={PostImageEditor:({image,onCancel,onDone,doneLabel='完成编辑'})=>h('div',{'data-editor':'yes'},h('button',{'aria-label':'取消编辑',onClick:onCancel},'取消编辑'),h('button',{'aria-label':doneLabel,onClick:()=>onDone({...image,originalImage:image})},doneLabel))};
+mocks['@/components/post-image-editor']={PostImageEditor:({image,onCancel,onDone,onAppend,doneLabel='完成编辑'})=>h('div',{'data-editor':'yes'},onAppend&&h('button',{onClick:()=>onAppend('camera')},'继续拍照'),onAppend&&h('button',{onClick:()=>onAppend('album')},'从相册选择'),h('button',{'aria-label':'取消编辑',onClick:onCancel},'取消编辑'),h('button',{'aria-label':doneLabel,onClick:()=>onDone({...image,originalImage:image})},doneLabel))};
 mocks['./post-image-editor']=mocks['@/components/post-image-editor'];
 const image={uri:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==',width:1,height:1,mimeType:'image/png'};
 let picked={canceled:false,assets:[image]},picks=0,pick=async()=>picked,permission=true,cameraCalls=0;
@@ -76,7 +81,7 @@ mocks['expo-image-picker']={launchImageLibraryAsync:async()=>{picks++;return pic
 const {PublicationUnconfirmedError}=require('@/utils/publication-confirmation');
 let writes=0,lastPublication,ready=false,checks=0,optionsFail=false,coverServiceMissing=false;
 let publish=async()=>{throw new PublicationUnconfirmedError({postId:'local-post'});};
-mocks['@/data/community-repository']={communityRepository:{mediaEditsEnabled:async()=>false,ensureCoverTextSupport:async()=>{if(coverServiceMissing)throw Error('独立封面尚待启用');},listTopics:async()=>{if(optionsFail)throw Error('Synthetic config failure');return [{code:'legacy',label:'内部兼容'}];},listTags:async()=>[{id:'11111111-1111-4111-8111-111111111111',label:'招聘'}],publishPost:async(owner,form)=>{writes++;lastPublication={owner,mode:'post',...form};return publish();},publishEvent:async(owner,form)=>{writes++;lastPublication={owner,mode:'event',...form};return publish();},isPublicationConfirmed:async()=>{checks++;return ready;}}};
+mocks['@/data/community-repository']={EventEditRejected:class EventEditRejected extends Error{},communityRepository:{mediaEditsEnabled:async()=>false,ensureCoverTextSupport:async()=>{if(coverServiceMissing)throw Error('独立封面尚待启用');},listTopics:async()=>{if(optionsFail)throw Error('Synthetic config failure');return [{code:'legacy',label:'内部兼容'}];},listTags:async()=>[{id:'11111111-1111-4111-8111-111111111111',label:'招聘'}],publishPost:async(owner,form)=>{writes++;lastPublication={owner,mode:'post',...form};return publish();},publishEvent:async(owner,form)=>{writes++;lastPublication={owner,mode:'event',...form};return publish();},isPublicationConfirmed:async()=>{checks++;return ready;}}};
 const {PublishEntryProvider,usePublishEntry}=require('@/components/publish-entry'),{PublishComposer}=require('@/components/publish-composer'),DraftBox=require('draft-box').default;
 const OwnedEditor=require('owned-editor').default;
 const ManagePost=require('manage-post').default,MyPosts=require('my-posts').default;
@@ -90,7 +95,7 @@ storage.save=async value=>{if(failSave)throw Error('Synthetic quota failure');re
 function Plus(){const entry=usePublishEntry();return h('button',{'aria-label':'全局加号',onClick:entry.open},'+');}
 function Host(){const [route,setRoute]=React.useState(current);navigate=setRoute;const mode=route.path==='/compose-event'?'event':'post';return h(React.Fragment,null,h(Plus),route.path==='/compose-post'||route.path==='/compose-event'?h(PublishComposer,{key:route.id,mode}):route.path==='/drafts'?h(DraftBox,{key:route.id}):route.path==='edit'?h(OwnedEditor,{key:route.id}):route.path==='/post/[id]/manage'?h(ManagePost,{key:route.id}):route.path==='/my-posts'?h(MyPosts,{key:route.id}):h('p',null,'首页'));}
 function draw(owner=account){account=owner;prevent=null;current={path:'home',params:{},id:++serial};stack=[];root.render(h(Account.Provider,{value:owner},h(PublishEntryProvider,{key:owner},h(Host))));}
-function button(name){return [...document.querySelectorAll('#screen button')].find(el=>el.getAttribute('aria-label')===name||el.textContent===name);}
+function button(name){return [...document.querySelectorAll('#screen button')].find(el=>el.getAttribute('aria-label')===name||el.textContent===name||(name==='下一步'&&el.textContent.startsWith('下一步 (')));}
 function field(name){return document.querySelector('#screen [aria-label="'+name+'"]');}
 function fill(name,value){const el=field(name),prototype=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(prototype,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));}
 async function finishCover(){await act(()=>button('下一步').click());await act(()=>(button('完成')??button('下一步')).click());}
@@ -135,12 +140,13 @@ document.getElementById('run').onclick=async()=>{
  await act(()=>button('引用帖子').click());await settle();await act(()=>button('引用帖子：公开帖子').click());
  expect(field('正文').value.includes('「公开帖子」'),'引用公开帖子插入短标题，不复制全文');
  await act(()=>button('标记地点').click());await act(()=>fill('查找城市','不存在的城市'));expect(!button('选择洛杉矶'),'无效城市只影响候选，不提交任意地点');
- await act(()=>fill('查找城市','LA'));await act(()=>button('选择洛杉矶').click());expect(field('正文').value.includes('📍 洛杉矶'),'手选地点作为公开正文插入，不读取定位');
+ await act(()=>fill('查找城市','LA'));await act(()=>button('选择洛杉矶').click());expect(!field('正文').value.includes('📍 洛杉矶')&&button('标记地点').textContent.includes('洛杉矶'),'手选地点独立显示，不把正文拆开');
  await act(()=>button('机会标记').click());await act(()=>button('插入#寻求合作').click());expect(field('正文').value.includes('#寻求合作'),'招聘合作快捷标记仍是可编辑正文标签');
  await act(()=>button('添加图片').click());await act(()=>button('从相册选择').click());
  expect(button('下一步')&&field('正文').disabled&&writes===0,'编辑中选择照片先进入编辑并锁定父表单');
  await act(()=>button('取消编辑').click());expect(field('正文').value.includes('#出海交流')&&!button('移除图片'),'取消选图编辑保留正文，不设置候选图');
  await act(()=>button('添加图片').click());await act(()=>button('从相册选择').click());await act(()=>button('下一步').click());
+ expect(!button('移除图片'),'未点图时不显示图片管理操作');await act(()=>button('选择第 1 张图片，封面').click());
  expect(button('移除图片')&&document.querySelector('[data-cover="photo"]')&&current.path==='/compose-post','编辑完成回到同一动态，不丢正文或另建发布页');
  await act(()=>button('移除图片').click());expect(!button('移除图片')&&document.querySelector('[data-cover="text"]')&&field('正文').value.includes('#招聘'),'移除图片仅移除选择，保留文字并恢复文字封面');
  const bodyBeforeCover=field('正文').value;await act(()=>button('编辑文字封面').click());await act(()=>fill('封面文案','独立封面钩子'));await act(()=>button('下一步').click());await act(()=>button('封面样式：便签').click());expect(!field('正文')&&document.querySelector('[data-cover]').textContent==='独立封面钩子','封面预览独占第二步');await act(()=>button('下一步').click());expect(field('正文').value===bodyBeforeCover,'重新编辑封面后正文保持不变');
@@ -160,19 +166,23 @@ document.getElementById('run').onclick=async()=>{
  await act(()=>fill('正文','不保存这次修改'));await discard();await choose('草稿箱');await settle();await act(()=>button('继续编辑草稿：'+postDraft.title).click());await settle();
  expect(field('正文').value===savedPostBody,'丢弃恢复后的未保存修改，不覆盖之前明确保存的版本');
  await discard();await choose('发活动');expect(current.path==='/compose-event'&&field('活动介绍')&&!field('正文')&&!button('发动态'),'加号的发活动进入独立活动页');
- await act(()=>fill('活动名称','本机海报活动'));await act(()=>fill('活动介绍','只在本机验收 #交流'));await act(()=>fill('开始时间','2026-11-12 18:30'));await act(()=>fill('活动地点','示例地点'));
+ await act(()=>fill('活动名称','本机海报活动'));await act(()=>fill('活动介绍','只在本机验收 #交流'));await act(()=>fill('开始时间','2001-11-12 18:30'));await act(()=>fill('活动地点','示例地点'));
  await act(()=>button('添加活动海报').click());await act(()=>button('从相册选择').click());await act(()=>button('下一步').click());
- expect(current.path==='/compose-event'&&button('移除图片')&&field('活动名称').value==='本机海报活动','活动也可选图编辑海报，返回后事实字段保留');
+ expect(current.path==='/compose-event'&&button('选择第 1 张图片，封面')&&field('活动名称').value==='本机海报活动','活动也可选图编辑海报，返回后事实字段保留');
  await act(()=>button('存草稿').click());await settle();const eventDraft=(await storage.list('owner')).find(row=>row.mode==='event');
  const recovered=await storage.get('owner',eventDraft.id);
  expect(recovered.form.selectedImage.uri.startsWith('data:image/')&&recovered.form.selectedImage.originalImage.uri.startsWith('data:image/')&&recovered.form.locationName==='示例地点','真实 IndexedDB 保留海报字节、编辑原图和活动事实，不依赖临时 URL');
  await act(()=>draw('other-owner'));await choose('草稿箱');await settle();expect(!button('继续编辑草稿：本机海报活动')&&(await storage.list('other-owner')).length===0,'换账户草稿箱隔离，不显示上一个账户内容');
  await act(()=>draw('owner'));await choose('草稿箱');await settle();await act(()=>button('继续编辑草稿：本机海报活动').click());await settle();
- expect(field('活动介绍').value==='只在本机验收 #交流'&&button('移除图片'),'重新挂载页面后恢复活动及海报');
+ expect(field('活动介绍').value==='只在本机验收 #交流'&&button('选择第 1 张图片，封面'),'重新挂载页面后恢复活动及海报');
  failSave=true;await act(()=>fill('活动介绍','保存失败仍保留'));await act(()=>button('存草稿').click());await settle();expect(field('活动介绍').value==='保存失败仍保留'&&!field('活动介绍').disabled,'保存失败留在原页，不清除输入');failSave=false;
  await discard();await choose('草稿箱');await settle();await act(()=>button('继续编辑草稿：本机海报活动').click());await settle();
  await act(()=>button('@ 用户').click());await settle();await act(()=>button('插入用户名：同行').click());
- const beforeEvent=writes;publish=async()=>{throw new PublicationUnconfirmedError({postId:'local-post',eventId:'local-event'});};await act(()=>button('发布活动').click());await settle();
+ const beforeEvent=writes;
+ await act(()=>button('发布活动').click());await settle();
+ expect(writes===beforeEvent&&document.querySelector('#screen').textContent.includes('开始时间不能早于现在')&&field('活动介绍').value.includes('只在本机验收'),'过期草稿拦截发布且保留介绍');
+ await act(()=>fill('开始时间',(new Date().getFullYear()+1)+'-11-12 18:30'));
+ publish=async()=>{throw new PublicationUnconfirmedError({postId:'local-post',eventId:'local-event'});};await act(()=>button('发布活动').click());await settle();
  expect(writes===beforeEvent+1&&lastPublication.mode==='event'&&lastPublication.images?.length&&lastPublication.customLabels.includes('交流'),'活动发布载荷包含海报和正文标签，仍走原有发布仓库');
  expect(lastPublication.body.includes('[@同行](seaxx://person/'+peerId+')'),'显式发布时才序列化确切用户引用，沿现有正文持久化');
  expect(button('核对发布结果')&&field('活动介绍').disabled&&button('存草稿').disabled,'不确定活动发布锁定编辑/草稿另存，防止重复提交');
@@ -180,8 +190,8 @@ document.getElementById('run').onclick=async()=>{
  await act(()=>button('核对发布结果').click());expect(writes===beforeEvent+1&&checks===1,'核对仅服务器读取，不重新发布');
  ready=true;await act(()=>button('核对发布结果').click());await settle();expect((await storage.list('owner')).every(row=>row.id!==eventDraft.id)&&current.path==='/post/[id]','确认发布后才清理对应本机草稿并打开帖子');
  await choose('写文字');await act(()=>fill('正文','#一 #二 #三 #四 #五 #六'));const beforeOverflow=writes;await act(()=>button('发布动态').click());expect(writes===beforeOverflow&&field('正文').value.includes('#六'),'正文标签超限提示，拒绝部分写入并保留输入');await discard();
- await choose('草稿箱');await settle();await act(()=>button('删除草稿：'+postDraft.title).click());expect(button('确认删除草稿')&&(await storage.list('owner')).length===1,'删除先确认，不先清掉本机记录');await act(()=>button('取消').click());expect((await storage.list('owner')).length===1,'取消删除保留原草稿');
- await act(()=>button('删除草稿：'+postDraft.title).click());await act(()=>button('确认删除草稿').click());await settle();expect((await storage.list('owner')).length===0,'确认只删除本机合成草稿，不操作云端帖子');
+ await choose('草稿箱');await settle();await act(()=>button('草稿操作：'+postDraft.title).click());await act(()=>button('删除草稿').click());expect(button('确认删除草稿')&&(await storage.list('owner')).length===1,'删除先确认，不先清掉本机记录');await act(()=>button('取消').click());expect((await storage.list('owner')).length===1,'取消删除保留原草稿');
+ await act(()=>button('草稿操作：'+postDraft.title).click());await act(()=>button('删除草稿').click());await act(()=>button('确认删除草稿').click());await settle();expect((await storage.list('owner')).length===0,'确认只删除本机合成草稿，不操作云端帖子');
  await act(()=>draw('guest'));const beforeGuest=picks;await choose('从相册选择');expect(picks===beforeGuest&&current.path==='/sign-in','访客先登录，不打开选图');
  await act(()=>draw('owner'));platform.OS='ios';permission=false;delayDismiss=true;
  await act(()=>button('全局加号').click());expect(button('拍照')&&button('草稿箱'),'iOS 使用应用内发布面板，保留全部入口（原生边界模拟）');
@@ -195,6 +205,7 @@ document.getElementById('run').onclick=async()=>{
  sourcePost={id:peerId,authorId:'owner',title:'保留引用测试',body:require('@/utils/body-references').serializeBodyReferences(linked.text,linked.references)};
  await act(()=>draw('owner'));await act(()=>transition({pathname:'edit',params:{id:peerId}}));await settle();
  expect(field('正文').value===linked.text&&!field('正文').value.includes('seaxx://'),'已有帖子编辑读入引用时不泄露内部链接文本');
+ expect(field('标题').closest('[data-scroll]')&&!button('保存修改').closest('[data-scroll]'),'改帖保存按钮不随标题和正文滚走');
  await act(()=>fill('标题','只修改标题测试'));await act(()=>button('保存修改').click());await settle();
  expect(editPayload.body===sourcePost.body,'已有帖子只改标题保存仍保留确切用户引用');
  sourcePost={...sourcePost,coverKind:'generated',coverText:'原有的封面文案'};
@@ -228,7 +239,11 @@ document.getElementById('run').onclick=async()=>{
  await discard();findCandidates=async()=>[{id:peerId,name:'互关同行',role:'品牌运营',region:'洛杉矶',mutual:true}];
  await choose('发活动');await act(()=>fill('活动介绍','活动邀请 @'));await act(()=>button('提及用户：互关同行').click());expect(field('活动介绍').value==='活动邀请 @互关同行 ','活动介绍沿用同一身份绑定流程');await discard();
  sourcePost={id:peerId,authorId:'mentions-owner',title:'编辑提及测试',body:'原有正文'};
- await act(()=>transition({pathname:'edit',params:{id:peerId}}));await settle();await act(()=>fill('正文','编辑邀请 @'));await act(()=>button('提及用户：互关同行').click());await act(()=>button('保存修改').click());await settle();
+ await act(()=>transition({pathname:'edit',params:{id:peerId}}));await settle();await act(()=>fill('正文','编辑邀请 '));await act(()=>button('@ 用户').click());
+ expect(field('正文').value==='编辑邀请 @'&&button('提及用户：互关同行'),'改帖的 @ 工具与新建一样在光标处联想用户');
+ await act(()=>button('提及用户：互关同行').click());await act(()=>button('完成输入').click());
+ expect(document.activeElement!==field('正文')&&!button('完成输入'),'改帖收起键盘后不自动重新聚焦');
+ await act(()=>button('保存修改').click());await settle();
  expect(editPayload.mentionsEnabled===true&&editPayload.body.includes('[@互关同行](seaxx://person/'+peerId+')'),'本人编辑保存也使用成对协议，明确绑定新收件人');
  managementEnabled=true;await act(()=>draw('private-owner'));await choose('写文字');await act(()=>fill('正文','只给自己保存的内容'));await act(()=>button('选择帖子可见范围').click());await act(()=>button('仅自己可见').click());
  expect(field('正文').value==='只给自己保存的内容'&&button('选择帖子可见范围').textContent.includes('仅自己可见'),'普通帖子用独立选择面板调整可见范围，保留正文');
@@ -260,7 +275,17 @@ document.getElementById('run').onclick=async()=>{
  await act(()=>nativeInput.focus());await act(()=>fill('输入绘制检查',''));await act(()=>fill('输入绘制检查','w'));
  expect(field('输入绘制检查')===nativeInput&&nativeInput.value==='w'&&!nativeInput.parentElement.querySelector('[aria-hidden="true"]')&&focusEvents===2&&blurEvents===1,'清空后再输首字符不重建输入框，焦点事件照常传给发布页');platform.OS='web';
  // Current multi-image / cover / explicit-draft contract.
- platform.OS='web';delayDismiss=false;pick=async()=>picked;
+ platform.OS='ios';delayDismiss=false;pick=async()=>picked;permission=true;
+ await act(()=>draw('append-owner'));picked={canceled:false,assets:[{...image,fileName:'first.png'}]};
+ await choose('拍照');await settle();expect(button('继续拍照')&&button('从相册选择')&&button('下一步 (1)'),'首张拍摄后允许继续拍摄和从相册追加');
+ picked={canceled:true};await act(()=>button('继续拍照').click());expect(button('下一步 (1)'),'取消追加拍摄保留首张');
+ picked={canceled:false,assets:[{...image,fileName:'second.png'}]};await act(()=>button('继续拍照').click());
+ picked={canceled:false,assets:Array.from({length:7},(_,i)=>({...image,fileName:'album'+i+'.png'}))};await act(()=>button('从相册选择').click());
+ expect(button('下一步 (9)')&&!button('继续拍照')&&!button('从相册选择'),'追加满九张后隐藏两个入口');
+ await act(()=>button('下一步').click());await settle();platform.OS='web';
+ await act(()=>fill('正文','连续拍摄的合成草稿'));await act(()=>button('存草稿').click());await settle();
+ const appended=await storage.get('append-owner',(await storage.list('append-owner'))[0].id);
+ expect(appended.form.selectedImages.map(i=>i.fileName).join(',')==='first.png,second.png,album0.png,album1.png,album2.png,album3.png,album4.png,album5.png,album6.png','拍摄和相册混选按顺序进入同一份草稿');
  await act(()=>draw('gallery-owner'));picked={canceled:false,assets:[{...image,fileName:'one.png'},{...image,fileName:'two.png'},{...image,fileName:'three.png'}]};
  await act(()=>button('全局加号').click());await act(()=>button('从相册选择').click());await act(()=>button('下一步').click());
  expect(button('选择第 3 张图片')&&button('选择第 1 张图片，封面'),'多选保留全部图片并直接进入编辑，再到同一正文');
@@ -268,7 +293,7 @@ document.getElementById('run').onclick=async()=>{
  let galleryRecord=await storage.get('gallery-owner',(await storage.list('gallery-owner'))[0].id);
  expect(galleryRecord.form.selectedImages.length===3&&galleryRecord.form.selectedImage.fileName==='three.png'&&galleryRecord.form.selectedImages[0].fileName==='three.png','封面顺序与全部图片在真实 IndexedDB 明确保存');
  await act(()=>transition({pathname:'/compose-post',params:{draft:galleryRecord.id}}));await settle();
- await act(()=>button('移除图片').click());picked={canceled:false,assets:[{...image,fileName:'four.png'},{...image,fileName:'five.png'}]};await act(()=>button('添加图片').click());await act(()=>button('从相册选择').click());await act(()=>button('下一步').click());await act(()=>button('存草稿').click());await settle();
+ await act(()=>button('选择第 1 张图片，封面').click());await act(()=>button('移除图片').click());picked={canceled:false,assets:[{...image,fileName:'four.png'},{...image,fileName:'five.png'}]};await act(()=>button('添加图片').click());await act(()=>button('从相册选择').click());await act(()=>button('下一步').click());await act(()=>button('存草稿').click());await settle();
  galleryRecord=await storage.get('gallery-owner',galleryRecord.id);expect(galleryRecord.form.selectedImages.length===4&&galleryRecord.form.selectedImages.map(item=>item.fileName).join(',')==='one.png,two.png,four.png,five.png','移除封面只移除一张，继续添加不覆盖旧图');
  const heldImages=galleryRecord.form.selectedImages.map(item=>item.fileName).join(',');let badCopy=false;try{await storage.save({...galleryRecord,form:{...galleryRecord.form,selectedImages:[galleryRecord.form.selectedImages[0],{...image,uri:'blob:missing-local-image'}]}});}catch{badCopy=true;}
  expect(badCopy&&(await storage.get('gallery-owner',galleryRecord.id)).form.selectedImages.map(item=>item.fileName).join(',')===heldImages,'后续图片复制失败时旧多图草稿完整保留，不部分覆盖');
@@ -279,6 +304,21 @@ document.getElementById('run').onclick=async()=>{
  await act(()=>transition({pathname:'edit',params:{id:peerId}}));await settle();await act(()=>button('选择第 2 张图片').click());await act(()=>button('设为封面').click());await act(()=>fill('标题','已改标题和图片'));await act(()=>button('保存修改').click());await settle();
  expect(mediaWrites===1&&lastMediaIntent.media[0].storage_path==='owned/second.png'&&lastMediaIntent.title==='已改标题和图片'&&button('核对保存结果')&&field('标题').disabled,'换图与文字一次提交；回执未知时保留并锁定原输入');
  await act(()=>button('核对保存结果').click());await settle();expect(mediaWrites===1&&mediaChecks===1&&current.path==='/post/[id]','核对换图结果只读，不重复上传或保存');
+ // Review must not write. A rejected event edit stays editable, with the original revision.
+ sourcePost={id:peerId,authorId:'media-edit-owner',title:'周末线下交流',body:'活动详细介绍',updatedAt:'2026-11-17T12:00:00Z',status:'published',coverKind:'generated',type:'活动',event:{id:'event-id',updatedAt:'2026-11-17T11:00:00Z',startsAt:'2020-02-18T12:00:00Z',timezone:'UTC',format:'in_person',location:'旧场地',region:'洛杉矶'}};
+ let eventWrites=0;
+ repo.saveOwnedPostMedia=async intent=>{eventWrites++;lastMediaIntent=intent;if(eventWrites===1)throw new mocks['@/data/community-repository'].EventEditRejected('模拟拒绝');};
+ await act(()=>transition({pathname:'edit',params:{id:peerId}}));await settle();await act(()=>fill('活动地点','新场地'));
+ await act(()=>button('预览并核对活动').click());
+ expect(!button('预览并核对活动').closest('[data-scroll]')&&!button('确认并保存活动').closest('[data-scroll]')&&!button('继续编辑').closest('[data-scroll]'),'活动编辑和预览的底部操作独立于滚动内容');
+ expect(!eventWrites&&button('确认并保存活动')&&['旧场地','新场地','确认安排变更'].every(s=>document.querySelector('#screen').textContent.includes(s)),'预览展示新旧安排，确认前不写入');
+ await act(()=>button('继续编辑').click());expect(!eventWrites&&field('活动地点').value==='新场地','关闭预览保留输入');
+ await act(()=>button('预览并核对活动').click());await act(()=>button('确认并保存活动').click());await settle();
+ expect(eventWrites===1&&!field('活动地点').disabled&&field('活动地点').value==='新场地'&&button('预览并核对活动')&&document.querySelector('#screen').textContent.includes('模拟拒绝'),'明确拒绝后保留输入并解锁编辑');
+ await act(()=>fill('活动地点','新场地二楼'));await act(()=>fill('开始时间','2030-02-18 11:30'));await act(()=>button('预览并核对活动').click());
+ expect(eventWrites===1&&document.querySelector('#screen').textContent.includes('2030-02-18 11:30')&&document.querySelector('#screen').textContent.includes('2020-02-18'),'已开始的活动允许改到未来时间，确认前展示原来时间和新时间');
+ await act(()=>button('确认并保存活动').click());await settle();
+ expect(eventWrites===2&&Date.parse(lastMediaIntent.event.startsAt)===new Date(2030,1,18,11,30).getTime()&&lastMediaIntent.event.locationName==='新场地二楼'&&lastMediaIntent.event.revision===sourcePost.event.updatedAt&&lastMediaIntent.event.keepMedia&&current.path==='/post/[id]','重新核对后保存最新活动安排并保留原图');
  repo.mediaEditsEnabled=async()=>false;
  // Calendar selection and cancel keep the manually editable field.
  await act(()=>draw('calendar-owner'));await act(()=>button('全局加号').click());await act(()=>button('发活动').click());await settle();await act(()=>fill('开始时间','2028-02-29 09:05'));await act(()=>button('从日历选择活动时间').click());
@@ -300,6 +340,6 @@ document.getElementById('run').onclick=async()=>{
 `;
 // Resolve the same code-native palette as the actual app components.
 modules['@/constants/brand'] = ts.transpileModule(readFileSync(resolve(root, 'src/constants/brand.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-const bootstrap = `const process={env:{NODE_ENV:'development'}},mocks={},sources=${JSON.stringify(modules)},loaded={};function require(id){if(mocks[id])return mocks[id];if(loaded[id])return loaded[id].exports;if(!sources[id])throw Error('Missing fixture module: '+id);const module={exports:{}};loaded[id]=module;new Function('module','exports','require','process',sources[id])(module,module.exports,require,process);return module.exports;}`;
+const bootstrap = `const __DEV__=false,process={env:{NODE_ENV:'development'}},mocks={},sources=${JSON.stringify(modules)},loaded={};function require(id){if(mocks[id])return mocks[id];if(loaded[id])return loaded[id].exports;if(!sources[id])throw Error('Missing fixture module: '+id);const module={exports:{}};loaded[id]=module;new Function('module','exports','require','process',sources[id])(module,module.exports,require,process);return module.exports;}`;
 const html = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Composer and drafts local QA</title><style>body{font:16px system-ui;max-width:900px;margin:24px auto}button,input,textarea{margin:6px;padding:10px}#screen{border:1px solid #ddd;padding:16px}li{margin:8px}</style><h1>独立发布与本机草稿箱回归</h1><p>只用本机合成文字/图片与独立 IndexedDB，不连接 Supabase。</p><button id="run">运行检查</button><p id="status">等待检查</p><button id="prepare-reload">准备合成重载草稿</button><button id="verify-reload">核对重载草稿并清理</button><p id="reload-status">重载检查尚未执行</p><ol id="results"></ol><div id="screen"></div><script src="/fixture.js"></script></html>';
 createServer((request,response)=>{response.setHeader('Cache-Control','no-store');if(request.url==='/'){response.setHeader('Content-Type','text/html; charset=utf-8');response.end(html);}else if(request.url==='/fixture.js'){response.setHeader('Content-Type','application/javascript');response.end(bootstrap+harness);}else{response.statusCode=404;response.end();}}).listen(Number(process.env.SEAXX_QA_PORT || 0),'127.0.0.1',function(){console.log('Local composer QA: http://127.0.0.1:'+this.address().port);});

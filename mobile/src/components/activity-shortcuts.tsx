@@ -1,7 +1,7 @@
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme } from '@/constants/brand';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useColorScheme, Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from './themed-text';
 import { SocialIcon, type SocialIconName } from './social-icon';
 import { activityRepository, type ActivityCategory } from '@/data/activity-repository';
@@ -14,6 +14,7 @@ export const ACTIVITY_ENTRIES: { id: ActivityCategory; label: string; icon: Soci
 ];
 export function ActivityShortcuts() {
   'use no memo';
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [summary, setSummary] = useState<Partial<Record<ActivityCategory, string>> | null>(null);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [revision, setRevision] = useState(0);
@@ -34,6 +35,6 @@ export function ActivityShortcuts() {
     {phase === 'missing' ? <ThemedText style={styles.notice}>互动提醒待启用</ThemedText> : phase === 'error' ? <Pressable accessibilityRole="button" onPress={() => setRevision(value => value + 1)} style={styles.retry}><ThemedText style={styles.notice}>互动提醒加载失败，点此重试</ThemedText></Pressable> : null}
   </View>;
 }
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', paddingTop: 4, paddingBottom: 14 }, entry: { flex: 1, minWidth: 0, alignItems: 'center', gap: 9, paddingVertical: 8 }, icon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, label: { fontSize: 13, lineHeight: 21, fontWeight: '600', color: '#344A69' }, date: { fontSize: 11, lineHeight: 18, color: '#8290A3', marginTop: -5 }, notice: { fontSize: 12, lineHeight: 20, color: '#8290A3', textAlign: 'center' }, retry: { minHeight: 44, justifyContent: 'center' },
-});
+const sheets = byScheme(night => StyleSheet.create({
+  row: { flexDirection: 'row', paddingTop: 4, paddingBottom: 14 }, entry: { flex: 1, minWidth: 0, alignItems: 'center', gap: 9, paddingVertical: 8 }, icon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, label: { fontSize: 13, lineHeight: 21, fontWeight: '600', color: night?.ink ?? '#344A69' }, date: { fontSize: 11, lineHeight: 18, color: night?.muted ?? '#8290A3', marginTop: -5 }, notice: { fontSize: 12, lineHeight: 20, color: night?.muted ?? '#8290A3', textAlign: 'center' }, retry: { minHeight: 44, justifyContent: 'center' },
+}));

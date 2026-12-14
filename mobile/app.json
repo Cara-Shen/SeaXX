@@ -6,10 +6,11 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "seaxx",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
+      "infoPlist": { "CFBundleDevelopmentRegion": "zh_CN", "CFBundleLocalizations": ["zh-Hans"] },
       "bundleIdentifier": "com.seaxx.app",
-      "buildNumber": "9",
+      "buildNumber": "10",
       "config": {
         "usesNonExemptEncryption": false
       },

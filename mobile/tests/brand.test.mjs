@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
-import { Brand } from '../src/constants/brand.ts';
+import { Brand, byScheme } from '../src/constants/brand.ts';
 import ts from 'typescript';
 import { createRequire } from 'node:module';
 
@@ -11,10 +11,10 @@ function component(file) {
  const source=ts.transpileModule(read(`../src/components/${file}.tsx`),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  const dependency=name=>{
   if(name==='react/jsx-runtime')return require(name);
-  if(name==='@/constants/brand')return {Brand};
+  if(name==='@/constants/brand')return { Brand, byScheme };
   if(name==='@/constants/theme')return {Fonts:{},Radius:{},Spacing:{},MaxContentWidth:720};
   if(name==='@/hooks/use-theme')return {useTheme:()=>({primary:Brand.blue,primaryStrong:Brand.blueStrong,onPrimary:Brand.onBlue,text:Brand.ink})};
-  if(name==='react-native')return {View:'View',Text:'Text',Pressable:'Pressable',StyleSheet:{create:x=>x,absoluteFill:{}},Platform:{OS:'web',select:x=>x.web??x.default}};
+  if(name==='react-native')return {View:'View',Text:'Text',Pressable:'Pressable',useColorScheme: () => 'light', StyleSheet:{create:x=>x,absoluteFill:{}},Platform:{OS:'web',select:x=>x.web??x.default}};
   if(name==='expo-image')return {Image:'Image'};
   if(name.endsWith('seaxx-avatar.png'))return {uri:'local-brand-asset'};
   if(name==='./themed-text')return {ThemedText:'Text'};

@@ -15,7 +15,7 @@ function fixture(file, overrides = {}) {
     useRef(initial) { return hooks.useState(() => ({ current: initial }))[0]; }, useEffect(callback) { effects.push(callback); }, useCallback(callback) { return callback; },
   };
   const dependency = id => {
-    if (id === '@/data/post-media-repository') return { postMediaRepository: { path: () => null, renew: async uri => uri } };
+    if (id === '@/data/post-media-repository') return { postMediaRepository: { source: uri => uri, path: () => null, renew: async uri => uri } };
     if (id in overrides) return overrides[id];
     if (id === 'react') return hooks;
     if (id === 'react/jsx-runtime') return require(id);
@@ -24,7 +24,7 @@ function fixture(file, overrides = {}) {
     if (id === '@/constants/brand') return require('../src/constants/brand.ts');
     if (id === '@/constants/theme') return { Fonts: {}, Radius: {}, Spacing: { two: 8, three: 16, four: 20 }, MaxContentWidth: 600 };
     if (id === '@/hooks/use-theme') return { useTheme: () => theme };
-    if (id === 'react-native') return { View: 'View', Text: 'Text', TextInput: 'TextInput', Pressable: 'Pressable', ScrollView: 'ScrollView', KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'web' }, ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 } };
+    if (id === 'react-native') return { View: 'View', Text: 'Text', TextInput: 'TextInput', Pressable: 'Pressable', ScrollView: 'ScrollView', KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'web' }, ActivityIndicator: 'ActivityIndicator', useColorScheme: () => 'light', StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 } };
     if (id === 'expo-image') return { Image: 'Image' };
     if (id === 'expo-router') return { router: { canGoBack: () => false, replace() {}, push() {} }, Link: 'Link' };
     if (id === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
@@ -37,6 +37,7 @@ function fixture(file, overrides = {}) {
     if (id === '@/components/auth-screen') return { AuthInputField: 'AuthInputField', AuthTextAction: 'AuthTextAction', PasswordField: 'PasswordField' };
     if (id === '@/components/fish-avatar') return { FishAvatar: 'FishAvatar' };
     if (id === '@/data/supabase-storage') return { authStorage: { getItem: () => null } };
+    if (id === '@/components/registration-photo') return { RegistrationPhoto: 'RegistrationPhoto' };
     if (id === '@/components/avatar-preset-picker') return { AvatarPresetPicker: 'AvatarPresetPicker' };
     if (id === '@/data/avatar-repository') return { avatarRepository: { presetsEnabled: async () => true } };
     if (id.startsWith('@/utils/')) return require(`../src/utils/${id.slice(8)}.ts`);
@@ -123,17 +124,17 @@ test('password clear is explicit, retains the eye state and locks with submissio
 });
 
 test('account input clear uses the controlled handler, and iOS credential inputs request ASCII without uppercasing', () => {
-  const f = fixture('components/auth-screen.tsx', { 'react-native': { View: 'View', TextInput: 'TextInput', Pressable: 'Pressable', ScrollView: 'ScrollView', KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'ios' }, StyleSheet: { create: value => value } } });
+  const f = fixture('components/auth-screen.tsx', { 'react-native': { View: 'View', TextInput: 'TextInput', Pressable: 'Pressable', ScrollView: 'ScrollView', KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'ios' }, useColorScheme: () => 'light', StyleSheet: { create: value => value } } });
   let next;
   const tree = f.render(f.exports.AuthInputField, { label: '邮箱', value: 'wrong@example.invalid', onChangeText: value => next = value });
   nodes(tree).find(node => typeof node.type === 'function' && node.props.label === '邮箱').props.onPress();
   assert.equal(next, ''); assert.equal(find(tree, 'TextInput').props.autoCapitalize, 'none');
-  const passwordFixture = fixture('components/auth-screen.tsx', { 'react-native': { View: 'View', TextInput: 'TextInput', Pressable: 'Pressable', Platform: { OS: 'ios' }, StyleSheet: { create: value => value } } });
+  const passwordFixture = fixture('components/auth-screen.tsx', { 'react-native': { View: 'View', TextInput: 'TextInput', Pressable: 'Pressable', Platform: { OS: 'ios' }, useColorScheme: () => 'light', StyleSheet: { create: value => value } } });
   const password = passwordFixture.render(passwordFixture.exports.PasswordField, { value: 'retained', onChangeText() {} });
   assert.equal(find(password, 'TextInput').props.keyboardType, 'ascii-capable');
 });
 
-test('a confirmed session remount exits sign-in once without painting another form or losing avatar setup', () => {
+test('a confirmed session remount exits sign-in once without painting another form or redirecting to avatar setup', () => {
   for (const requested of [false, true]) {
     const routes = [];
     const session = { user: { id: 'local-owner', user_metadata: { avatar_setup_requested: requested } } };
@@ -144,7 +145,7 @@ test('a confirmed session remount exits sign-in once without painting another fo
     const tree = f.render(f.exports.default);
     assert.equal(find(tree, 'PasswordField'), undefined); assert.equal(find(tree, 'LoadingState').props.label, '正在进入账户…');
     for (const effect of f.effects) effect();
-    assert.deepEqual(routes, [requested ? '/avatar-setup' : '/profile']);
+    assert.deepEqual(routes, ['/profile']);
     for (const effect of f.effects) effect();
     assert.equal(routes.length, 1);
   }

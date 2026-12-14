@@ -1,6 +1,7 @@
+import { SocialIcon } from './social-icon';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Brand } from '@/constants/brand';
+import { useColorScheme, Pressable, StyleSheet, View } from 'react-native';
+import { Brand, byScheme } from '@/constants/brand';
 import { communityRepository, type TagOption } from '@/data/community-repository';
 import { recommendationRepository } from '@/data/recommendation-repository';
 import { authStorage } from '@/data/supabase-storage';
@@ -10,8 +11,11 @@ import { ThemedText } from './themed-text';
 import { startFocusedRequest } from '@/utils/focused-request';
 
 export function RecommendationPreferences({ accountId }: { accountId?: string }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [open, setOpen] = useState(false);
-  const [preferences, setPreferences] = useState<Preferences | null>(null);
+  const [preferences, setPreferences] = useState<Preferences | null>(() => {
+    try { return readRecommendationPreferences(authStorage, accountId); } catch { return null; }
+  });
   const [tags, setTags] = useState<TagOption[] | null>(null);
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
@@ -40,7 +44,8 @@ export function RecommendationPreferences({ accountId }: { accountId?: string })
   };
   return <View style={styles.panel}>
     <Pressable accessibilityRole="button" accessibilityLabel="推荐偏好" accessibilityState={{ expanded: open }} onPress={() => setOpen(value => !value)} style={styles.row}>
-      <View style={{ flex: 1 }}><ThemedText style={styles.title}>推荐偏好</ThemedText><ThemedText style={styles.hint}>选择感兴趣的话题，或按最新发布浏览</ThemedText></View><ThemedText style={styles.chevron}>{open ? '⌃' : '›'}</ThemedText>
+      <View style={styles.icon}><SocialIcon name="heart" size={19} /></View>
+      <ThemedText style={[styles.title, { flex: 1 }]}>推荐偏好</ThemedText><ThemedText style={styles.hint}>{preferences ? preferences.mode === 'latest' ? '最新发布' : '综合推荐' : '选择感兴趣的话题'}</ThemedText><ThemedText style={styles.chevron}>{open ? '⌃' : '›'}</ThemedText>
     </Pressable>
     {open ? <View style={styles.body}>
       <ThemedText style={styles.hint}>自动保存在当前设备，按账号区分；不分析私聊或私人收藏。</ThemedText>
@@ -60,12 +65,13 @@ export function RecommendationPreferences({ accountId }: { accountId?: string })
     </View> : null}
   </View>;
 }
-const styles = StyleSheet.create({
-  panel: { borderRadius: 20, backgroundColor: '#FFFFFF', overflow: 'hidden' },
-  row: { minHeight: 80, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { fontSize: 15, lineHeight: 23, fontWeight: '600', color: '#243650' },
-  hint: { fontSize: 13, lineHeight: 21, color: '#697D83' }, chevron: { fontSize: 22, color: '#9AABC0' },
+const sheets = byScheme(night => StyleSheet.create({
+  panel: { borderRadius: 20, backgroundColor: night?.surface ?? '#FFFFFF', overflow: 'hidden' },
+  icon: { width: 34, height: 34, borderRadius: 13, backgroundColor: night?.tint ?? Brand.blueSoft, alignItems: 'center', justifyContent: 'center' },
+  row: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: { fontSize: 15, lineHeight: 23, fontWeight: '600', color: night?.ink ?? '#243650' },
+  hint: { fontSize: 13, lineHeight: 21, color: night?.muted ?? '#697D83' }, chevron: { fontSize: 22, color: night?.muted ?? '#9AABC0' },
   body: { padding: 18, paddingTop: 0, gap: 12 }, choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { minHeight: 44, justifyContent: 'center', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: '#E6ECEE', backgroundColor: '#FAFCFC' },
-  selected: { borderColor: Brand.blueStrong, backgroundColor: Brand.blueSoft }, label: { fontSize: 14, lineHeight: 22, color: Brand.blueStrong }, clear: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-});
+  choice: { minHeight: 44, justifyContent: 'center', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: night?.border ?? '#E6ECEE', backgroundColor: night?.inset ?? '#FAFCFC' },
+  selected: { borderColor: night?.link ?? Brand.blueStrong, backgroundColor: night?.tint ?? Brand.blueSoft }, label: { fontSize: 14, lineHeight: 22, color: night?.link ?? Brand.blueStrong }, clear: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+}));

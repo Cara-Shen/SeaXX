@@ -1,6 +1,6 @@
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme, Night } from '@/constants/brand';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useColorScheme, Animated, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from './themed-text';
 import { UserAvatar } from './user-avatar';
 import { SocialIcon } from './social-icon';
@@ -11,6 +11,9 @@ export function ConversationRow({ entry, expanded, disabled, onExpand, onOpen, o
   entry: ConversationEntry; expanded: boolean; disabled: boolean;
   onExpand: (open: boolean) => void; onOpen: () => void; onPin: () => void; onDelete: () => void;
 }) {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const styles = sheets[scheme];
+  const night = scheme === 'dark' ? Night : undefined;
   const [offset] = useState(() => new Animated.Value(0));
   const start = useRef(0), dragged = useRef(false), dragging = useRef(false);
   const latest = useRef({ expanded, disabled, onExpand });
@@ -48,29 +51,29 @@ export function ConversationRow({ entry, expanded, disabled, onExpand, onOpen, o
         if (expanded || dragged.current) { dragged.current = false; onExpand(false); return; }
         onOpen();
       }} style={styles.content}>
-        {entry.kind === 'direct' && entry.peer_id ? <UserAvatar profileId={entry.peer_id} size={50} /> : <View style={styles.groupAvatar}><SocialIcon name="comment" color={Brand.blueStrong} size={25} /></View>}
+        {entry.kind === 'direct' && entry.peer_id ? <UserAvatar profileId={entry.peer_id} size={50} /> : <View style={styles.groupAvatar}><SocialIcon name="comment" color={night?.link ?? Brand.blueStrong} size={25} /></View>}
         <View style={styles.copy}>
           <View style={styles.nameLine}><ThemedText numberOfLines={1} style={styles.name}>{entry.name}</ThemedText><ThemedText style={styles.date}>{new Date(entry.created_at).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}</ThemedText></View>
-          <View style={styles.previewLine}>{entry.pinned ? <SocialIcon name="pin" color="#7E9AC0" size={12} /> : null}<ThemedText numberOfLines={1} style={styles.preview}>{chatPreview(entry.preview)}</ThemedText>{entry.unread > 0 ? <View style={styles.badge}><ThemedText style={styles.badgeText}>{entry.unread > 99 ? '99+' : entry.unread}</ThemedText></View> : null}</View>
+          <View style={styles.previewLine}>{entry.pinned ? <SocialIcon name="pin" color={night?.muted ?? "#7E9AC0"} size={12} /> : null}<ThemedText numberOfLines={1} style={styles.preview}>{chatPreview(entry.preview)}</ThemedText>{entry.unread > 0 ? <View style={styles.badge}><ThemedText style={styles.badgeText}>{entry.unread > 99 ? '99+' : entry.unread}</ThemedText></View> : null}</View>
         </View>
       </Pressable>
-      <Pressable disabled={disabled} accessibilityRole="button" accessibilityLabel={`管理${entry.name}的会话`} accessibilityState={{ expanded, disabled }} onPress={() => onExpand(!expanded)} style={styles.more}><SocialIcon name="more" size={20} color="#8998AE" /></Pressable>
+      <Pressable disabled={disabled} accessibilityRole="button" accessibilityLabel={`管理${entry.name}的会话`} accessibilityState={{ expanded, disabled }} onPress={() => onExpand(!expanded)} style={styles.more}><SocialIcon name="more" size={20} color={night?.muted ?? "#8998AE"} /></Pressable>
     </Animated.View>
   </View>;
 }
-const styles = StyleSheet.create({
-  shell: { overflow: 'hidden', borderRadius: 15, backgroundColor: '#F0F5FF' },
+const sheets = byScheme(night => StyleSheet.create({
+  shell: { overflow: 'hidden', borderRadius: 15, backgroundColor: night?.inset ?? '#F0F5FF' },
   actions: { position: 'absolute', right: 0, top: 0, bottom: 0, flexDirection: 'row', width: 152 },
   action: { width: 76, alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 88 },
   pin: { backgroundColor: Brand.blue }, remove: { backgroundColor: '#DF5658' },
   actionLabel: { fontSize: 12, lineHeight: 18, color: '#FFFFFF', fontWeight: '600' },
-  front: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', touchAction: 'pan-y' },
-  pinned: { backgroundColor: Brand.blueTint },
+  front: { flexDirection: 'row', alignItems: 'center', backgroundColor: night?.surface ?? '#FFFFFF', touchAction: 'pan-y' },
+  pinned: { backgroundColor: night?.inset ?? Brand.blueTint },
   content: { flex: 1, minWidth: 0, minHeight: 88, paddingLeft: 12, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  groupAvatar: { width: 50, height: 50, borderRadius: 17, backgroundColor: '#E1ECFF', alignItems: 'center', justifyContent: 'center' },
+  groupAvatar: { width: 50, height: 50, borderRadius: 17, backgroundColor: night?.border ?? '#E1ECFF', alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, minWidth: 0, gap: 6 }, nameLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { flex: 1, fontSize: 15, lineHeight: 22, fontWeight: '600' }, date: { fontSize: 11, lineHeight: 18, color: '#8190A5' },
-  previewLine: { flexDirection: 'row', alignItems: 'center', gap: 6 }, preview: { flex: 1, fontSize: 13, lineHeight: 20, color: '#718099' },
+  name: { flex: 1, fontSize: 15, lineHeight: 22, fontWeight: '600' }, date: { fontSize: 11, lineHeight: 18, color: night?.muted ?? '#8190A5' },
+  previewLine: { flexDirection: 'row', alignItems: 'center', gap: 6 }, preview: { flex: 1, fontSize: 13, lineHeight: 20, color: night?.muted ?? '#718099' },
   more: { width: 44, minHeight: 60, alignItems: 'center', justifyContent: 'center' },
   badge: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' }, badgeText: { color: Brand.onBlue, fontSize: 11, lineHeight: 16 },
-});
+}));

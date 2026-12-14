@@ -67,6 +67,11 @@ begin
   assert not exists(select from jsonb_array_elements(public.dm_thread(t)#>'{page,messages}') x where x->>'id'=dm::text);
   assert not exists(select from jsonb_array_elements(public.event_group_snapshot(g)#>'{page,messages}') x where x->>'id'=gm::text);
   perform public.submit_profile_report(b,gen_random_uuid(),'profile reason');
+  assert exists(select from public.read_my_report_details() r join public.profiles p on p.id=b
+    where r.kind='profile' and r.reason='profile reason' and r.subject=p.display_name || ' · ' || p.account_number);
+  perform public.dm_set_block(b,true);
+  assert exists(select from public.read_my_report_details() where kind='profile' and subject=left(b::text,8));
+  perform public.dm_set_block(b,false);
   perform set_config('request.jwt.claim.sub',c::text,true);
   assert exists(select from public.posts where id=pb);
   perform public.submit_post_report(pb,gen_random_uuid(),'second report');

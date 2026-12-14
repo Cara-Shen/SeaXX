@@ -44,10 +44,10 @@ export const socialRepository = {
   },
   async feedLikes(postIds: string[], accountId?: string): Promise<Map<string, FeedLikeState> | null> {
     if (!postIds.length) return new Map();
-    const counts = await this.counts(postIds);
-    if (!supabase || !counts) return null;
-    const result = accountId ? await supabase.from('post_likes').select('post_id').eq('profile_id', accountId).in('post_id', postIds)
-      : { data: [], error: null };
+    if (!supabase) return null;
+    const [counts, result] = await Promise.all([this.counts(postIds), accountId ? supabase.from('post_likes').select('post_id').eq('profile_id', accountId).in('post_id', postIds)
+      : { data: [], error: null }]);
+    if (!counts) return null;
     if (result.error) throw new Error('点赞状态加载失败，请重试。');
     const liked = new Set((result.data ?? []).map((row: { post_id: string }) => row.post_id));
     // Missing aggregates must never be presented as a fabricated zero.
@@ -63,14 +63,19 @@ export const socialRepository = {
   },
 
   async read(postId: string, authorId?: string, accountId?: string): Promise<SocialState> {
-    const counts = await this.counts([postId]);
-    if (!supabase || !counts) return { available: false, liked: false, following: false, hidden: false };
-    if (!accountId) return { available: true, liked: false, following: false, hidden: false, likeCount: counts.get(postId) };
-    const [like, follow, hide] = await Promise.all([
+    const unavailable = { available: false, liked: false, following: false, hidden: false };
+    if (!supabase) return unavailable;
+    if (!accountId) {
+      const counts = await this.counts([postId]);
+      return counts ? { ...unavailable, available: true, likeCount: counts.get(postId) } : unavailable;
+    }
+    const [counts, like, follow, hide] = await Promise.all([
+      this.counts([postId]),
       supabase.from('post_likes').select('post_id').eq('profile_id', accountId).eq('post_id', postId).maybeSingle(),
       authorId ? supabase.from('profile_follows').select('following_id').eq('follower_id', accountId).eq('following_id', authorId).maybeSingle() : Promise.resolve({ data: null, error: null }),
       supabase.from('post_hides').select('post_id').eq('profile_id', accountId).eq('post_id', postId).maybeSingle(),
     ]);
+    if (!counts) return unavailable;
     const error = like.error ?? follow.error ?? hide.error;
     if (error) throw new Error('互动状态加载失败，请重试。');
     return { available: true, liked: Boolean(like.data), following: Boolean(follow.data), hidden: Boolean(hide.data), likeCount: counts.get(postId) };

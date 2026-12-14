@@ -1,6 +1,7 @@
+import { byScheme } from '@/constants/brand';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet } from 'react-native';
+import { useColorScheme, AppState, Platform, Pressable, StyleSheet } from 'react-native';
 import { discoveryRepository } from '@/data/discovery-repository';
 import { startFocusedRequest } from '@/utils/focused-request';
 import { startQualifiedView } from '@/utils/discovery-metrics';
@@ -9,6 +10,7 @@ import { ThemedText } from './themed-text';
 
 export function PostViewCount({ postId, accountId, authorId }: { postId: string; accountId?: string; authorId?: string }) {
   'use no memo';
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [count, setCount] = useState<number | null>(null);
   const [phase, setPhase] = useState('loading');
   const [revision, setRevision] = useState(0);
@@ -46,4 +48,4 @@ export function PostViewCount({ postId, accountId, authorId }: { postId: string;
   if (phase === 'error') return <Pressable accessibilityRole="button" accessibilityLabel="重试读取浏览量" onPress={() => setRevision(value => value + 1)} style={styles.retry}><ThemedText style={styles.label}>浏览量暂不可用 · 重试</ThemedText></Pressable>;
   return <ThemedText accessibilityLabel={count === null ? '浏览量读取中' : `${count}次浏览`} style={styles.label}>{count === null ? '浏览量读取中' : `${socialCountLabel(count)} 次浏览`}</ThemedText>;
 }
-const styles = StyleSheet.create({ label: { fontSize: 12, lineHeight: 20, color: '#697D83' }, retry: { minHeight: 44, justifyContent: 'center' } });
+const sheets = byScheme(night => StyleSheet.create({ label: { fontSize: 12, lineHeight: 20, color: night?.muted ?? '#697D83' }, retry: { minHeight: 44, justifyContent: 'center' } }));

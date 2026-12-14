@@ -1,7 +1,7 @@
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme, Night } from '@/constants/brand';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useColorScheme, Pressable, StyleSheet, View } from 'react-native';
 import { commentDiscussionRepository } from '@/data/comment-discussion-repository';
 import type { SavedComment, SavedCommentCursor } from '@/utils/comment-discussion';
 import { startFocusedRequest } from '@/utils/focused-request';
@@ -15,6 +15,9 @@ import { UserAvatar } from './user-avatar';
 // Missing service never becomes a successful empty collection.
 export function SavedComments({ ownerId, enabled = true }: { ownerId: string; enabled?: boolean }) {
   'use no memo'; // Keep explicit read-only retry invalidation through the focus hook.
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const styles = sheets[scheme];
+  const night = scheme === 'dark' ? Night : undefined;
   const [items, setItems] = useState<SavedComment[]>([]);
   const [next, setNext] = useState<SavedCommentCursor | null>(null);
   const [service, setService] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
@@ -49,22 +52,22 @@ export function SavedComments({ ownerId, enabled = true }: { ownerId: string; en
     {service === 'missing' ? <ThemedText style={styles.meta}>评论收藏尚待启用，暂时无法查看。</ThemedText> : null}
     {error ? <ErrorState message={error} onRetry={() => { if (!actions.busy) setRevision(value => value + 1); }} /> : null}
     {service === 'ready' ? <>
-      {!items.length ? <View style={styles.empty}><SocialIcon name="star" size={28} color={Brand.blueBorder} /><ThemedText style={styles.body}>还没有收藏评论</ThemedText><ThemedText style={styles.meta}>长按评论，选择收藏。</ThemedText></View> : null}
+      {!items.length ? <View style={styles.empty}><SocialIcon name="star" size={28} color={night?.border ?? Brand.blueBorder} /><ThemedText style={styles.body}>还没有收藏评论</ThemedText><ThemedText style={styles.meta}>长按评论，选择收藏。</ThemedText></View> : null}
       {items.map(item => <View key={item.id} style={styles.item}>
         <View style={styles.author}>{item.authorId ? <UserAvatar profileId={item.authorId} size={26} /> : null}<ThemedText numberOfLines={1} style={styles.meta}>{item.author}</ThemedText></View>
         <Pressable accessibilityRole="link" accessibilityLabel={`查看收藏评论所在帖子：${item.postTitle}`} onPress={() => router.push({ pathname: '/post/[id]', params: { id: item.postId } })} style={styles.open}>
           <ThemedText numberOfLines={3} style={styles.body}>{item.body}</ThemedText><ThemedText numberOfLines={2} style={styles.source}>原帖 · {item.postTitle} ›</ThemedText>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`取消收藏${item.author}的评论`} disabled={!enabled || busy} onPress={() => run(item.id)} style={styles.unsave}><SocialIcon name="starFilled" size={17} color={Brand.blueStrong} /><ThemedText style={styles.meta}>取消收藏</ThemedText></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`取消收藏${item.author}的评论`} disabled={!enabled || busy} onPress={() => run(item.id)} style={styles.unsave}><SocialIcon name="starFilled" size={17} color={night?.link ?? Brand.blueStrong} /><ThemedText style={styles.meta}>取消收藏</ThemedText></Pressable>
       </View>)}
       {next ? <Pressable accessibilityRole="button" accessibilityLabel="加载更多评论收藏" disabled={!enabled || busy} onPress={() => run()} style={styles.more}><ThemedText style={styles.source}>{busy ? '正在加载…' : '加载更多'}</ThemedText></Pressable> : null}
     </> : null}
     {busy ? <ThemedText accessibilityLiveRegion="polite" style={styles.meta}>正在核对收藏…</ThemedText> : null}
   </View>;
 }
-const styles = StyleSheet.create({
-  list: { paddingHorizontal: 8, paddingVertical: 16, gap: 12 }, item: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#EFF0F3', gap: 6 },
-  author: { flexDirection: 'row', alignItems: 'center', gap: 8 }, meta: { fontSize: 12, lineHeight: 20, color: '#657080', flexShrink: 1 }, body: { fontSize: 14, lineHeight: 23, color: '#303640' },
-  source: { fontSize: 12, lineHeight: 20, color: Brand.blueStrong }, open: { minHeight: 44, justifyContent: 'center', gap: 8 }, unsave: { minHeight: 44, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 6, paddingHorizontal: 6 },
+const sheets = byScheme(night => StyleSheet.create({
+  list: { paddingHorizontal: 8, paddingVertical: 16, gap: 12 }, item: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: night?.border ?? '#EFF0F3', gap: 6 },
+  author: { flexDirection: 'row', alignItems: 'center', gap: 8 }, meta: { fontSize: 12, lineHeight: 20, color: night?.muted ?? '#657080', flexShrink: 1 }, body: { fontSize: 14, lineHeight: 23, color: night?.ink ?? '#303640' },
+  source: { fontSize: 12, lineHeight: 20, color: night?.link ?? Brand.blueStrong }, open: { minHeight: 44, justifyContent: 'center', gap: 8 }, unsave: { minHeight: 44, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 6, paddingHorizontal: 6 },
   more: { minHeight: 44, justifyContent: 'center', alignItems: 'center' }, empty: { minHeight: 230, justifyContent: 'center', alignItems: 'center', gap: 12 },
-});
+}));

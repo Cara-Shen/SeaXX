@@ -9,17 +9,17 @@ import * as bodyTags from '../src/utils/body-tags.ts';
 import * as topicTags from '../src/utils/topic-tags.ts';
 import * as focused from '../src/utils/focused-request.ts';
 import * as profileSocial from '../src/utils/profile-social.ts';
-import { Brand } from '../src/constants/brand.ts';
+import { Brand, byScheme } from '../src/constants/brand.ts';
 const require = createRequire(import.meta.url);
 const turn = () => new Promise(resolve => setImmediate(resolve));
 function fixture(file, repo, overrides = {}) {
   const state = [], effects = [], visibility = new Map(); let cursor = 0, focus, qualified, stopped = 0;
   const hooks = { useState(initial) { const index = cursor++; if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial; return [state[index], next => state[index] = typeof next === 'function' ? next(state[index]) : next]; }, useRef(initial) { return hooks.useState(() => ({ current: initial }))[0]; }, useCallback: fn => fn, useEffect: fn => effects.push(fn) };
   const appState = { currentState: 'active', addEventListener(name, callback) { visibility.set(name, callback); return { remove: () => visibility.delete(name) }; } };
-  const native = { View: 'View', Pressable: 'Pressable', AppState: appState, Platform: { OS: 'ios' }, StyleSheet: { create: value => value, hairlineWidth: 1 } };
+  const native = { View: 'View', Pressable: 'Pressable', AppState: appState, Platform: { OS: 'ios' }, useColorScheme: () => 'light', StyleSheet: { create: value => value, hairlineWidth: 1 } };
   const routes = [];
   const dependencies = { react: hooks, 'react/jsx-runtime': require('react/jsx-runtime'), 'react-native': native,
-    'expo-router': { useFocusEffect: fn => focus = fn, router: { push: route => routes.push(route) } }, '@/constants/brand': { Brand },
+    'expo-router': { useFocusEffect: fn => focus = fn, router: { push: route => routes.push(route) } }, '@/constants/brand': { Brand, byScheme },
     '@/data/discovery-repository': { discoveryRepository: repo }, '@/utils/tag-recommendations': recommendation,
     '@/utils/body-references': references, '@/utils/body-tags': bodyTags, '@/utils/topic-tags': topicTags,
     '@/utils/focused-request': focused, '@/utils/profile-social': profileSocial,
@@ -38,6 +38,9 @@ test('tag suggestions are optional; expanding does not edit or transmit the draf
   const f = fixture('tag-suggestions.tsx', { searchTags: () => assert.fail('No prefix query') });
   const props = { title: 'Amazon经验', body: '普通正文', tags: [{ id: 'a', label: 'Amazon' }], cursor: 4, disabled: false, onChoose: tag => chosen = tag };
   let tree = f.render('TagSuggestions', props);
+  assert.ok(text(tree).includes('#Amazon'));
+  nodes(tree).find(node => node.props?.accessibilityLabel === '收起推荐标签').props.onPress();
+  tree = f.render('TagSuggestions', props);
   assert.ok(!text(tree).includes('#Amazon'));
   nodes(tree).find(node => node.props?.accessibilityLabel === '展开推荐标签').props.onPress();
   tree = f.render('TagSuggestions', props);

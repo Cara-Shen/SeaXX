@@ -1,12 +1,12 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useColorScheme, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/auth-context';
 import { credentialErrorMessage, isAccountGone, isInvalidCredentials } from '@/auth/credentials';
 import { MobileTopBar } from '@/components/product-ui';
 import { ThemedText } from '@/components/themed-text';
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme } from '@/constants/brand';
 import { supabase, verifyDeletionPassword } from '@/data/supabase';
 
 export default function DeleteAccount() {
@@ -17,6 +17,7 @@ export default function DeleteAccount() {
 }
 
 function DeletionForm({ uid, email }: { uid: string; email: string }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [verify, setVerify] = useState(false);
   const [includeMessages, setIncludeMessages] = useState(false);
   const [password, setPassword] = useState('');
@@ -108,37 +109,41 @@ function DeletionForm({ uid, email }: { uid: string; email: string }) {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {verify ? <>
           <ThemedText style={styles.title}>验证当前密码</ThemedText>
-          <ThemedText>确认后将永久注销 {email}，无法恢复。</ThemedText>
-          <TextInput accessibilityLabel="当前密码" placeholder="当前密码" secureTextEntry autoCapitalize="none" autoCorrect={false}
+          <ThemedText type="small" themeColor="textSecondary">将永久注销以下账号，无法恢复</ThemedText>
+          <ThemedText type="smallBold">{email}</ThemedText>
+          <View style={styles.card}><ThemedText type="small">删除账号、资料、帖子、自建活动和群聊及上传的图片。</ThemedText>
+            <ThemedText type="small">{includeMessages ? '同时删除我的评论、私信、群发言和主评论下的回复。对方发出的私信保留。' : '评论、私信和其他活动群发言保留，显示为已注销用户。'}</ThemedText></View>
+          <TextInput accessibilityLabel="当前密码" placeholder="当前密码" placeholderTextColor={styles.hint.color} secureTextEntry autoCapitalize="none" autoCorrect={false}
             autoComplete="current-password" editable={!busy} value={password} onChangeText={setPassword} style={styles.input} />
         </> : <>
           <ThemedText style={styles.title}>注销后无法恢复</ThemedText>
           <View style={styles.columns}>
             <View style={styles.card}><ThemedText style={styles.heading}>会删除</ThemedText><ThemedText>账号、个人资料、帖子、自己创建的活动和群聊，以及上传的图片。</ThemedText></View>
-            <View style={styles.card}><ThemedText style={styles.heading}>会保留</ThemedText><ThemedText>你在其他帖子下的评论、私信及其他活动群聊发言，作者显示为“已注销用户”。</ThemedText></View>
+            <View style={styles.card}><ThemedText style={styles.heading}>会保留</ThemedText><ThemedText>{includeMessages ? '对方发出的私信会保留。' : '你在其他帖子下的评论、私信及其他活动群聊发言，作者显示为“已注销用户”。'}</ThemedText></View>
           </View>
           <Pressable accessibilityRole="checkbox" aria-checked={includeMessages} accessibilityState={{ checked: includeMessages }}
             onPress={() => setIncludeMessages(value => !value)} style={styles.option}>
             <ThemedText>{includeMessages ? '☑' : '☐'}　同时删除我的评论和私信</ThemedText>
           </Pressable>
-          {includeMessages && <ThemedText>也会删除你的活动群聊发言，以及你的主评论下的回复。对方发出的私信会保留。</ThemedText>}
+          {includeMessages && <ThemedText>也会删除你的活动群聊发言。请注意，你的主评论下其他人的回复也会被删除。</ThemedText>}
         </>}
         {error ? <ThemedText accessibilityLiveRegion="polite" style={styles.error}>{error}</ThemedText> : null}
         <Pressable accessibilityRole="button" disabled={busy || (verify && !password)}
-          onPress={verify ? submit : () => setVerify(true)} style={[styles.button, (busy || (verify && !password)) && styles.disabled]}>
-          <ThemedText style={styles.buttonText}>{busy ? '正在处理…' : verify ? '确认永久注销' : '下一步'}</ThemedText>
+          onPress={verify ? submit : () => setVerify(true)} style={[styles.button, !verify && { backgroundColor: Brand.blue }, (busy || (verify && !password)) && styles.disabled]}>
+          <ThemedText style={[styles.buttonText, !verify && { color: Brand.onBlue }]}>{busy ? '正在处理…' : verify ? '确认永久注销' : '下一步，验证密码'}</ThemedText>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: 'white' }, fill: { flex: 1 }, content: { padding: 16, gap: 16 },
-  title: { fontSize: 22, lineHeight: 30, fontWeight: '700' }, columns: { flexDirection: 'row', gap: 8 },
-  card: { flex: 1, minWidth: 0, gap: 8, padding: 12, borderRadius: 14, backgroundColor: Brand.blueTint },
+const sheets = byScheme(night => StyleSheet.create({
+  root: { flex: 1, backgroundColor: night?.surface ?? 'white' }, fill: { flex: 1 }, content: { padding: 16, gap: 16 },
+  title: { fontSize: 22, lineHeight: 30, fontWeight: '700' }, columns: { gap: 10 },
+  card: { minWidth: 0, gap: 8, padding: 12, borderRadius: 14, backgroundColor: night?.inset ?? Brand.blueTint },
   heading: { fontSize: 16, fontWeight: '600' }, option: { minHeight: 48, justifyContent: 'center' },
-  input: { minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: '#A4B9BD', borderRadius: 10 },
+  hint: { color: night?.muted ?? '#73818C' },
+  input: { color: night?.ink ?? Brand.ink, minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: night?.border ?? '#A4B9BD', borderRadius: 10 },
   button: { minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: '#993B40', borderRadius: 12 },
-  buttonText: { color: 'white', fontWeight: '600' }, disabled: { opacity: 0.55 }, error: { color: '#993B40' },
-});
+  buttonText: { color: 'white', fontWeight: '600' }, disabled: { opacity: 0.55 }, error: { color: night?.danger ?? '#993B40' },
+}));

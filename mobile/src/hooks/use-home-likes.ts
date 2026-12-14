@@ -7,7 +7,7 @@ import { startFocusedRequest } from '@/utils/focused-request';
 import { createInteractionGate } from '@/utils/post-interactions';
 
 // HomeContent is account-keyed. Batch reads avoid one request per feed card.
-export function useHomeLikes(posts: PostPreview[] | null, accountId?: string) {
+export function useHomeLikes(posts: Pick<PostPreview, 'id'>[] | null, accountId?: string) {
   const [states, setStates] = useState(new Map<string, FeedLikeState>());
   const [ready, setReady] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);

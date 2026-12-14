@@ -1,19 +1,23 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { postMediaRepository } from '@/data/post-media-repository';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Night } from '@/constants/brand';
+import { useColorScheme, ActivityIndicator, Modal, Pressable, type GestureResponderEvent, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { imageCanvas } from '@/utils/image-viewer';
 import { ContentImage } from './product-ui';
 
-export function PostImagePreview({ uri, title, style, onOpen }: { uri: string; title: string; style?: StyleProp<ViewStyle>; onOpen?: () => void }) {
+export function PostImagePreview({ uri, title, style, initialRatio = 1, onOpen }: { initialRatio?: number; uri: string; title: string; style?: StyleProp<ViewStyle>; onOpen?: () => void }) {
+  const dark = useColorScheme() === 'dark';
   const [open, setOpen] = useState(false);
-  const [aspect, setAspect] = useState(1);
+  const [aspect, setAspect] = useState(Math.max(0.5, Math.min(2, initialRatio)));
+  const [started] = useState(() => Date.now());
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel="查看帖子大图" accessibilityHint="打开完整图片，可放大查看" onPress={() => { onOpen?.(); setOpen(true); }}>
-      <View style={[{ width: '100%', backgroundColor: '#F5F6F8' }, style, { aspectRatio: aspect }]}>
+      <View style={[{ width: '100%', backgroundColor: dark ? Night.inset : '#F5F6F8' }, style, StyleSheet.flatten(style)?.height == null && { aspectRatio: aspect }]}>
         <ContentImage uri={uri} label={`帖子图片：${title}`} contentFit="contain" onLoad={(width, height) => {
+          if (__DEV__) console.debug('帖子图片显示耗时 ms', Date.now() - started);
           if (width > 0 && height > 0) setAspect(Math.max(0.5, Math.min(2, width / height)));
         }} />
       </View>
@@ -29,8 +33,25 @@ function ImageViewer({ uri, title, onClose }: { uri: string; title: string; onCl
   const [zoom, setZoom] = useState(1);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [attempt, setAttempt] = useState(0);
-  const vertical = useRef<ScrollView>(null);
-  const horizontal = useRef<ScrollView>(null);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const gesture = useRef({ distance: 0, x: 0, y: 0, zoom, pan, moved: false });
+  const point = (event: GestureResponderEvent) => {
+    const [a = event.nativeEvent, b] = event.nativeEvent.touches;
+    return { distance: b ? Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) : 0,
+      x: b ? (a.pageX + b.pageX) / 2 : a.pageX, y: b ? (a.pageY + b.pageY) / 2 : a.pageY };
+  };
+  function move(event: GestureResponderEvent) {
+    if (!event.nativeEvent.touches.length) return;
+    const p = point(event), start = gesture.current;
+    if (!!p.distance !== !!start.distance) { gesture.current = { ...p, zoom, pan, moved: true }; return; }
+    const dx = p.x - start.x, dy = p.y - start.y;
+    if (!start.moved && !p.distance && Math.hypot(dx, dy) < 6) return;
+    start.moved = true;
+    const next = imageCanvas(size.width, size.height, start.distance ? start.zoom * p.distance / start.distance : start.zoom);
+    const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
+    setZoom(next.scale);
+    setPan({ x: clamp(start.pan.x + dx, (next.width - size.width) / 2), y: clamp(start.pan.y + dy, (next.height - size.height) / 2) });
+  }
   const canvas = imageCanvas(size.width, size.height, zoom);
   return <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose}>
     <SafeAreaProvider style={styles.root}>
@@ -40,19 +61,23 @@ function ImageViewer({ uri, title, onClose }: { uri: string; title: string; onCl
         <Pressable accessibilityRole="button" accessibilityLabel="关闭大图" onPress={onClose} style={styles.control}><Text style={styles.label}>关闭</Text></Pressable>
       </View>
       <View style={styles.viewport} onLayout={({ nativeEvent }) => setSize({ width: nativeEvent.layout.width, height: nativeEvent.layout.height })}>
-        {size.width > 0 && size.height > 0 ? <ScrollView key={`${zoom}:${size.width}:${size.height}`} ref={vertical} style={styles.viewport} nestedScrollEnabled contentInsetAdjustmentBehavior="never" showsVerticalScrollIndicator={false} onContentSizeChange={() => vertical.current?.scrollTo({ y: (canvas.height - size.height) / 2, animated: false })}>
-          <ScrollView ref={horizontal} horizontal nestedScrollEnabled contentInsetAdjustmentBehavior="never" style={{ width: size.width, height: canvas.height }} showsHorizontalScrollIndicator={false} onContentSizeChange={() => horizontal.current?.scrollTo({ x: (canvas.width - size.width) / 2, animated: false })}>
+        {size.width > 0 && size.height > 0 ? <View style={{ width: size.width, height: size.height, justifyContent: 'center', alignItems: 'center' }}
+          onStartShouldSetResponder={() => true}
+          onResponderGrant={event => { gesture.current = { ...point(event), zoom, pan, moved: event.nativeEvent.touches.length > 1 }; }}
+          onResponderStart={event => { if (event.nativeEvent.touches.length > 1) gesture.current = { ...point(event), zoom, pan, moved: true }; }}
+          onResponderMove={move} onResponderRelease={() => { if (!gesture.current.moved) onClose(); }}>
+          <View style={{ transform: [{ translateX: pan.x }, { translateY: pan.y }] }}>
             <ViewerImage key={attempt} uri={source} title={title} width={canvas.width} height={canvas.height} retrying={attempt > 0} onRetry={() => {
               if (renewing.current) return; renewing.current = true;
-              void postMediaRepository.renew(uri).then(next => { if (live.current) { setSource(next); setZoom(1); setAttempt(value => value + 1); } }, () => {}).finally(() => { renewing.current = false; });
+              void postMediaRepository.renew(uri).then(next => { if (live.current) { setSource(next); setPan({ x: 0, y: 0 }); setZoom(1); setAttempt(value => value + 1); } }, () => {}).finally(() => { renewing.current = false; });
             }} />
-          </ScrollView>
-        </ScrollView> : null}
+          </View>
+        </View> : null}
       </View>
       <View style={styles.tools}>
-        <Pressable accessibilityRole="button" accessibilityLabel="缩小图片" disabled={zoom <= 1} onPress={() => setZoom(value => Math.max(1, value - 1))} style={[styles.control, zoom <= 1 && styles.disabled]}><Text style={styles.label}>−</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="图片适应屏幕" onPress={() => setZoom(1)} style={styles.fit}><Text style={styles.label}>{zoom === 1 ? '适应屏幕' : `${zoom}× · 复位`}</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="放大图片" disabled={zoom >= 3} onPress={() => setZoom(value => Math.min(3, value + 1))} style={[styles.control, zoom >= 3 && styles.disabled]}><Text style={styles.label}>＋</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="缩小图片" disabled={zoom <= 1} onPress={() => { setPan({ x: 0, y: 0 }); setZoom(value => Math.max(1, value - 1)); }} style={[styles.control, zoom <= 1 && styles.disabled]}><Text style={styles.label}>−</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="图片适应屏幕" onPress={() => { setPan({ x: 0, y: 0 }); setZoom(1); }} style={styles.fit}><Text style={styles.label}>{zoom === 1 ? '适应屏幕' : `${Number(zoom.toFixed(1))}× · 复位`}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="放大图片" disabled={zoom >= 3} onPress={() => { setPan({ x: 0, y: 0 }); setZoom(value => Math.min(3, value + 1)); }} style={[styles.control, zoom >= 3 && styles.disabled]}><Text style={styles.label}>＋</Text></Pressable>
       </View>
     </SafeAreaView>
     </SafeAreaProvider>
@@ -62,7 +87,7 @@ function ImageViewer({ uri, title, onClose }: { uri: string; title: string; onCl
 function ViewerImage({ uri, title, width, height, retrying, onRetry }: { uri: string; title: string; width: number; height: number; retrying: boolean; onRetry: () => void }) {
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
   return <View style={{ width, height }}>
-    <Image source={uri} accessibilityLabel={`帖子图片：${title}`} contentFit="contain" cachePolicy={retrying ? 'none' : postMediaRepository.path(uri) ? 'memory' : 'disk'} style={StyleSheet.absoluteFill} onLoad={() => setPhase('ready')} onError={() => setPhase('error')} />
+    <Image source={retrying ? uri : postMediaRepository.source(uri)} accessibilityLabel={`帖子图片：${title}`} contentFit="contain" cachePolicy={retrying ? 'none' : postMediaRepository.path(uri) ? 'memory' : 'disk'} style={StyleSheet.absoluteFill} onLoad={() => setPhase('ready')} onError={() => setPhase('error')} />
     {phase !== 'ready' ? <View style={styles.status}>
       {phase === 'loading' ? <><ActivityIndicator color="#FFFFFF" /><Text style={styles.hint}>图片加载中…</Text></> : <><Text style={styles.hint}>图片加载失败</Text><Pressable accessibilityRole="button" accessibilityLabel="重试加载大图" onPress={onRetry} style={styles.control}><Text style={styles.label}>重试</Text></Pressable></>}
     </View> : null}

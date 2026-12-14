@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
-import { Brand } from '../src/constants/brand.ts';
+import { Brand, byScheme } from '../src/constants/brand.ts';
 import * as presentation from '../src/utils/post-presentation.ts';
 import * as references from '../src/utils/body-references.ts';
 const require = createRequire(import.meta.url);
@@ -11,10 +11,10 @@ function load(file) {
   const routes = [], offsets = [], module = { exports: {} };
   const compiled = ts.transpileModule(readFileSync(new URL('../src/components/' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   new Function('require', 'module', 'exports', compiled)(name => {
-    if (name === '@/constants/brand') return { Brand };
+    if (name === '@/constants/brand') return { Brand, byScheme };
     if (name === 'react/jsx-runtime') return require(name);
     if (name === 'react') return { useState: value => [value, value => offsets.push(value)] };
-    if (name === 'react-native') return { Platform: { OS: 'web' }, Text: 'Text', TextInput: 'Input', View: 'View', StyleSheet: { create: value => value, flatten: value => Object.assign({}, ...[value].flat(Infinity).filter(Boolean)), absoluteFill: { position: 'absolute' } } };
+    if (name === 'react-native') return { Platform: { OS: 'web' }, Text: 'Text', TextInput: 'Input', View: 'View', useColorScheme: () => 'light', StyleSheet: { create: value => value, flatten: value => Object.assign({}, ...[value].flat(Infinity).filter(Boolean)), absoluteFill: { position: 'absolute' } } };
     if (name === 'expo-router') return { router: { push: value => routes.push(value) } };
     if (name === './themed-text') return { ThemedText: 'Text' };
     if (name === '@/utils/post-presentation') return presentation;

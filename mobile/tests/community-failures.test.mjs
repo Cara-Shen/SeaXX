@@ -141,7 +141,7 @@ test('managed owned edits keep text, tags and cover in a single guarded request'
 test('mention-aware publication pairs post/event and notifications in one final RPC, including lost-response reconciliation', async () => {
   for (const method of ['publishPost', 'publishEvent']) for (const lostResponse of [false, true]) {
     const state = fixture({ lostResponse });
-    assert.equal(await state.repository[method](owner, { ...postInput, image: undefined, mentionsEnabled: true, startsAt: '2026-11-12 18:00', format: 'online' }), 'local-posts');
+    assert.equal(await state.repository[method](owner, { ...postInput, image: undefined, mentionsEnabled: true, startsAt: '2096-11-12 18:00', format: 'online' }), 'local-posts');
     assert.equal(state.calls.filter(call => call.action === 'mentionPublish').length, 1);
     assert.equal(state.calls.some(call => call.action === 'update'), false); assertNoCleanup(state.calls);
   }
@@ -161,14 +161,14 @@ test('mention-aware owned edits atomically carry cover/text/taxonomy and never f
 test('event poster failures stop before creating canonical event or post records', async () => {
   for (const options of [{ imageReadFailure: true }, { imageNotFound: true }, { invalidImage: true }]) {
     const state = fixture(options);
-    await assert.rejects(state.repository.publishEvent(owner, { ...postInput, startsAt: '2026-11-12 18:00', format: 'online' }));
+    await assert.rejects(state.repository.publishEvent(owner, { ...postInput, startsAt: '2096-11-12 18:00', format: 'online' }));
     assert.equal(state.rows.posts, null); assert.equal(state.rows.events, null);
     assert.equal(state.calls.some(call => call.action === 'upload'), false);
   }
 });
 test('event posters use existing owned media storage and byte-derived image metadata before publication', async () => {
   const state = fixture();
-  const id = await state.repository.publishEvent(owner, { ...postInput, startsAt: '2026-11-12 18:00', format: 'online' });
+  const id = await state.repository.publishEvent(owner, { ...postInput, startsAt: '2096-11-12 18:00', format: 'online' });
   assert.equal(id, 'local-posts');
   const upload = state.calls.find(call => call.action === 'upload');
   assert.equal(upload.config.contentType, 'image/png');
@@ -180,7 +180,7 @@ test('event posters use existing owned media storage and byte-derived image meta
 test('text post/event persist distinct cover copy; photos ignore dormant cover copy', async () => {
   for (const method of ['publishPost', 'publishEvent']) {
     const state = fixture();
-    await state.repository[method](owner, { ...postInput, image: undefined, coverText: '  封面钩子  ', startsAt: '2026-11-12 18:00', format: 'online' });
+    await state.repository[method](owner, { ...postInput, image: undefined, coverText: '  封面钩子  ', startsAt: '2096-11-12 18:00', format: 'online' });
     assert.equal(state.rows.posts.cover_text, '封面钩子');
     assert.equal(state.rows.posts.title, postInput.title); assert.equal(state.rows.posts.body, postInput.body);
     assert.equal(state.rows.posts.status, 'published');
@@ -309,12 +309,13 @@ test('upload failure never publishes or performs unsafe cleanup', async () => {
   assert.equal(state.calls.some(call => call.action === 'update'), false);
 });
 test('event publication requires both canonical event and linked post, not partial success', async () => {
-  const input = { ...postInput, startsAt: '2026-11-12 18:00', format: 'online', onlineUrl: 'https://example.com', locationName: '', region: '', registrationUrl: '' };
+  const input = { ...postInput, startsAt: '2096-11-12 18:00', format: 'online', onlineUrl: 'https://example.com', locationName: '', region: '', registrationUrl: '' };
   const complete = fixture({ lostResponse: true });
   assert.equal(await complete.repository.publishEvent(owner, input), 'local-posts'); assertNoCleanup(complete.calls);
   const partial = fixture({ partialEvent: true });
   await assert.rejects(partial.repository.publishEvent(owner, input), PublicationUnconfirmedError);
-  assert.equal(partial.rows.posts.status, 'published'); assert.equal(partial.rows.events.status, 'draft'); assertNoCleanup(partial.calls);
+  assert.equal(partial.rows.posts.status, 'draft'); assert.equal(partial.rows.events.status, 'draft');
+  assert.ok(!partial.calls.some(call => call.table === 'posts' && call.action === 'update')); assertNoCleanup(partial.calls);
   assert.equal(await partial.repository.isPublicationConfirmed('other', { postId: 'local-posts', eventId: 'local-events' }), false);
 });
 test('actual profile save/clear uses canonical returned bio and leaves caller draft intact', async () => {
@@ -353,7 +354,7 @@ test('post/event multi-images retain cover order, owned immutable paths and one 
   const images = [{ uri: 'local-cover', width: 600, height: 800 }, { uri: 'local-second', width: 1000, height: 600 }];
   for (const method of ['publishPost', 'publishEvent']) {
     const state = fixture();
-    await state.repository[method](owner, { ...postInput, image: undefined, images, startsAt: '2026-11-12 18:00', format: 'online' });
+    await state.repository[method](owner, { ...postInput, image: undefined, images, startsAt: '2096-11-12 18:00', format: 'online' });
     const uploads = state.calls.filter(call => call.action === 'upload');
     const media = state.calls.find(call => call.table === 'post_media' && call.action === 'insert');
     assert.equal(uploads.length, 2); assert.equal(new Set(uploads.map(row => row.path)).size, 2);

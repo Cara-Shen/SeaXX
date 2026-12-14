@@ -16,10 +16,12 @@ add('react/jsx-runtime', 'node_modules/react/cjs/react-jsx-runtime.development.j
 add('react-dom', 'node_modules/react-dom/cjs/react-dom.development.js');
 add('react-dom/client', 'node_modules/react-dom/cjs/react-dom-client.development.js');
 add('scheduler', 'node_modules/scheduler/cjs/scheduler.development.js');
-for (const name of ['post-report', 'post-interactions', 'focused-request', 'direct-messaging', 'messaging-request', 'comment-discussion', 'display-name']) add('@/utils/' + name, 'src/utils/' + name + '.ts', true);
+for (const name of ['moderation','post-report', 'post-interactions', 'focused-request', 'direct-messaging', 'messaging-request', 'comment-discussion', 'display-name']) add('@/utils/' + name, 'src/utils/' + name + '.ts', true);
 add('./direct-messaging.ts', 'src/utils/direct-messaging.ts', true);
 add('@/data/post-report-repository', 'src/data/post-report-repository.ts', true);
 add('@/data/comment-discussion-repository', 'src/data/comment-discussion-repository.ts', true);
+add('./report-reasons','src/components/report-reasons.tsx',true);
+add('history', 'src/app/safety-history.tsx', true);
 add('panel', 'src/components/post-report-panel.tsx', true);
 add('toast', 'src/components/report-toast.tsx', true);
 const harness = `
@@ -32,11 +34,11 @@ const comment='55555555-5555-4555-8555-555555555555';
 const view=({children})=>h('div',null,children),text=({children,accessibilityLiveRegion})=>h('span',{'aria-live':accessibilityLiveRegion},children);
 const press=({children,onPress,disabled,accessibilityLabel})=>h('button',{onClick:onPress,disabled,'aria-label':accessibilityLabel},children);
 const modal=({visible,children,onDismiss})=>{const previous=React.useRef(visible);React.useEffect(()=>{if(previous.current&&!visible)onDismiss?.();previous.current=visible;},[visible,onDismiss]);return visible?h('div',{role:'dialog'},children):null;};
-mocks['react-native']={View:view,ScrollView:view,KeyboardAvoidingView:view,Modal:modal,Pressable:press,TextInput:({value,onChangeText,editable,accessibilityLabel})=>h('textarea',{value,onChange:e=>onChangeText(e.target.value),disabled:editable===false,'aria-label':accessibilityLabel}),Platform:{OS:'web'},StyleSheet:{create:x=>x}};
+mocks['react-native']={useColorScheme:()=> 'light',View:view,ScrollView:view,KeyboardAvoidingView:view,Modal:modal,Pressable:press,TextInput:({value,onChangeText,editable,accessibilityLabel})=>h('textarea',{value,onChange:e=>onChangeText(e.target.value),disabled:editable===false,'aria-label':accessibilityLabel}),Platform:{OS:'web'},StyleSheet:{create:x=>x}};
 mocks['react-native-safe-area-context']={SafeAreaView:view};
 mocks['expo-modules-core']={uuid:{v4:()=> '44444444-4444-4444-8444-'+String(++tokens).padStart(12,'0')}};
 mocks['./themed-text']={ThemedText:text};
-mocks['./product-ui']={PrimaryButton:({label,onPress,disabled})=>h('button',{onClick:onPress,disabled},label)};
+mocks['./product-ui']={Chip:press,PrimaryButton:({label,onPress,disabled})=>h('button',{onClick:onPress,disabled},label)};
 function row(params,actor){return {id:params.p_report_id,reporter_id:actor,post_id:params.p_post_id??post,comment_id:params.p_comment_id,reason_code:'community_post',details:params.p_reason,status:'submitted',created_at:'2026-10-11T12:00:00Z'};}
 submit=async(params,actor)=>({data:row(params,actor),error:null});
 mocks['./supabase']={supabase:{rpc(name,params){const actor=owner;calls.push({name,params,actor});return {retry(value){if(value!==false)throw Error('Automatic retry');return this;},abortSignal(){return this;},then(yes,no){return Promise.resolve().then(()=>{
@@ -59,8 +61,9 @@ document.getElementById('run').onclick=async()=>{
  document.getElementById('run').disabled=true;
  try{
   await step(draw);expect(writes().length===0&&button('提交举报').disabled,'打开只检查服务，空原因不能提交');
+  await step(()=>button('垃圾广告').click());expect(input().value==='垃圾广告'&&!button('提交举报').disabled,'点选原因可直接提交');
   await step(()=>fill('字'.repeat(501)));await step(()=>button('提交举报').click());
-  expect(writes().length===0&&!input().disabled&&body().includes('1–500'),'过长原因本地拦截并保留可编辑输入');
+  expect(writes().length===0&&!input().disabled&&button('提交举报').disabled&&body().includes('精简至 500'),'过长原因本地拦截并保留可编辑输入');
   await step(()=>fill('仅本机合成举报'));await step(()=>button('关闭帖子举报').click());await step(()=>{visible=true;draw();});
   expect(input().value==='仅本机合成举报'&&writes().length===0,'关闭重开保留本次原因，不隐式提交');
   let reject;submit=()=>new Promise((yes,no)=>{reject=no;});await step(()=>{button('提交举报').click();button('提交举报')?.click();});
@@ -90,6 +93,21 @@ document.getElementById('run').onclick=async()=>{
   submit=async()=>{throw Error('lost');};await step(()=>button('提交举报').click());expect(notices===0&&visible,'未确认举报不收起表单或显示成功浮窗');
   submit=async(params,actor)=>({data:row(params,actor),error:null});await step(()=>button('重试本次举报').click());expect(notices===1&&!visible&&body().includes('举报已收到'),'准确回执后先关闭表单，再只显示一次浮窗');
   const beforeReopen=writes().length;await step(()=>{visible=true;draw();});expect(notices===1&&writes().length===beforeReopen&&body().includes('回执'),'再开仍可读回执，不重复通知或提交');
+  let blocked=[{profile_id:ownerA,display_name:'小屿'},{profile_id:post,display_name:'alex'}],unblocked=[];
+  mocks['expo-router']={useLocalSearchParams:()=>({mode:'blocks'}),useFocusEffect:fn=>React.useEffect(fn,[fn])};
+  mocks['@/auth/auth-context']={useAuth:()=>({session:{user:{id:ownerB}}})};
+  mocks['@/components/themed-text']=mocks['./themed-text'];
+  mocks['@/components/product-ui']={...mocks['./product-ui'],Screen:view,MobileTopBar:view,LoadingState:view};
+  mocks['@/components/social-icon']={SocialIcon:()=>null};
+  mocks['@/data/moderation-repository']={moderationRepository:{blocks:async()=>blocked}};
+  mocks['@/data/messaging-repository']={messagingRepository:{block:async(id,value)=>{if(value!==false)throw Error('unexpected block');unblocked.push(id);blocked=blocked.filter(r=>r.profile_id!==id);}}};
+  await step(()=>root.render(h(require('history').default)));
+  const initials=()=>[...document.querySelectorAll('#screen button span')].map(e=>e.textContent);
+  expect(initials().includes('小')&&initials().includes('A')&&body().includes('已拉黑 · 2 人'),'黑名单按昵称显示中文或大写首字头像，无需额外读取资料');
+  await step(()=>button('解除拉黑，小屿').click());await step(()=>button('取消').click());
+  expect(!unblocked.length&&!button('确认解除拉黑'),'取消解除不会改动名单');
+  await step(()=>button('解除拉黑，alex').click());await step(()=>button('确认解除拉黑').click());
+  expect(unblocked.length===1&&unblocked[0]===post&&body().includes('小屿')&&!body().includes('alex')&&body().includes('已拉黑 · 1 人'),'确认仅解除所选用户并更新人数');
   document.getElementById('status').textContent='全部 '+checks+' 项举报组件检查通过（真实 React/仓库，本机传输模拟，非云端/真机验收）';
  }catch(error){document.getElementById('status').textContent='失败：'+error.message;}
 };

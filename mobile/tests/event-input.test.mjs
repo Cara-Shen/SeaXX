@@ -44,7 +44,7 @@ test('fractional-hour offsets work across the future Android/shared client path'
 
 test('online participation and registration are stored independently', () => {
   const result = inTimezone('UTC', 'prepareEventDetails', {
-    startsAt: '2026-11-12 18:30', format: 'online', onlineUrl: ' https://meeting.example/room ', registrationUrl: 'https://signup.example/event',
+    startsAt: '2096-11-12 18:30', format: 'online', onlineUrl: ' https://meeting.example/room ', registrationUrl: 'https://signup.example/event',
   });
   assert.deepEqual(result.errors, {});
   assert.equal(result.data.onlineUrl, 'https://meeting.example/room');
@@ -53,10 +53,10 @@ test('online participation and registration are stored independently', () => {
 });
 
 test('optional links stay optional and hidden online values are not persisted', () => {
-  const online = inTimezone('UTC', 'prepareEventDetails', { startsAt: '2026-11-12 18:30', format: 'online' });
+  const online = inTimezone('UTC', 'prepareEventDetails', { startsAt: '2096-11-12 18:30', format: 'online' });
   assert.equal(online.data.onlineUrl, null);
   assert.equal(online.data.registrationUrl, null);
-  const offline = inTimezone('UTC', 'prepareEventDetails', { startsAt: '2026-11-12 18:30', format: 'in_person', locationName: '  Los Angeles  ', onlineUrl: 'javascript:alert(1)' });
+  const offline = inTimezone('UTC', 'prepareEventDetails', { startsAt: '2096-11-12 18:30', format: 'in_person', locationName: '  Los Angeles  ', onlineUrl: 'javascript:alert(1)' });
   assert.equal(offline.data.onlineUrl, null);
   assert.equal(offline.data.locationName, 'Los Angeles');
 });

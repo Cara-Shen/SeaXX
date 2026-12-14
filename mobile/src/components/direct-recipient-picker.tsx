@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useColorScheme, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { Brand } from '@/constants/brand';
+import { Brand, byScheme } from '@/constants/brand';
 import { contentRepository } from '@/data/content-repository';
 import { messagingRepository, MessageRejectedError, newMessageToken } from '@/data/messaging-repository';
 import { chatMediaRepository } from '@/data/chat-media-repository';
@@ -17,6 +17,7 @@ export type SharePeer = { id: string; name: string };
 export function DirectRecipientPicker({ ownerId, body, source, initialPeer, onClose, onSent }: {
   ownerId: string; body?: string; source?: DirectMessage; initialPeer?: SharePeer; onClose: () => void; onSent?: () => void;
 }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [query, setQuery] = useState(''), debounced = useDebouncedValue(query);
   const [peers, setPeers] = useState<SharePeer[]>([]), [selected, setSelected] = useState<SharePeer | null>(initialPeer ?? null);
   const [loading, setLoading] = useState(true), [listError, setListError] = useState<string | null>(null), [revision, setRevision] = useState(0);
@@ -87,6 +88,6 @@ export function DirectRecipientPicker({ ownerId, body, source, initialPeer, onCl
     </View>
   </SafeAreaView></SafeAreaProvider></Modal>;
 }
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' }, search: { minHeight: 48, marginHorizontal: 16, marginVertical: 8, borderRadius: 14, paddingHorizontal: 14, backgroundColor: '#F4F7F8', fontSize: 15, color: Brand.ink }, list: { paddingHorizontal: 16, paddingVertical: 12, gap: 8, flexGrow: 1 }, section: { color: '#8993A3', fontSize: 12, lineHeight: 20, marginBottom: 6 }, peer: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#EFF2F4' }, name: { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 23, fontWeight: '500' }, check: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: '#CCD7DC', alignItems: 'center', justifyContent: 'center' }, checked: { backgroundColor: Brand.blueStrong, borderColor: Brand.blueStrong }, checkLabel: { color: '#FFFFFF', fontSize: 16, lineHeight: 20 }, footer: { padding: 16, gap: 10 }, send: { minHeight: 48, padding: 12, borderRadius: 16, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' }, sendLabel: { fontSize: 15, lineHeight: 23, color: Brand.onBlue, fontWeight: '600' }, disabled: { opacity: 0.4 }, warningActions: { flexDirection: 'row', gap: 10 }, warningButton: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-});
+const sheets = byScheme(night => StyleSheet.create({
+  root: { flex: 1, backgroundColor: night?.surface ?? '#FFFFFF' }, search: { minHeight: 48, marginHorizontal: 16, marginVertical: 8, borderRadius: 14, paddingHorizontal: 14, backgroundColor: night?.inset ?? '#F4F7F8', fontSize: 15, color: night?.ink ?? Brand.ink }, list: { paddingHorizontal: 16, paddingVertical: 12, gap: 8, flexGrow: 1 }, section: { color: night?.muted ?? '#8993A3', fontSize: 12, lineHeight: 20, marginBottom: 6 }, peer: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: night?.border ?? '#EFF2F4' }, name: { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 23, fontWeight: '500' }, check: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: night?.border ?? '#CCD7DC', alignItems: 'center', justifyContent: 'center' }, checked: { backgroundColor: Brand.blueStrong, borderColor: night?.link ?? Brand.blueStrong }, checkLabel: { color: '#FFFFFF', fontSize: 16, lineHeight: 20 }, footer: { padding: 16, gap: 10 }, send: { minHeight: 48, padding: 12, borderRadius: 16, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' }, sendLabel: { fontSize: 15, lineHeight: 23, color: Brand.onBlue, fontWeight: '600' }, disabled: { opacity: 0.4 }, warningActions: { flexDirection: 'row', gap: 10 }, warningButton: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+}));

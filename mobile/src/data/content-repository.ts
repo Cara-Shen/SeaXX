@@ -14,7 +14,7 @@ import { fixturePostSearch, validatePostSearch, type PostSearchOptions } from '@
 import { postMediaRepository } from './post-media-repository';
 
 export type FeedView = 'recommended' | 'local' | 'following';
-export type FeedOptions = { view: FeedView; region?: string; accountId?: string };
+export type FeedOptions = { view: FeedView; region?: string; latest?: boolean; accountId?: string };
 
 export type SearchResultKind = 'post' | 'organization' | 'profile' | 'tool' | 'event';
 
@@ -84,6 +84,7 @@ type PersonRow = {
 };
 
 type EventRow = {
+  updated_at?: string;
   id: string;
   title: string;
   starts_at: string;
@@ -101,7 +102,7 @@ function mapPerson(row: PersonRow): PublicPerson {
 }
 
 function mapEvent(row: EventRow, postId?: string): CommunityEvent {
-  return { id: row.id, postId, title: row.title, startsAt: row.starts_at, timezone: row.timezone, format: row.format, location: row.location_name ?? '', region: row.region ?? '', onlineUrl: row.online_url ?? undefined, registrationUrl: row.registration_url ?? undefined };
+  return { id: row.id, postId, updatedAt: row.updated_at, title: row.title, startsAt: row.starts_at, timezone: row.timezone, format: row.format, location: row.location_name ?? '', region: row.region ?? '', onlineUrl: row.online_url ?? undefined, registrationUrl: row.registration_url ?? undefined };
 }
 
 type PostMediaRow = {
@@ -287,7 +288,7 @@ const fixtureRepository: ContentRepository = {
 
 const postSelection = 'id, author_id, status, content_type, title, body, published_at, updated_at, profiles!posts_author_id_fkey(display_name, region), topics!posts_primary_topic_code_fkey(label_zh), post_tags(tags(label))';
 const personSelection = 'id, display_name, role_title, region, industry, bio, expertise_summary';
-const eventSelection = 'id, title, starts_at, timezone, format, location_name, region, online_url, registration_url';
+const eventSelection = 'id, updated_at, title, starts_at, timezone, format, location_name, region, online_url, registration_url';
 const eventPostSelection = 'posts!posts_event_id_fkey(id, status, published_at)';
 const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
@@ -349,14 +350,14 @@ const supabaseRepository: ContentRepository = {
   async listHomePosts(options = { view: 'recommended' }) {
     if (options.view === 'local' && !options.region?.trim()) return [];
     if (options.view === 'following' && !options.accountId) return [];
-    if (options.view === 'recommended') {
+    if (options.view === 'recommended' && !options.latest) {
       const rankedIds = await recommendationRepository.postIds(options.accountId);
       if (rankedIds !== null) {
         if (!rankedIds.length) return [];
         const { data, error } = await supabase!.from('posts').select(postSelection).eq('status', 'published').in('id', rankedIds);
         if (error) throw Error('推荐内容读取失败，请重试。');
         const visible = orderRecommendedPosts((data ?? []) as unknown as PostRow[], rankedIds);
-        return attachPostPresentation(visible.map(mapPost));
+        return attachPostCovers(visible.map(mapPost));
       }
     }
     const ids = await supabase!.rpc('community_feed_post_ids', { p_view: options.view, p_region: options.region ?? '', p_limit: 30 });
@@ -378,13 +379,13 @@ const supabaseRepository: ContentRepository = {
     }
     const { data, error } = await query;
     if (error) throw new Error(error.message);
-    return attachPostPresentation(((data ?? []) as unknown as PostRow[]).map(mapPost));
+    return attachPostCovers(((data ?? []) as unknown as PostRow[]).map(mapPost));
   },
   async getPost(id, withMedia = true) {
     const { data, error } = await supabase!.from('posts').select(`${postSelection}, events!posts_event_id_fkey(${eventSelection})`).eq('id', id).maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return null;
-    const [post] = await attachPostPresentation([mapPost(data as unknown as PostRow)], withMedia);
+    const [post] = await attachPostCovers([mapPost(data as unknown as PostRow)], withMedia);
     return post;
   },
   async getResource(id) {

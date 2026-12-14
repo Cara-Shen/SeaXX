@@ -6,7 +6,7 @@
 import '@/global.css';
 
 import { Platform } from 'react-native';
-import { Brand } from './brand';
+import { Brand, Night } from './brand';
 
 export const Colors = {
   light: {
@@ -27,21 +27,21 @@ export const Colors = {
     yellowSoft: Brand.yellowSoft,
   },
   dark: {
-    text: '#F3F5F4',
-    background: '#101613',
-    backgroundElement: '#19211D',
-    backgroundSelected: '#263A31',
-    textSecondary: '#ABB7B1',
+    text: Night.ink,
+    background: Night.canvas,
+    backgroundElement: Night.surface,
+    backgroundSelected: Night.inset,
+    textSecondary: Night.muted,
     primary: Brand.blue,
-    primaryStrong: Brand.blue,
-    primarySoft: '#1B3357',
+    primaryStrong: Night.link,
+    primarySoft: Night.tint,
     onPrimary: Brand.onBlue,
-    border: '#303A35',
-    accent: '#FF948A',
-    accentSoft: '#4A2928',
-    error: '#FFB4A8',
-    lavenderSoft: '#2D293C',
-    yellowSoft: '#3C3520',
+    border: Night.border,
+    accent: Brand.yellow,
+    accentSoft: Night.warm,
+    error: Night.danger,
+    lavenderSoft: Night.inset,
+    yellowSoft: Night.warm,
   },
 } as const;
 

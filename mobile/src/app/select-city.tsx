@@ -1,6 +1,7 @@
+import { byScheme } from '@/constants/brand';
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { useColorScheme, Keyboard, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CityPicker } from '@/components/city-picker';
@@ -8,6 +9,7 @@ import { useHomeRegion } from '@/components/home-region';
 import { MobileTopBar } from '@/components/product-ui';
 
 export default function SelectCityScreen() {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const { city, selectCity } = useHomeRegion();
   const closed = useRef(false);
   const close = () => {
@@ -29,4 +31,4 @@ export default function SelectCityScreen() {
   </SafeAreaView>;
 }
 
-const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: '#FFFFFF' } });
+const sheets = byScheme(night => StyleSheet.create({ root: { flex: 1, backgroundColor: night?.surface ?? '#FFFFFF' } }));

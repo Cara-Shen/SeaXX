@@ -1,3 +1,4 @@
+import { useTheme } from '@/hooks/use-theme';
 import { SymbolView } from 'expo-symbols';
 
 export type SocialIconName = 'search' | 'back' | 'share' | 'heart' | 'heartFilled' | 'star' | 'starFilled' | 'comment' | 'hide' | 'eye' | 'edit' | 'image' | 'plus' | 'settings' | 'more' | 'camera' | 'lock' | 'person' | 'pin' | 'trash' | 'calendar' | 'drafts' | 'location' | 'clear' | 'chevronDown';
@@ -31,6 +32,7 @@ const symbols = {
   plus: { ios: 'plus.circle', android: 'add_circle_outline', web: 'add_circle_outline' },
 } as const;
 
-export function SocialIcon({ name, size = 24, color = '#14233B' }: SocialIconProps) {
-  return <SymbolView name={symbols[name]} size={size} tintColor={color} />;
+export function SocialIcon({ name, size = 24, color }: SocialIconProps) {
+  const theme = useTheme();
+  return <SymbolView name={symbols[name]} size={size} tintColor={color ?? theme.text} />;
 }

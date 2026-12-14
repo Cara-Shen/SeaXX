@@ -23,10 +23,14 @@ export function resolveCoverStyle(value: unknown, seed: string): CoverStyle {
 export function coverTitle(value: string) {
   return Array.from(value.trim().replace(/\s+/gu, ' ')).slice(0, coverTextLimit).join('');
 }
-export function coverTypography(title: string, width: number) {
-  const count = Array.from(coverTitle(title)).length;
-  const scale = Math.max(64, width) / 320;
-  // The narrowest template leaves70% for copy; fit all80 characters in6 lines.
-  const fontSize = (count > 42 ? Math.min(23, 224 / Math.ceil(count / 6)) : count > 22 ? 28 : 34) * scale;
+export function coverTypography(title: string, width: number, variant: CoverStyle = 'collage', height = width) {
+  const count = Math.max(1, Array.from(coverTitle(title)).length);
+  const available = width * (variant === 'paper' || variant === 'pool' ? 0.8 : 0.7);
+  const vertical = height * (variant === 'paper' ? 0.76 : variant === 'note' ? 0.72 : 0.64);
+  let best = 0;
+  for (let rows = 1; rows <= 6; rows++) {
+    best = Math.max(best, Math.min(available / Math.ceil(count / rows), vertical / (rows * 1.42)));
+  }
+  const fontSize = Math.min(34 * width / 320, best * 0.92);
   return { fontSize, lineHeight: fontSize * 1.42 };
 }

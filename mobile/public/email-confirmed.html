@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SeaXX 邮箱验证</title>
+<style>
+body{display:grid;place-items:center;min-height:95vh;background:#f3fafb;color:#14233b;font:16px/1.7 system-ui;margin:0}main{background:white;padding:2rem;max-width:24rem;border-radius:1.4rem;margin:1rem}strong,a{color:#126b78}a{display:inline-block;background:#58c9d5;color:#123c43;padding:.7rem 1.4rem;border-radius:2rem;text-decoration:none}h1{font-size:1.45rem}
+</style></head>
+<body><main><strong>SeaXX</strong><h1 id="result">请返回手机确认登录</h1>
+<p id="guide">在手机打开 SeaXX，使用注册邮箱和密码登录。如果仍提示未验证，请使用最新邮件中的链接。</p>
+<a href="seaxx://sign-in">在手机打开 SeaXX</a></main>
+<script>
+(() => {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const query = new URLSearchParams(location.search);
+  history.replaceState(null, '', location.pathname);
+  const failed = [hash, query].some(params => params.has('error') || params.has('error_code'));
+  if (failed) {
+    document.getElementById('result').textContent = '验证链接已失效或无法使用';
+    document.getElementById('guide').textContent = '如果之前已经验证，请直接在手机登录。否则请使用最新的验证邮件。';
+  } else if (hash.get('type') === 'signup' && hash.get('access_token')) {
+    document.getElementById('result').textContent = '邮箱已验证';
+  }
+})();
+</script></body></html>

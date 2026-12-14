@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Brand } from '@/constants/brand';
+import { useColorScheme, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Brand, byScheme } from '@/constants/brand';
 import { mentionRepository, type MentionPerson } from '@/data/mention-repository';
 import { useDebouncedValue } from '@/hooks/use-content';
 import { activeMention, type MentionToken } from '@/utils/body-mentions';
@@ -16,6 +16,7 @@ export function MentionSuggestions({ body, references, selection, service, disab
   onVisibilityChange?: (visible: boolean) => void;
   notify?: boolean;
 }) {
+  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const token = activeMention(body, references, selection);
   const key = token ? `${token.start}:${token.end}:${token.query}` : '';
   const prefix = token?.query ?? '';
@@ -50,10 +51,10 @@ export function MentionSuggestions({ body, references, selection, service, disab
     <ThemedText style={styles.note}>{notify ? '选定后关联主页，发布后发送站内提醒' : '选定后关联主页，仅自己可见时不发送提醒'}</ThemedText>
   </View>;
 }
-const styles = StyleSheet.create({
-  root: { backgroundColor: Brand.blueTint, borderRadius: 16, paddingHorizontal: 12, paddingBottom: 10, borderWidth: 1, borderColor: Brand.blueBorder }, heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 14, lineHeight: 22, fontWeight: '600', color: Brand.ink }, close: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' }, closeText: { fontSize: 12, color: Brand.blueStrong },
-  person: { minHeight: 58, flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Brand.blueBorder }, identity: { flex: 1, minWidth: 0 }, name: { fontSize: 14, lineHeight: 22, fontWeight: '600', color: Brand.ink }, hint: { fontSize: 12, lineHeight: 19, color: '#697D83' }, mutual: { fontSize: 11, lineHeight: 18, color: Brand.blueStrong },
-  status: { minHeight: 44, justifyContent: 'center' }, note: { fontSize: 11, lineHeight: 18, color: '#697D83', paddingTop: 4 }, pressed: { opacity: 0.6 },
+const sheets = byScheme(night => StyleSheet.create({
+  root: { backgroundColor: night?.inset ?? Brand.blueTint, borderRadius: 16, paddingHorizontal: 12, paddingBottom: 10, borderWidth: 1, borderColor: night?.border ?? Brand.blueBorder }, heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { fontSize: 14, lineHeight: 22, fontWeight: '600', color: night?.ink ?? Brand.ink }, close: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' }, closeText: { fontSize: 12, color: night?.link ?? Brand.blueStrong },
+  person: { minHeight: 58, flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: night?.border ?? Brand.blueBorder }, identity: { flex: 1, minWidth: 0 }, name: { fontSize: 14, lineHeight: 22, fontWeight: '600', color: night?.ink ?? Brand.ink }, hint: { fontSize: 12, lineHeight: 19, color: night?.muted ?? '#697D83' }, mutual: { fontSize: 11, lineHeight: 18, color: night?.link ?? Brand.blueStrong },
+  status: { minHeight: 44, justifyContent: 'center' }, note: { fontSize: 11, lineHeight: 18, color: night?.muted ?? '#697D83', paddingTop: 4 }, pressed: { opacity: 0.6 },
   people: { maxHeight: 174, flexShrink: 1 },
-});
+}));
