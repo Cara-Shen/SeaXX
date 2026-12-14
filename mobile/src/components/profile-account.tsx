@@ -303,7 +303,6 @@ function ProfileAccount({ editor }: { editor: boolean }) {
             {fieldRow('expertiseSummary', '经验简介', <Field label="经验简介" placeholder="用几句话说明你的专业经验" value={draft.expertiseSummary} onChangeText={(value) => update('expertiseSummary', value)} editable={!accountBusy} multiline maxLength={1200} />)}
           </View>
           {message ? <ActionNotice message={message} /> : null}
-          <Pressable accessibilityRole="button" style={styles.cancelAction} disabled={accountBusy} onPress={() => requestCancel()}><ThemedText themeColor="primary" style={styles.centerAction}>取消编辑</ThemedText></Pressable>
         </View>}
       </ScrollView>
       <UnsavedChangesDialog visible={pendingCancel || pendingAction !== null} description="离开后，这次未保存的修改不会保留。" onContinue={() => { setPendingCancel(false); setPendingAction(null); }} onDiscard={() => { if (!saving.current && !picking.current) { clearRegistrationPhoto(); setExiting(true); } }} />
@@ -472,7 +471,5 @@ const sheets = byScheme(night => StyleSheet.create({
   profile: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   name: { fontSize: 24, lineHeight: 32, fontWeight: '700', color: night?.ink ?? '#20252D' },
   editRow: { minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: night?.border ?? Brand.blueBorder, backgroundColor: 'rgba(255,255,255,0.65)', flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  centerAction: { textAlign: 'center' },
-  cancelAction: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   postTitle: { fontSize: 13, lineHeight: 20, color: night?.ink ?? '#434B58', paddingHorizontal: 2 },
 }));

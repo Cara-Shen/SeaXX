@@ -31,7 +31,7 @@ function History({ owner, blocks }: { owner?: string; blocks: boolean }) {
     setError(''); setRows(null);
     const fetch = async () => blocks
       ? (await moderationRepository.blocks()).map(r => ({ id: r.profile_id, title: r.display_name?.trim() || `用户 · ${r.profile_id.slice(0, 8)}` }))
-      : (await moderationRepository.receipts()).map(r => ({ id: r.report_id, time: new Date(r.created_at).toLocaleString('zh-CN'), reason: r.reason, subject: r.subject, title: reportKinds[r.kind] ?? '举报', detail: postReportStatusLabels[r.status as PostReportReceipt['status']] }));
+      : (await moderationRepository.receipts()).map(r => ({ id: r.report_id, time: new Date(r.created_at).toLocaleString('zh-CN'), reason: r.reason, subject: r.subject, title: reportKinds[r.kind] ?? '举报', detail: r.status === 'reviewed' ? '已审核' : postReportStatusLabels[r.status as PostReportReceipt['status']] }));
     void fetch().then(items => { if (active) setRows(items); }).catch(() => { if (active) setError('加载失败，请重试。'); });
     return () => { active = false; };
   }, [owner, blocks, revision]));

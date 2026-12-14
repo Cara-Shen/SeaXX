@@ -94,7 +94,8 @@ document.getElementById('run').onclick=async()=>{
   submit=async(params,actor)=>({data:row(params,actor),error:null});await step(()=>button('重试本次举报').click());expect(notices===1&&!visible&&body().includes('举报已收到'),'准确回执后先关闭表单，再只显示一次浮窗');
   const beforeReopen=writes().length;await step(()=>{visible=true;draw();});expect(notices===1&&writes().length===beforeReopen&&body().includes('回执'),'再开仍可读回执，不重复通知或提交');
   let blocked=[{profile_id:ownerA,display_name:'小屿'},{profile_id:post,display_name:'alex'}],unblocked=[];
-  mocks['expo-router']={useLocalSearchParams:()=>({mode:'blocks'}),useFocusEffect:fn=>React.useEffect(fn,[fn])};
+  let historyMode='blocks';
+  mocks['expo-router']={useLocalSearchParams:()=>({mode:historyMode}),useFocusEffect:fn=>React.useEffect(fn,[fn])};
   mocks['@/auth/auth-context']={useAuth:()=>({session:{user:{id:ownerB}}})};
   mocks['@/components/themed-text']=mocks['./themed-text'];
   mocks['@/components/product-ui']={...mocks['./product-ui'],Screen:view,MobileTopBar:view,LoadingState:view};
@@ -108,6 +109,11 @@ document.getElementById('run').onclick=async()=>{
   expect(!unblocked.length&&!button('确认解除拉黑'),'取消解除不会改动名单');
   await step(()=>button('解除拉黑，alex').click());await step(()=>button('确认解除拉黑').click());
   expect(unblocked.length===1&&unblocked[0]===post&&body().includes('小屿')&&!body().includes('alex')&&body().includes('已拉黑 · 1 人'),'确认仅解除所选用户并更新人数');
+  historyMode='receipts';
+  mocks['@/data/moderation-repository'].reportKinds={post:'帖子'};
+  mocks['@/data/moderation-repository'].moderationRepository.receipts=async()=>[{report_id:post,kind:'post',status:'reviewed',subject:'本机测试标题',created_at:'2026-12-13T12:00:00Z',reason:'测试原因'}];
+  await step(()=>root.render(h(require('history').default)));
+  expect(body().includes('本机测试标题')&&body().includes('已审核')&&!body().includes('reviewed'),'本人举报回执展示帖子标题及已审核中文状态');
   document.getElementById('status').textContent='全部 '+checks+' 项举报组件检查通过（真实 React/仓库，本机传输模拟，非云端/真机验收）';
  }catch(error){document.getElementById('status').textContent='失败：'+error.message;}
 };

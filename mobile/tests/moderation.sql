@@ -59,6 +59,7 @@ begin
   perform public.dm_set_block(b,false);
   assert exists(select from public.posts where id=pb);
   perform public.submit_post_report(pb,gen_random_uuid(),'post reason');
+  assert exists(select from public.read_my_report_details() where kind='post' and subject='Post Bravo' and reason='post reason');
   perform public.submit_comment_report(cm,gen_random_uuid(),'comment reason');
   perform public.dm_report(t,dm,gen_random_uuid(),'direct reason');
   perform public.event_group_action(g,'report',jsonb_build_object('message_id',gm,'token',gen_random_uuid(),'reason','group reason'));
@@ -71,8 +72,10 @@ begin
     where r.kind='profile' and r.reason='profile reason' and r.subject=p.display_name || ' · ' || p.account_number);
   perform public.dm_set_block(b,true);
   assert exists(select from public.read_my_report_details() where kind='profile' and subject=left(b::text,8));
+  assert exists(select from public.read_my_report_details() where kind='post' and subject=left(pb::text,8));
   perform public.dm_set_block(b,false);
   perform set_config('request.jwt.claim.sub',c::text,true);
+  assert not exists(select from public.read_my_report_details() where kind='post');
   assert exists(select from public.posts where id=pb);
   perform public.submit_post_report(pb,gen_random_uuid(),'second report');
   reset role;
@@ -127,6 +130,8 @@ begin
   perform set_config('request.jwt.claim.sub',m::text,true);
   perform public.admin_set_account_status(b,'active');
   assert public.admin_report_detail('direct',dm) is null;
+  perform set_config('request.jwt.claim.sub',a::text,true);
+  assert exists(select from public.read_my_report_details() where kind='post' and subject=left(pb::text,8) and status='resolved');
   perform set_config('request.jwt.claim.sub',b::text,true);
   update public.comments set status='published' where id=cm; assert not found;
   update public.posts set status='published' where id=pb; assert not found;

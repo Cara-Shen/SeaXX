@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { localEventTime, prepareEventDetails } from '../src/utils/event-discovery.ts';
+import * as React from 'react';
+import * as jsx from 'react/jsx-runtime';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { eventLinks, localEventTime, prepareEventDetails } from '../src/utils/event-discovery.ts';
 import { splitPlace, withPlace } from '../src/utils/post-place.ts';
 import { coverStyles, coverTypography, prepareCoverText } from '../src/utils/cover-style.ts';
 import { Brand, Night, byScheme } from '../src/constants/brand.ts';
@@ -22,6 +25,29 @@ function load(file, mocks) {
   }, module, module.exports);
   return module.exports;
 }
+
+test('event footer prioritizes registration and leaves only a distinct meeting link on the ticket', () => {
+  const content = ({ children }) => children;
+  const { EventLinks } = load('components/event-links.tsx', {
+    react: React, 'react/jsx-runtime': jsx,
+    'react-native': { View: content, Pressable: content, Platform: { OS: 'ios' }, StyleSheet: { create: s => s, flatten: s => s } },
+    '@/hooks/use-theme': { useTheme: () => Brand },
+    '@/utils/event-discovery': { eventLinks },
+    './themed-text': { ThemedText: content },
+    './external-link': { ExternalLink: ({ href, children }) => jsx.jsx('a', { href, children }) },
+  });
+  const event = { format: 'hybrid', onlineUrl: 'https://meet.example', registrationUrl: 'https://signup.example/form' };
+  const render = (primary, changes = {}) => renderToStaticMarkup(jsx.jsx(EventLinks, { primary, event: { ...event, ...changes } }));
+  assert.match(render(true), /href="https:\/\/signup.example\/form".*前往报名.*signup.example/);
+  assert.doesNotMatch(render(true), /meet.example/);
+  assert.match(render(false), /线上参与链接.*meet.example/);
+  assert.doesNotMatch(render(false), /signup.example/);
+  const shared = { registrationUrl: event.onlineUrl + '/' };
+  assert.equal(render(false, shared), '');
+  assert.match(render(true, shared), /前往报名.*meet.example/);
+  assert.match(render(true, { registrationUrl: 'javascript:void(0)' }), /线上参与.*meet.example/);
+  assert.equal(render(true, { format: 'in_person', registrationUrl: '' }), '');
+});
 
 test('event start rolls past while composing, unchanged historical edits retain the original instant', () => {
   const instant = new Date(2026, 11, 14, 12).getTime();

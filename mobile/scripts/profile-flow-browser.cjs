@@ -123,14 +123,14 @@ document.getElementById('run').onclick=async()=>{
   save=async()=>{throw Error('本机模拟保存失败');};await step(()=>button('保存个人资料').click());
   expect(writes===1&&!input('显示名称').disabled&&input('显示名称').value==='未保存名称'&&content().includes('本机模拟保存失败'),'保存失败保留可编辑输入');
   let finish;save=()=>new Promise(resolve=>{finish=resolve;});await step(()=>{button('保存个人资料').click();button('保存个人资料').click();});
-  expect(writes===2&&input('显示名称').disabled&&button('取消编辑').disabled&&button('编辑公司').disabled,'连续保存单请求，输入/取消/开关锁定');
+  expect(writes===2&&input('显示名称').disabled&&!button('取消编辑')&&button('编辑公司').disabled,'连续保存单请求，输入和开关锁定，底部无重复取消');
   await step(()=>button('返回').click());expect(model.screen==='edit','保存过程中不能返回');
   await step(()=>finish({...profiles.owner,displayName:'最终确认名称',bio:'最终确认简介'}));
   expect(model.screen==='profile'&&!input('显示名称')&&content().includes('最终确认名称')&&content().includes('最终确认简介')&&!unloadBlocked(),'仅确认保存后返回主页，重新读取规范结果');
   await step(()=>button('编辑个人资料').click());await step(()=>button('编辑昵称').click());expect(input('显示名称').value==='最终确认名称','重新进入载入确认结果');
   await step(()=>button('编辑公司').click());await step(()=>fill('公司（选填，自述）','  '));await step(()=>button('公开公司名称').click());save=async(id,value)=>({...value});await step(()=>button('保存个人资料').click());
   expect(lastPayload.companyName===''&&lastPayload.companyPublic===false&&!content().includes('原公司'),'清空公司一并取消公开');
-  await step(()=>button('编辑个人资料').click());await step(()=>button('编辑个人简介').click());await step(()=>fill('个人简介（公开，可选）','待放弃'));await step(()=>button('取消编辑').click());await step(()=>button('放弃修改并离开').click());
+  await step(()=>button('编辑个人资料').click());await step(()=>button('编辑个人简介').click());await step(()=>fill('个人简介（公开，可选）','待放弃'));await step(()=>button('返回').click());await step(()=>button('放弃修改并离开').click());
   expect(model.screen==='profile'&&!content().includes('待放弃')&&content().includes('最终确认简介'),'放弃不写入并回主页');
   await step(()=>button('编辑个人资料').click());await step(()=>button('编辑昵称').click());await step(()=>fill('显示名称',' 最终确认名称 '));await step(()=>button('返回').click());expect(model.screen==='profile'&&!document.querySelector('[role="dialog"]'),'仅首尾空格无需确认');
   await step(()=>button('编辑个人资料').click());await step(()=>button('编辑昵称').click());await step(()=>fill('显示名称','上一账户草稿'));await step(()=>{model.account='second';draw();});

@@ -7,27 +7,27 @@ import { eventLinks } from '@/utils/event-discovery';
 import { ExternalLink } from './external-link';
 import { ThemedText } from './themed-text';
 
-export function EventLinks({ event }: { event: CommunityEvent }) {
+export function EventLinks({ event, primary = false }: { event: CommunityEvent; primary?: boolean }) {
   const theme = useTheme();
   const [failed, setFailed] = useState(false);
-  const links = eventLinks(event);
+  const links = eventLinks(event).filter(link => Boolean(link.action) === primary);
   if (!links.length) return null;
 
   return (
-    <View style={styles.list}>
+    <View style={[styles.list, primary && styles.footer]}>
       {links.map((link) => (
         <ExternalLink key={link.href} href={link.href} asChild onOpenError={() => setFailed(true)}>
           <Pressable
             accessibilityRole="link"
-            accessibilityLabel={`${link.label}，打开外部网站 ${link.host}`}
+            accessibilityLabel={`${link.action ?? link.label}，打开外部网站 ${link.host}`}
             // RN Web's View-backed links read anchor attributes from hrefAttrs, not target/rel.
             {...(Platform.OS === 'web' ? { hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } } : {})}
-            style={StyleSheet.flatten([styles.link, { backgroundColor: theme.backgroundElement }])}>
+            style={StyleSheet.flatten([styles.link, { backgroundColor: primary ? theme.primary : theme.backgroundElement }])}>
             <View style={styles.copy}>
-              <ThemedText type="smallBold" themeColor="primary">{link.label}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>{link.host} · 外部网站</ThemedText>
+              <ThemedText type="smallBold" themeColor={primary ? 'onPrimary' : 'primary'}>{link.action ?? link.label}</ThemedText>
+              <ThemedText type="small" themeColor={primary ? 'onPrimary' : 'textSecondary'} numberOfLines={1}>{link.host} · 外部网站</ThemedText>
             </View>
-            <ThemedText themeColor="primary">↗</ThemedText>
+            <ThemedText themeColor={primary ? 'onPrimary' : 'primary'}>↗</ThemedText>
           </Pressable>
         </ExternalLink>
       ))}
@@ -38,6 +38,7 @@ export function EventLinks({ event }: { event: CommunityEvent }) {
 
 const styles = StyleSheet.create({
   list: { gap: 8, marginTop: 6 },
+  footer: { marginHorizontal: 16, marginBottom: 6 },
   link: { minHeight: 56, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1, minWidth: 0, gap: 1 },
 });

@@ -24,11 +24,11 @@ export function eventLinks(event: Pick<CommunityEvent, 'format' | 'onlineUrl' | 
   const online = event.format !== 'in_person' ? httpLink(event.onlineUrl) : null;
   const registration = httpLink(event.registrationUrl);
   if (online && registration?.href === online.href) {
-    return [{ ...online, label: '参与 / 报名链接' }];
+    return [{ ...online, label: '参与 / 报名链接', action: '前往报名' }];
   }
   return [
-    ...(online ? [{ ...online, label: '线上参与链接' }] : []),
-    ...(registration ? [{ ...registration, label: '报名链接' }] : []),
+    ...(online ? [{ ...online, label: '线上参与链接', action: registration ? null : '线上参与' }] : []),
+    ...(registration ? [{ ...registration, label: '报名链接', action: '前往报名' }] : []),
   ];
 }
 

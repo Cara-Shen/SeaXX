@@ -8,6 +8,7 @@ import { useColorScheme, KeyboardAvoidingView, Platform, Pressable, ScrollView, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/auth-context';
+import { EventLinks } from '@/components/event-links';
 import { EventTicket } from '@/components/event-ticket';
 import { ActionNotice, EmptyState, ErrorState, LoadingState } from '@/components/product-ui';
 import { UserAvatar } from '@/components/user-avatar';
@@ -266,7 +267,7 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <SafeAreaView edges={['top']} style={styles.safeArea}>
+      <SafeAreaView edges={post?.event && !publicPost ? ['top', 'bottom'] : ['top']} style={styles.safeArea}>
         <View style={styles.topBar}>
           <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.iconButton}><SocialIcon name="back" size={23} /></Pressable>
           {post ? <Pressable accessibilityRole="link" accessibilityLabel={`查看${post.author}的主页`} disabled={!post.authorId} onPress={() => post.authorId && router.push({ pathname: '/person/[id]', params: { id: post.authorId } })} style={styles.topAuthor}>
@@ -317,6 +318,7 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
             </View> : null}
           </> : null}
         </ScrollView>
+        {post?.event && !isComposing && !extraMode && !replyTarget ? <EventLinks key={post.event.id} event={post.event} primary /> : null}
         {publicPost ? <View style={[styles.composerSafeArea, { paddingBottom: bottomInset }]}>
           {replyTarget ? <View style={styles.replyContext}><ThemedText numberOfLines={1} style={styles.replyLabel}>回复 {replyTarget.author}{replyPending ? ' · 待确认' : ''}</ThemedText><Pressable accessibilityRole="button" accessibilityLabel="取消回复对象" disabled={replyPending || isActionPending} onPress={() => { setReplyTarget(null); setActionError(null); }} style={styles.retryButton}><ThemedText style={styles.replyLabel}>×</ThemedText></Pressable></View> : null}
           <CommentExtraPanel mode={isActionPending || replyPending ? null : extraMode} error={actionError} onMode={setExtraMode} onSelect={insertExtra} onDismiss={() => input.current?.focus()} onClose={() => { setExtraMode(null); input.current?.focus(); }} />

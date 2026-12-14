@@ -51,14 +51,18 @@ end $$;
 revoke all on function public.edit_owned_event(uuid,timestamptz,text,text,jsonb,text,uuid[],text[],boolean,text,jsonb) from public,anon;
 grant execute on function public.edit_owned_event(uuid,timestamptz,text,text,jsonb,text,uuid[],text[],boolean,text,jsonb) to authenticated;
 
--- Only identify currently public, active, unblocked profiles on the caller’s own receipts. Never re-expose hidden text, private messages or moderator notes.
+-- On the caller's own receipts, show only the title of a still-public post or a public profile label.
+-- The report itself hides the post from the reporter's feed. Never return bodies or moderator notes.
 create function public.read_my_report_details() returns table(kind text, report_id uuid, status text, created_at timestamptz, reason text, subject text)
 language sql stable security definer set search_path='' as $$
   select * from (
     select case when r.post_id is null then 'profile' else 'post' end,r.id,r.status,r.created_at,r.details,
-      coalesce(p.display_name || ' · ' || p.account_number, left(coalesce(r.post_id,r.reported_profile_id)::text,8))
+      coalesce(case when r.post_id is not null and p.id is not null then nullif(btrim(post.title),'')
+                    when r.post_id is null then p.display_name || ' · ' || p.account_number end,
+               left(coalesce(r.post_id,r.reported_profile_id)::text,8))
       from public.reports r
-      left join public.profiles p on r.post_id is null and p.id=r.reported_profile_id
+      left join public.posts post on post.id=r.post_id and post.status='published' and post.published_at<=now()
+      left join public.profiles p on p.id=case when r.post_id is null then r.reported_profile_id else post.author_id end
         and p.status='active' and p.is_public and not public.viewer_blocks(p.id)
       where r.reporter_id=auth.uid() and (r.post_id is not null or r.reported_profile_id is not null)
     union all select 'comment',r.id,r.status,r.created_at,r.details,left(r.comment_id::text,8)
