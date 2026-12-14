@@ -1,0 +1,43 @@
+{
+  "date_utc": "2026-12-14",
+  "project": "hvzsbfvbepvcmofinexr",
+  "approval": "Owner (Cara) in thread 2026-12-14 via decision card: 全部批准，按顺序做 (merge PR 6, activate 202612140001 in Dev, build TestFlight 10); then 现在就打 10 号包 (build without the hosted email-confirmed page)",
+  "migration": {
+    "file": "202612140001_event_edit_receipts.sql",
+    "sha256": "b9aef80dee642efbb95f6e58901e77a6b8ae732365cd820c78d9b3c625523231",
+    "activation_sql_sha256": "afb109ada295695094afd612248122612595d55d4da76410bddeb86a3df40f42",
+    "atomic_transaction": true,
+    "committed_at_utc": "2026-12-14T10:29:00.241955+00:00",
+    "in_transaction_verification": "edit_owned_event and read_my_report_details exist; check_event_start trigger on public.events; anon cannot execute read_my_report_details; authenticated can execute edit_owned_event; events and reports row counts unchanged"
+  },
+  "preflight": {
+    "server": "PostgreSQL 17.12",
+    "edit_owned_event": false,
+    "read_my_report_details": false,
+    "check_event_start": false,
+    "event_triggers": ["events_set_updated_at", "events_sync_search"],
+    "events": 3,
+    "past_start_drafts": 0,
+    "reports": 2
+  },
+  "post_commit_check": {
+    "edit_owned_event": true,
+    "read_my_report_details": true,
+    "event_triggers": ["check_event_start", "events_set_updated_at", "events_sync_search"],
+    "anon_execute_read_my_report_details": false,
+    "anon_execute_edit_owned_event": false,
+    "authenticated_execute_edit_owned_event": true,
+    "events": 3,
+    "reports": 2
+  },
+  "build": {
+    "version": "1.0.0 (10)",
+    "source_commit": "5814160ba4ade5465d8458fc5ae2bee45c712e61",
+    "main_merge_commit": "d26dcfb9f6825b7245dd091572fa36494d682501",
+    "eas_build": "https://expo.dev/accounts/carashen/projects/seaxx/builds/ca9dfb56-4c2f-48c6-8d4f-7361a3c173a7",
+    "eas_submission": "https://expo.dev/accounts/carashen/projects/seaxx/submissions/b752427b-f9e0-4600-a2de-42f474d1a9bf",
+    "pre_build_checks": "npm run check passed; npm test 544/544 passed",
+    "email_confirmation_url": "not configured; signup emails use the Supabase default redirect as in build 9"
+  },
+  "phone_acceptance": "pending"
+}
