@@ -48,7 +48,7 @@ function HomeContent({ accountId }: { accountId?: string }) {
     if (next === 'local' && !city) router.navigate('/select-city');
   }, [city]);
   const swipe = useHomeSwipe(view, selectView);
-  const { data: posts, isLoading, isRefreshing, error, retry, refresh } = useHomePosts(view, region, accountId, latest);
+  const { data: posts, isLoading, isRefreshing, isManualRefresh, error, retry, refresh } = useHomePosts(view, region, accountId, latest);
   useEffect(() => {
     if (__DEV__ && posts && started.current) {
       console.debug('首页挂载至列表就绪 ms', Date.now() - started.current);
@@ -83,7 +83,7 @@ function HomeContent({ accountId }: { accountId?: string }) {
     {latest ? <Pressable style={styles.cityAction} onPress={() => setLatest(false)}><ThemedText themeColor="primary">最新发布 · 返回综合推荐</ThemedText></Pressable> : null}
     <HomeSwipeArea {...swipe.panHandlers} onLayout={swipe.onLayout} shouldBlockClick={swipe.shouldBlockClick}>
     <ScrollView key={`${latest}:${view}:${view === 'local' ? region : ''}`} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.feed} alwaysBounceVertical directionalLockEnabled
-      refreshControl={Platform.OS !== 'web' && !needsSignIn && !needsCity ? <RefreshControl refreshing={isRefreshing} onRefresh={reload} tintColor={night?.link ?? Brand.blueStrong} colors={[Brand.blue]} /> : undefined}>
+      refreshControl={Platform.OS !== 'web' && !needsSignIn && !needsCity ? <RefreshControl refreshing={isManualRefresh} onRefresh={reload} tintColor={night?.link ?? Brand.blueStrong} colors={[Brand.blue]} /> : undefined}>
       {needsSignIn ? <View><EmptyState title="关注你想认识的同行" description="登录后关注同行，他们的帖子会出现在这里。" /><Link href="/sign-in" asChild><Pressable accessibilityRole="button" accessibilityLabel="登录后关注同行" style={styles.signIn}><ThemedText style={{ color: night?.link ?? Brand.blueStrong, fontWeight: '700' }}>登录</ThemedText></Pressable></Link></View> : needsCity ? <EmptyState title="选择一个城市" description="看看当地同行正在聊什么。" /> : <>
         {isLoading ? <LoadingState label="正在加载帖子…" variant="feed" /> : null}
         {error ? <ErrorState compact={posts !== null} title={posts !== null ? '刷新未完成' : undefined} message={error} onRetry={posts !== null ? refresh : retry} /> : null}

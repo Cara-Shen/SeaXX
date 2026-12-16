@@ -10,6 +10,7 @@ type AsyncState<T> = {
   data: T | null;
   isLoading: boolean;
   isRefreshing: boolean;
+  isManualRefresh: boolean;
   error: string | null;
   retry: () => void;
   refresh: () => void;
@@ -18,7 +19,7 @@ type AsyncState<T> = {
 function useAsyncData<T>(load: () => Promise<T>): AsyncState<T> {
   'use no memo'; // Retry is an intentional invalidation of the external focus hook.
   const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshKind, setRefreshKind] = useState<'manual' | 'background' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const { session } = useAuth();
@@ -35,13 +36,14 @@ function useAsyncData<T>(load: () => Promise<T>): AsyncState<T> {
     const request = createFocusedRefresh(load, {
       onStart: (refresh) => {
         setIsLoading(!refresh && !hasSnapshot());
-        setIsRefreshing(refresh || hasSnapshot());
+        // A programmatic iOS pull moves the scroll offset. Revalidate on focus silently.
+        setRefreshKind(refresh ? 'manual' : hasSnapshot() ? 'background' : null);
         setError(null);
         if (!hasSnapshot()) { snapshotRef.current = null; setSnapshot(null); }
       },
       onData: value => { const next = { load, owner, value }; snapshotRef.current = next; setSnapshot(next); },
       onError: (reason, refresh) => setError(`${refresh || hasSnapshot() ? '刷新失败，仍显示上次加载的内容。' : ''}${reason instanceof Error ? reason.message : '请求失败，请稍后再试。'}`),
-      onSettled: () => { setIsLoading(false); setIsRefreshing(false); },
+      onSettled: () => { setIsLoading(false); setRefreshKind(null); },
     });
     current.current = request;
     return () => {
@@ -52,7 +54,7 @@ function useAsyncData<T>(load: () => Promise<T>): AsyncState<T> {
     // not persist private content or reuse a previous search/city/post result.
   }, [load, owner, revision]));
 
-  return { data: retained, isLoading: retained === null && isLoading, isRefreshing, error, retry: () => { if (retained !== null) current.current?.refresh(); else setRevision((value) => value + 1); }, refresh: () => current.current?.refresh() };
+  return { data: retained, isLoading: retained === null && isLoading, isRefreshing: refreshKind !== null, isManualRefresh: refreshKind === 'manual', error, retry: () => { if (retained !== null) current.current?.refresh(); else setRevision((value) => value + 1); }, refresh: () => current.current?.refresh() };
 }
 
 export function useHomePosts(view: FeedOptions['view'] = 'recommended', region = '', accountId?: string, latest = false) {

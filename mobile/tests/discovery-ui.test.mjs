@@ -14,12 +14,16 @@ const require = createRequire(import.meta.url);
 const turn = () => new Promise(resolve => setImmediate(resolve));
 function fixture(file, repo, overrides = {}) {
   const state = [], effects = [], visibility = new Map(); let cursor = 0, focus, qualified, stopped = 0;
-  const hooks = { useState(initial) { const index = cursor++; if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial; return [state[index], next => state[index] = typeof next === 'function' ? next(state[index]) : next]; }, useRef(initial) { return hooks.useState(() => ({ current: initial }))[0]; }, useCallback: fn => fn, useEffect: fn => effects.push(fn) };
+  const hooks = { useState(initial) { const index = cursor++; if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial; return [state[index], next => state[index] = typeof next === 'function' ? next(state[index]) : next]; }, useRef(initial) { return hooks.useState(() => ({ current: initial }))[0]; }, useCallback(fn, deps) {
+    const saved = hooks.useRef(null);
+    if (!saved.current || !deps || deps.some((value, i) => !Object.is(value, saved.current.deps[i]))) saved.current = { fn, deps };
+    return saved.current.fn;
+  }, useEffect: fn => effects.push(fn) };
   const appState = { currentState: 'active', addEventListener(name, callback) { visibility.set(name, callback); return { remove: () => visibility.delete(name) }; } };
   const native = { View: 'View', Pressable: 'Pressable', AppState: appState, Platform: { OS: 'ios' }, useColorScheme: () => 'light', StyleSheet: { create: value => value, hairlineWidth: 1 } };
   const routes = [];
   const dependencies = { react: hooks, 'react/jsx-runtime': require('react/jsx-runtime'), 'react-native': native,
-    'expo-router': { useFocusEffect: fn => focus = fn, router: { push: route => routes.push(route) } }, '@/constants/brand': { Brand, byScheme },
+    'expo-router': { useFocusEffect: fn => focus = fn, useLocalSearchParams: () => ({ mode: 'blocks' }), router: { push: route => routes.push(route) } }, '@/constants/brand': { Brand, byScheme },
     '@/data/discovery-repository': { discoveryRepository: repo }, '@/utils/tag-recommendations': recommendation,
     '@/utils/body-references': references, '@/utils/body-tags': bodyTags, '@/utils/topic-tags': topicTags,
     '@/utils/focused-request': focused, '@/utils/profile-social': profileSocial,
@@ -28,7 +32,7 @@ function fixture(file, repo, overrides = {}) {
   const source = ts.transpileModule(readFileSync(new URL('../src/components/' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const module = { exports: {} };
   new Function('require', 'module', 'exports', source)(name => { if (!(name in dependencies)) throw Error('Unexpected dependency ' + name); return dependencies[name]; }, module, module.exports);
-  return { exports: module.exports, effects, routes, state, render(name, props = {}) { cursor = 0; return module.exports[name](props); }, focus: () => focus(), get qualified() { return qualified; }, get stopped() { return stopped; }, changeVisibility(value) { appState.currentState = value; visibility.get('change')?.(value); } };
+  return { exports: module.exports, effects, routes, state, render(name, props = {}) { cursor = 0; return (typeof name === 'function' ? name : module.exports[name])(props); }, focus: () => focus(), get qualified() { return qualified; }, get stopped() { return stopped; }, changeVisibility(value) { appState.currentState = value; visibility.get('change')?.(value); } };
 }
 const nodes = value => !value || typeof value !== 'object' ? [] : [value, ...[value.props?.children].flat(Infinity).flatMap(nodes)];
 const text = value => typeof value === 'string' || typeof value === 'number' ? String(value) : !value || typeof value !== 'object' ? '' : [value.props?.children].flat(Infinity).map(text).join('');
@@ -94,4 +98,55 @@ test('background/blur cancel qualified view and uncertain confirm does readback,
   f.changeVisibility('active');
   await assert.rejects(f.qualified.confirm('ticket')); await turn();
   assert.equal(confirms, 1); assert.equal(reads, 2); stop();
+});
+
+test('home refocus keeps the snapshot without starting a native pull; manual refresh still animates', async () => {
+  let resolve, first = true;
+  const load = () => first ? Promise.resolve(['snapshot']) : new Promise(r => { resolve = r; });
+  const f = fixture('../hooks/use-content.ts', {}, {
+    '@/auth/auth-context': { useAuth: () => ({}) },
+    '@/data/content-repository': { contentRepository: { listHomePosts: load } },
+  });
+  const render = () => f.render('useHomePosts', 'recommended');
+  render();
+  const leave = f.focus();
+  await turn(); leave(); first = false;
+  const stop = f.focus();
+  await turn();
+  assert.deepEqual(render().data, ['snapshot']);
+  assert.equal(render().isRefreshing, true);
+  assert.equal(render().isManualRefresh, false);
+  resolve(['updated']); await turn();
+  assert.deepEqual(render().data, ['updated']);
+  render().refresh(); await turn();
+  assert.equal(render().isManualRefresh, true);
+  resolve(['latest']); await turn();
+  assert.equal(render().isManualRefresh, false);
+  stop();
+});
+
+test('only visible block identities get a UserAvatar, with explicit local fallback for a null path', async () => {
+  const rows = [
+    { profile_id: 'default', account_number: '0000001', avatar_path: null },
+    { profile_id: 'preset', account_number: '0000002', avatar_path: 'preset/ray-v1' },
+    { profile_id: 'photo', account_number: '0000003', avatar_path: 'photo/avatar.jpg' },
+    { profile_id: 'hidden', account_number: null, avatar_path: null },
+    { profile_id: 'legacy' },
+  ];
+  const f = fixture('../app/safety-history.tsx', {}, {
+    '@/auth/auth-context': { useAuth: () => ({ session: { user: { id: 'owner' } } }) },
+    '@/components/user-avatar': { UserAvatar: 'Avatar' }, '@/components/social-icon': {},
+    '@/components/product-ui': { Screen: 'Screen', MobileTopBar: 'TopBar' }, '@/components/themed-text': { ThemedText: 'Text' },
+    '@/data/messaging-repository': {}, '@/utils/post-report': {},
+    '@/data/moderation-repository': { moderationRepository: { blocks: async () => rows } },
+  });
+  const screen = f.render('default');
+  const render = () => f.render(screen.type, screen.props);
+  render();
+  const stop = f.focus(); await turn();
+  const avatars = nodes(render()).filter(node => node.type === 'Avatar');
+  assert.deepEqual(avatars.map(({ props }) => [props.profileId, props.avatarPath]), [
+    ['default', ''], ['preset', 'preset/ray-v1'], ['photo', 'photo/avatar.jpg'],
+  ]);
+  stop();
 });
