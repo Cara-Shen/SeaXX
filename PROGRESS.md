@@ -66,7 +66,7 @@
 ## 暂缓的反馈（待排期）
 
 - 发帖和改帖的正文框是固定高度（`mobile/src/components/publish-composer.tsx:504`、`mobile/src/app/post/[id]/edit.tsx:339`）。
-- 黑名单只显示头像和账号号（`mobile/src/app/safety-history.tsx:33,51-54`）。
+- 黑名单只显示昵称和首字占位，没有实际头像和公开账号号；无昵称时显示内部 ID 前八位（`mobile/src/app/safety-history.tsx:33,51-54`）。
 - 评论和私信的举报回执只显示八位编号（`mobile/supabase/migrations/202612140001_event_edit_receipts.sql:70-75`）。
 - 举报原因和说明共用一个值（`mobile/src/components/report-reasons.tsx:5-10`、`mobile/src/app/person-actions.tsx:56`）。
 
