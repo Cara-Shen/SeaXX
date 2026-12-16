@@ -5,7 +5,7 @@
 
 ## 2026-12-16
 
-- Decision D-086 records the first-release gate (M1–M10), WeChat-first sign-in direction, push notifications in the first release, labeled content seeding without AI impersonation and the open functional-AI direction. `PROGRESS.md` tracks current status. Superseded plans, acceptance logs, drafts and screenshots were removed; they remain in git history at commit `6a9f7c8`.
+- Decision D-086 records the first-release gate (M1–M10), WeChat-first sign-in direction, push notifications in the first release, labeled content seeding without AI impersonation and the open functional-AI direction. `PROGRESS.md` tracks current status. Superseded plans, acceptance logs, drafts and screenshots were removed; they remain in git history at commit `6a9f7c8`. The owner chose to keep the v1 snapshot only there (D-066).
 
 ## 2026-12-14
 
