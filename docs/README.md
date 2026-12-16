@@ -1,29 +1,20 @@
-# SeaXX 项目记录入口
+# SeaXX 文档入口
 
-## 当前状态
-
-- **基线：** MVP v1，2026-10-15存档；不代表公开上线或全部真机验收。
-- **版本进度**　单人复测使用 TestFlight 1.0.0(9)，对应 `release/build-9`。10 号包改动待审查，尚未构建或完成真机验收。[本轮变更](CHANGELOG.md) · [打包前核对](../mobile/README.md)
-- **后台／本地：** D-073统计、D-075轻量首页混合推荐只读迁移均已在Dev准确获批启用、保全／只读核对通过；本机偏好已验证并交付1.0.0(7)，推荐效果／真机待验。[验收与待办](QA_DISCOVERY.md)。
-- **代码整理：** 现有功能分区检查及精简完成；456项自动回归、77项本机组件检查和iOS／Web导出通过，不替代真机验收或新包交付。[范围与证据](evidence/code-maintenance-20261112.json)。
-- **单人内测**　原始清单保持不变。综合推荐与最新发布的数量差异尚未逐条核对。新包先复测单人流程，双账号互动测试暂缓。
-- **账号与举报**　Dev 已有[账号注销](evidence/account-deletion-activation-20261213.json)和[举报审核](evidence/moderation-activation-20261213.json)的启用记录。10 号包的活动编辑和本人举报详情另需启用新迁移。
-- **启用证据：** 005帖子管理、202611170001本人改图及202611170002私聊操作于UTC2026-11-19T11:13:36.75699Z一并在Dev提交；原内容／文件与相关权限核对通过。[启用核对](evidence/consolidated-activation-20261119.json)。已应用迁移不重放。
-- **下一阶段**　双账号验证和小范围试用仍待安排，不扩大分发或授予管理权限。[计划](PHASE_2_PLAN.md)
-
-## 按需阅读
+当前阶段、待办和待验收事项见[进度](../PROGRESS.md)。本目录只描述现行产品；过去的方案和讨论在 git 历史和 PR 里。
 
 | 要了解什么 | 中文摘要 | 开发规格 |
 | --- | --- | --- |
-| 当前定位与范围 | [产品方向](zh-CN/产品方向总结.md)、[范围](zh-CN/MVP范围.md) | [Overview](PRODUCT_OVERVIEW.md)、[Scope](MVP_SCOPE.md) |
+| 定位与范围 | [产品方向](zh-CN/产品方向总结.md)、[范围](zh-CN/MVP范围.md) | [Overview](PRODUCT_OVERVIEW.md)、[Scope](MVP_SCOPE.md) |
 | 页面与视觉 | [品牌规范](zh-CN/品牌与配色规范.md) | [Architecture](INFORMATION_ARCHITECTURE.md)、[Design](DESIGN_PRINCIPLES.md)、[Brand](BRAND_GUIDE.md) |
-| 本批发现功能与后续方向 | [发现规划](zh-CN/第二阶段发现与商业化规划.md)、[第二阶段计划](zh-CN/第二阶段计划.md) | [Discovery](DISCOVERY_AND_COMMERCIALIZATION.md)、[Phase 2](PHASE_2_PLAN.md) |
-| 重要决定与未定项 | [决策记录](zh-CN/产品决策记录.md) | [Decisions](DECISIONS.md) |
-| 第一版基线 | [v1存档](zh-CN/MVP第一版存档.md) | [Baseline](releases/MVP_V1_20261015.md) |
-| 追查开发／验收历史 | [进度记录](zh-CN/进度更新_Changelog.md) | [Changelog](CHANGELOG.md)、[证据](evidence/) |
+| 数据与分类 | [内容分类](zh-CN/内容分类与资源字段.md) | [Data model](DATA_MODEL.md)、[Taxonomy](TAXONOMY_AND_FIELDS.md) |
+| 推荐、发现与商业化方向 | [发现规划](zh-CN/第二阶段发现与商业化规划.md) | [Discovery](DISCOVERY_AND_COMMERCIALIZATION.md) |
+| 技术选型 | [移动端](zh-CN/技术决策_移动端.md)、[后端与搜索](zh-CN/技术决策_后端与搜索.md) | [ADR-001](architecture/ADR-001-mobile-client.md)、[ADR-002](architecture/ADR-002-backend-platform.md) |
+| 现行决策与未决项 | [决策记录](zh-CN/产品决策记录.md) | [Decisions](DECISIONS.md) |
+| 版本、启用与回执 | [进度记录](zh-CN/进度更新_Changelog.md) | [Changelog](CHANGELOG.md)、[回执](evidence/)（回执内容保持原样。原先纳入版本控制的截图等附件可在提交 `6a9f7c8` 中查找；回执里提到的本机临时日志不保证留存） |
+| 第一版基线（2026-10-15） | [v1 存档](zh-CN/MVP第一版存档.md) | [Baseline](releases/MVP_V1_20261015.md) |
 
 ## 维护原则
 
-当前说明直接更新，不堆“补充／取代”段落；只有重要决策、版本及安全证据需要存档。确认引用和测试后可清除闲置本地材料，不靠猜测删除代码。
+规则见根目录 `AGENTS.md` 的 Documentation Discipline。简言之：只写现状，被推翻的设计直接改写或删除，讨论留在 PR。
 
-云端数据、已执行迁移、权限、恢复保护和固定版本归档不是杂物；操作仍需相应范围授权。`sources/`只读。v1归档是[文件快照](../deliverables/mvp-v1-20261015/README.md)，不是数据库或用户图片备份。
+已执行的迁移、云端数据、权限和恢复保护不是杂物，改动仍需相应授权。第一版快照不在当前目录，见提交 [`6a9f7c8fa37f58b3a91ef21ab9892d662c583a31`](https://github.com/Cara-Shen/seaxx/tree/6a9f7c8fa37f58b3a91ef21ab9892d662c583a31/deliverables/mvp-v1-20261015)。
