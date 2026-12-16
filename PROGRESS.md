@@ -55,20 +55,13 @@
 - 断网与恢复，分两种情况测：①普通断网：重连后补收消息，切到后台不误标已读；②服务端已提交但响应丢失：先查回执，用同一 token 重试只入库一次，不自动重发（`mobile/src/data/messaging-repository.ts:34,53-56`）。
 - 发现功能贴近实机的验收：标签草稿恢复，以及详情浏览量计数（规则见 D-073 和 `mobile/supabase/migrations/202611100002_discovery_metrics.sql:69-113`）。
 
-## 10 号包已知问题
+## 10 号包复测与待验收修复
 
-据 Codex 记录，本地已有候选修复，但尚未推送、未进包，需要另开代码 PR 并在真机复验：
+[PR #10](https://github.com/Cara-Shen/SeaXX/pull/10) 集中处理以下问题。改动未进 10 号包，新迁移 [202612160001](mobile/supabase/migrations/202612160001_safety_history.sql) 仅在本地验证，尚未在 Dev 启用。
 
-- 关于页无法返回（`mobile/src/app/settings.tsx:64-66`）。
-- 深色模式下有白底（`mobile/src/components/product-ui.tsx:36`）。
-- 活动日历错列（`mobile/src/components/event-time-picker.tsx:25-27,38`）。
-
-## 暂缓的反馈（待排期）
-
-- 发帖和改帖的正文框是固定高度（`mobile/src/components/publish-composer.tsx:504`、`mobile/src/app/post/[id]/edit.tsx:339`）。
-- 黑名单只显示昵称和首字占位，没有实际头像和公开账号号；无昵称时显示内部 ID 前八位（`mobile/src/app/safety-history.tsx:33,51-54`）。
-- 评论和私信的举报回执只显示八位编号（`mobile/supabase/migrations/202612140001_event_edit_receipts.sql:70-75`）。
-- 举报原因和说明共用一个值（`mobile/src/components/report-reasons.tsx:5-10`、`mobile/src/app/person-actions.tsx:56`）。
+- 真机复验：关于页和协议返回、活动预览安全区、深色背景、日历跨月对齐、搜索分类位置、发帖与改帖的长文输入和标签。
+- 用户、帖子和评论举报：验证预设原因与补充说明可分别或同时提交，合计最多 500 字，重试沿用同一请求。
+- 黑名单和举报回执：待批准启用后验证公开头像与账号号码、评论所属帖子、私信对象与活动群名称。检查隐私状态变动后的隐藏、旧接口回退及图片签名。
 
 ## Dev 数据现状
 
