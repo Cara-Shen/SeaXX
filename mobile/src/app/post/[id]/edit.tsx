@@ -336,7 +336,7 @@ const sheets = byScheme(night => StyleSheet.create({
   content: { padding: 18, gap: 12 },
   placeholder: { color: night?.muted ?? '#87909D' },
   titleInput: { fontWeight: '600', fontSize: 20, lineHeight: 30, color: night?.ink ?? '#14233B', paddingVertical: 10, minHeight: 50, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: night?.border ?? '#DDE8EA' },
-  bodyInput: { height: 120, padding: 0, fontSize: 16, lineHeight: 26, color: night?.ink ?? '#14233B', textAlignVertical: 'top', backgroundColor: 'transparent' },
+  bodyInput: { padding: 0, fontSize: 16, lineHeight: 26, color: night?.ink ?? '#14233B', textAlignVertical: 'top', backgroundColor: 'transparent' },
   loginAction: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   coverAction: { marginTop: 5, alignSelf: 'flex-start', justifyContent: 'center' },
 }));
