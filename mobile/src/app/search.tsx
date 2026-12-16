@@ -91,7 +91,7 @@ function SearchContent({ account, initialQuery }: { account: string; initialQuer
       </> : <>
         {isLoading ? <LoadingState label="正在搜索…" variant={scope === '用户' || scope === '活动' ? 'list' : 'feed'} /> : null}
         {error ? <ErrorState message={error} onRetry={retry} /> : null}
-        {!isLoading && !error && !results?.length ? <EmptyState title="没有找到匹配内容" description="试试更短的关键词，或切换帖子、用户、活动。" /> : null}
+        {!isLoading && !error && !results?.length ? <EmptyState title={`没有找到相关${scope === '全部' ? '帖子' : scope}`} description={scope === '全部' ? '试试更短的关键词，或切换到「用户」「活动」查看。' : '试试更短的关键词。'} /> : null}
         {results?.length ? <SearchResults results={results} accountId={account === 'guest' ? undefined : account} /> : null}
         {!isLoading && !error && results && results.length >= 30 ? <ThemedText style={styles.resultLimit}>先显示前30条结果，可以缩小关键词或筛选范围。</ThemedText> : null}
       </>}
