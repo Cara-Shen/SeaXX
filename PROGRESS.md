@@ -37,7 +37,7 @@
 | M6 | 崩溃与错误上报（不含正文和密钥） | 未开始 |
 | M7 | 首页推荐：合格内容分页，内容不足时的体验 | 未开始。现在最多返回 30 条、无翻页（`mobile/src/data/recommendation-repository.ts:19-22`）；示例/种子内容已按 D-075 排除（`mobile/supabase/migrations/202612130002_moderation.sql:352-364`），不回填。若要放开示例内容需 Cara 决定 |
 | M8 | 新用户引导：选话题，兴趣存云端 | 未开始；现在兴趣只在设置里、存本机（D-075） |
-| M9 | 双账号/多人测试、弱网测试 | 按 Cara 要求留到阶段末统一做 |
+| M9 | 双账号/多人测试、弱网测试 | 进行中：据 Codex 报告，12-15 已用两个 Dev 测试账号做了初步互动（Claude 未核实）。其余见“待真机验收” |
 | M10 | 首批真实内容与创始用户 | 运营工作，未开始；方式见 D-086 |
 
 建议项 S2–S7（帖子网页落地页与通用链接、首页“不感兴趣”、App 内意见反馈、最小使用统计、图片自动审核、搜索升级）已认可，可边内测边做，顺序未定。
@@ -50,12 +50,30 @@
 - 注销账号、举报与拉黑（D-083、D-084）：需要测试账号。
 - 首页推荐与本机话题偏好（D-073、D-075）的实际效果，以及“推荐只有约 4 篇”的问题。
 - 第一版基线留下的 5 项日常检查：新注册与邮件回跳、手机改图与草稿发帖、评论点赞收藏关注的保存、私信图片与帖子卡片、编辑主页与键盘手势。详见 [v1 基线](docs/releases/MVP_V1_20261015.md#evidence-and-carried-limitations)。
-- 留到阶段末（M9）：双账号互动、弱网与断网恢复、互关菜单外观。
+- 双账号初步互动（据 Codex 报告，12-15 完成，Claude 未核实）：关注、点赞收藏、评论通知、私信去重、已读与撤回。当时只有一台真机，另一边用独立会话。
+- 留到阶段末（M9）：两台手机同时在线、多人验收、互关菜单外观。
+- 断网与恢复，分两种情况测：①普通断网：重连后补收消息，切到后台不误标已读；②服务端已提交但响应丢失：先查回执，用同一 token 重试只入库一次，不自动重发（`mobile/src/data/messaging-repository.ts:34,53-56`）。
+- 发现功能贴近实机的验收：标签草稿恢复，以及详情浏览量计数（规则见 D-073 和 `mobile/supabase/migrations/202611100002_discovery_metrics.sql:69-113`）。
+
+## 10 号包已知问题
+
+据 Codex 记录，本地已有候选修复，但尚未推送、未进包，需要另开代码 PR 并在真机复验：
+
+- 关于页无法返回（`mobile/src/app/settings.tsx:64-66`）。
+- 深色模式下有白底（`mobile/src/components/product-ui.tsx:36`）。
+- 活动日历错列（`mobile/src/components/event-time-picker.tsx:25-27,38`）。
+
+## 暂缓的反馈（待排期）
+
+- 发帖和改帖的正文框是固定高度（`mobile/src/components/publish-composer.tsx:504`、`mobile/src/app/post/[id]/edit.tsx:339`）。
+- 黑名单只显示头像和账号号（`mobile/src/app/safety-history.tsx:33,51-54`）。
+- 评论和私信的举报回执只显示八位编号（`mobile/supabase/migrations/202612140001_event_edit_receipts.sql:70-75`）。
+- 举报原因和说明共用一个值（`mobile/src/components/report-reasons.tsx:5-10`、`mobile/src/app/person-actions.tsx:56`）。
 
 ## Dev 数据现状
 
 - Dev 里有 8 个明确标注为虚构、不能登录的示例人物（`xx_0000001`–`xx_0000008`）和 24 篇示例帖。清理要按 `mobile/content/` 里的批次清单逐条做，不能按昵称批量删，也不能连带删掉真实讨论。
-- 测试账号 qa01–qa10 和管理员账号还没有在 App 里注册。
+- 管理员（`app_admins`）在 12-13 启用时为空，之后是否配置未核实。其他测试账号的状态未核实。
 
 ## 其他待办
 

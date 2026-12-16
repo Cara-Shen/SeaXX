@@ -10,7 +10,7 @@
 | 推荐、发现与商业化方向 | [发现规划](zh-CN/第二阶段发现与商业化规划.md) | [Discovery](DISCOVERY_AND_COMMERCIALIZATION.md) |
 | 技术选型 | [移动端](zh-CN/技术决策_移动端.md)、[后端与搜索](zh-CN/技术决策_后端与搜索.md) | [ADR-001](architecture/ADR-001-mobile-client.md)、[ADR-002](architecture/ADR-002-backend-platform.md) |
 | 现行决策与未决项 | [决策记录](zh-CN/产品决策记录.md) | [Decisions](DECISIONS.md) |
-| 版本、启用与回执 | [进度记录](zh-CN/进度更新_Changelog.md) | [Changelog](CHANGELOG.md)、[回执](evidence/) |
+| 版本、启用与回执 | [进度记录](zh-CN/进度更新_Changelog.md) | [Changelog](CHANGELOG.md)、[回执](evidence/)（回执里引用的截图和日志已删除，原件在提交 `6a9f7c8` 中；回执内容保持原样） |
 | 第一版基线（2026-10-15） | [v1 存档](zh-CN/MVP第一版存档.md) | [Baseline](releases/MVP_V1_20261015.md) |
 
 ## 维护原则
