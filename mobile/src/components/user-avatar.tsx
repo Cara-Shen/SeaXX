@@ -30,7 +30,11 @@ export function UserAvatar({ profileId, avatarPath, size = 42 }: { profileId?: s
   const [photo, setPhoto] = useState<{ key: string; uri: string | null } | null>(null);
   useEffect(() => {
     if (!focused || !profileId || isLoading || avatarPath === '' || avatarPresetFromPath(avatarPath)) return;
-    return startFocusedRequest(() => profileAvatarCache.read(viewer, profileId, () => avatarRepository.url(profileId)), {
+    // A supplied current path can be signed directly. Blocked profiles cannot be queried.
+    const read = avatarPath && profileId !== viewer
+      ? () => avatarRepository.urlForPath(profileId, avatarPath)
+      : () => profileAvatarCache.read(viewer, profileId, () => avatarRepository.url(profileId));
+    return startFocusedRequest(read, {
       onStart: () => setPhoto(null),
       onData: (uri) => setPhoto({ key, uri }),
       onError: () => setPhoto({ key, uri: null }),

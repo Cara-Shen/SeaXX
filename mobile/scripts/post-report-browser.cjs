@@ -95,26 +95,30 @@ document.getElementById('run').onclick=async()=>{
   submit=async()=>{throw Error('lost');};await step(()=>button('提交举报').click());expect(notices===0&&visible,'未确认举报不收起表单或显示成功浮窗');
   submit=async(params,actor)=>({data:row(params,actor),error:null});await step(()=>button('重试本次举报').click());expect(notices===1&&!visible&&body().includes('举报已收到'),'准确回执后先关闭表单，再只显示一次浮窗');
   const beforeReopen=writes().length;await step(()=>{visible=true;draw();});expect(notices===1&&writes().length===beforeReopen&&body().includes('回执'),'再开仍可读回执，不重复通知或提交');
-  let blocked=[{profile_id:ownerA,display_name:'小屿'},{profile_id:post,display_name:'alex'}],unblocked=[];
+  let blocked=[{profile_id:ownerA,display_name:'小屿',avatar_path:'preset/ray-v1',account_number:'0000012'},{profile_id:post,display_name:'alex'}],unblocked=[];
   let historyMode='blocks';
   mocks['expo-router']={useLocalSearchParams:()=>({mode:historyMode}),useFocusEffect:fn=>React.useEffect(fn,[fn])};
   mocks['@/auth/auth-context']={useAuth:()=>({session:{user:{id:ownerB}}})};
   mocks['@/components/themed-text']=mocks['./themed-text'];
   mocks['@/components/product-ui']={...mocks['./product-ui'],Screen:view,MobileTopBar:view,LoadingState:view};
+  mocks['@/components/user-avatar']={UserAvatar:({avatarPath})=>h('span',null,avatarPath)};
   mocks['@/components/social-icon']={SocialIcon:()=>null};
   mocks['@/data/moderation-repository']={moderationRepository:{blocks:async()=>blocked}};
   mocks['@/data/messaging-repository']={messagingRepository:{block:async(id,value)=>{if(value!==false)throw Error('unexpected block');unblocked.push(id);blocked=blocked.filter(r=>r.profile_id!==id);}}};
   await step(()=>root.render(h(require('history').default)));
   const initials=()=>[...document.querySelectorAll('#screen button span')].map(e=>e.textContent);
-  expect(initials().includes('小')&&initials().includes('A')&&body().includes('已拉黑 · 2 人'),'黑名单按昵称显示中文或大写首字头像，无需额外读取资料');
-  await step(()=>button('解除拉黑，小屿').click());await step(()=>button('取消').click());
+  expect(initials().includes('preset/ray-v1')&&body().includes('0000012')&&initials().includes('A')&&body().includes('已拉黑 · 2 人'),'黑名单显示当前头像和账号号，旧接口保留首字占位');
+  await step(()=>button('解除拉黑，小屿，0000012').click());await step(()=>button('取消').click());
   expect(!unblocked.length&&!button('确认解除拉黑'),'取消解除不会改动名单');
   await step(()=>button('解除拉黑，alex').click());await step(()=>button('确认解除拉黑').click());
   expect(unblocked.length===1&&unblocked[0]===post&&body().includes('小屿')&&!body().includes('alex')&&body().includes('已拉黑 · 1 人'),'确认仅解除所选用户并更新人数');
   historyMode='receipts';
-  mocks['@/data/moderation-repository'].reportKinds={post:'帖子'};
-  mocks['@/data/moderation-repository'].moderationRepository.receipts=async()=>[{report_id:post,kind:'post',status:'reviewed',subject:'本机测试标题',created_at:'2026-12-13T12:00:00Z',reason:'测试原因'}];
+  mocks['@/data/moderation-repository'].reportKinds={post:'帖子',comment:'评论',direct:'私信'};
+  mocks['@/data/moderation-repository'].moderationRepository.receipts=async()=>[{report_id:post,kind:'post',status:'reviewed',subject:'本机测试标题',created_at:'2026-12-13T12:00:00Z',reason:'测试原因'},
+    {report_id:comment,kind:'comment',status:'submitted',subject:'《公开帖子》下的评论',created_at:'2026-12-13T12:01:00Z',reason:'不实信息'},
+    {report_id:ownerA,kind:'direct',status:'reviewing',subject:'同行 · 0000012',created_at:'2026-12-13T12:02:00Z',reason:'骚扰辱骂'}];
   await step(()=>root.render(h(require('history').default)));
+  expect(body().includes('《公开帖子》下的评论')&&body().includes('同行 · 0000012')&&body().includes('骚扰辱骂'),'评论和私信回执显示可见对象说明和本人的举报理由');
   expect(body().includes('本机测试标题')&&body().includes('已审核')&&!body().includes('reviewed'),'本人举报回执展示帖子标题及已审核中文状态');
   document.getElementById('status').textContent='全部 '+checks+' 项举报组件检查通过（真实 React/仓库，本机传输模拟，非云端/真机验收）';
  }catch(error){document.getElementById('status').textContent='失败：'+error.message;}

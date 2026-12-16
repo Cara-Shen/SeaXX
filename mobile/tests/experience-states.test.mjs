@@ -279,3 +279,20 @@ test('accepted policies on an active account leave the app open', async () => {
   const gate = policyGateFixture(async () => ({ status: 'active', accepted: true }));
   assert.equal(await gate.read(), null);
 });
+
+test('blocked profiles fall back only on a missing RPC, never after a permission denial', async () => {
+  const calls = [];
+  let code = 'PGRST202';
+  const legacyRow = { profile_id: 'blocked', display_name: '测试' };
+  const { moderationRepository } = fixture('data/moderation-repository.ts', {
+    './supabase': { supabase: { rpc(name) { calls.push(name); return name; } } },
+    '@/utils/messaging-request': { runMessagingRequest: async name => name === 'read_my_blocks'
+      ? { data: [legacyRow] } : { error: { code } } },
+  }).exports;
+  assert.deepEqual(await moderationRepository.blocks(), [legacyRow]);
+  assert.deepEqual(calls, ['read_my_block_details', 'read_my_blocks']);
+  calls.length = 0;
+  code = '42501';
+  await assert.rejects(moderationRepository.blocks(), /读取失败/);
+  assert.deepEqual(calls, ['read_my_block_details']);
+});

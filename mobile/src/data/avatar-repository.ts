@@ -44,9 +44,14 @@ export const avatarRepository = {
     const { data, error } = await avatarAttempt((signal) => db.from('profiles').select('avatar_path').eq('id', profileId).abortSignal(signal).maybeSingle());
     if (error) throw new Error('头像暂时无法加载。');
     if (!data?.avatar_path) return null;
-    requireOwnedAvatarPath(profileId, data.avatar_path);
-    if (avatarPresetFromPath(data.avatar_path)) return data.avatar_path;
-    const result = await avatarAttempt(() => db.storage.from(AVATAR_BUCKET).createSignedUrl(data.avatar_path, AVATAR_URL_SECONDS));
+    return avatarRepository.urlForPath(profileId, data.avatar_path);
+  },
+  async urlForPath(profileId: string, path: string) {
+    if (!supabase || !path) return null;
+    const db = supabase;
+    requireOwnedAvatarPath(profileId, path);
+    if (avatarPresetFromPath(path)) return path;
+    const result = await avatarAttempt(() => db.storage.from(AVATAR_BUCKET).createSignedUrl(path, AVATAR_URL_SECONDS));
     if (result.error) throw new Error('头像暂时无法加载。');
     return result.data.signedUrl;
   },
