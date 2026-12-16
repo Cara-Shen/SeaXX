@@ -2,7 +2,7 @@ import { AccountNumber } from '@/components/account-number';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useColorScheme, Pressable, View } from 'react-native';
 import { UserAvatar } from '@/components/user-avatar';
-import { ReportReasons } from '@/components/report-reasons';
+import { ReportReasons, reportText } from '@/components/report-reasons';
 import { Brand, Night } from '@/constants/brand';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -21,11 +21,14 @@ export default function PersonActions() {
 function Actions({ id, mode, owner, name }: { name?: string; id: string; mode?: string; owner?: string }) {
   const night = useColorScheme() === 'dark' ? Night : undefined;
   const [step, setStep] = useState(mode ?? 'menu');
-  const [reason, setReason] = useState('');
+  const [category, setCategory] = useState('');
+  const [supplement, setSupplement] = useState('');
+  const reason = reportText(category, supplement);
+  const count = Array.from(reason).length;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const lock = useRef(false);
-  const intent = useRef<{ token: string; reason: string } | null>(null);
+  const [intent, setIntent] = useState<{ token: string; reason: string } | null>(null);
   const back = () => router.canGoBack() ? router.back() : router.replace('/profile');
   const run = async () => {
     if (lock.current || !owner || id === owner) return;
@@ -33,9 +36,10 @@ function Actions({ id, mode, owner, name }: { name?: string; id: string; mode?: 
     try {
       if (step === 'report') {
         const clean = prepareReport(reason);
-        if (intent.current && intent.current.reason !== clean) throw Error('请先重试原举报，确认提交结果。');
-        intent.current ??= { token: newMessageToken(), reason: clean };
-        await moderationRepository.reportProfile(id, intent.current.token, clean);
+        if (intent && intent.reason !== clean) throw Error('请先重试原举报，确认提交结果。');
+        const request = intent ?? { token: newMessageToken(), reason: clean };
+        setIntent(request);
+        await moderationRepository.reportProfile(id, request.token, request.reason);
         setStep('reported');
       } else {
         await messagingRepository.block(id, true);
@@ -53,7 +57,7 @@ function Actions({ id, mode, owner, name }: { name?: string; id: string; mode?: 
     {!owner || id === owner ? <ThemedText>当前账号无法操作此用户。</ThemedText> : <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}><UserAvatar profileId={id} size={52} /><View style={{ flex: 1 }}><ThemedText type="smallBold" numberOfLines={2}>{name || '用户'}</ThemedText><AccountNumber profileId={id} viewerId={owner} /></View></View>
       {step === 'menu' && (['report', 'block'] as const).map(action => <Pressable key={action} accessibilityRole="button" onPress={() => setStep(action)} style={{ backgroundColor: night?.inset ?? Brand.blueTint, padding: 16, borderRadius: 14, gap: 6 }}><ThemedText type="smallBold">{action === 'report' ? '举报此人' : '拉黑作者'}　›</ThemedText><ThemedText type="small" themeColor="textSecondary">{action === 'report' ? '提交给平台处理，进度可在我的举报查看' : '隐藏对方的帖子和评论，解除双方关注'}</ThemedText></Pressable>)}
-      {step === 'report' && <><ReportReasons value={reason} onChange={setReason} disabled={busy} /><Field multiline placeholder="描述具体情况…" label="举报原因" editable={!busy} value={reason} onChangeText={setReason} /><ThemedText type="small" themeColor="textSecondary">{Array.from(reason.trim()).length}/500 · {Array.from(reason.trim()).length > 500 ? '请精简至 500 字以内' : reason.trim() ? '请勿填写密码或验证码' : '举报原因不能为空'}</ThemedText><PrimaryButton label="提交举报" busy={busy} disabled={busy || !reason.trim() || Array.from(reason.trim()).length > 500} onPress={run} /></>}
+      {step === 'report' && <><ReportReasons value={category} onChange={setCategory} disabled={busy || !!intent} /><Field multiline placeholder="描述具体情况…" label="补充说明" editable={!busy && !intent} value={supplement} onChangeText={setSupplement} /><ThemedText type="small" themeColor="textSecondary">{count}/500 · {count > 500 ? '请精简至 500 字以内' : reason ? '请勿填写密码或验证码' : '请选择原因或填写说明'}</ThemedText><PrimaryButton label={intent ? '重试本次举报' : '提交举报'} busy={busy} disabled={busy || !reason || count > 500} onPress={run} /></>}
       {(step === 'block' || step === 'reported') && <><ThemedText>{step === 'reported' ? '举报已提交。拉黑会隐藏对方的帖子和评论，并解除双方关注。' : '拉黑后，你将看不到对方的帖子和评论。双方的关注关系也会解除。'}</ThemedText><PrimaryButton label="确认拉黑" disabled={busy} busy={busy} onPress={run} /><Pressable accessibilityRole="button" disabled={busy} onPress={back} style={{ padding: 14, alignItems: 'center' }}><ThemedText>{step === 'reported' ? '暂不拉黑' : '取消'}</ThemedText></Pressable></>}
       {step === 'blocked' && <><ThemedText>已加入黑名单</ThemedText><PrimaryButton label="完成" onPress={back} /></>}
     </>}

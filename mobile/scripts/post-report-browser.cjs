@@ -61,13 +61,15 @@ document.getElementById('run').onclick=async()=>{
  document.getElementById('run').disabled=true;
  try{
   await step(draw);expect(writes().length===0&&button('提交举报').disabled,'打开只检查服务，空原因不能提交');
-  await step(()=>button('垃圾广告').click());expect(input().value==='垃圾广告'&&!button('提交举报').disabled,'点选原因可直接提交');
-  await step(()=>fill('字'.repeat(501)));await step(()=>button('提交举报').click());
+  await step(()=>button('垃圾广告').click());expect(input().value===''&&!button('提交举报').disabled,'点选原因可直接提交');
+  await step(()=>fill('字'.repeat(495)));expect(!button('提交举报').disabled&&body().includes('500/500'),'合并预设与补充说明后最多 500 字');
+  await step(()=>button('垃圾广告').click());expect(input().value.length===495&&body().includes('495/500'),'取消预设不会清空补充说明');
+  await step(()=>button('疑似诈骗').click());await step(()=>fill('字'.repeat(496)));await step(()=>button('提交举报').click());
   expect(writes().length===0&&!input().disabled&&button('提交举报').disabled&&body().includes('精简至 500'),'过长原因本地拦截并保留可编辑输入');
   await step(()=>fill('仅本机合成举报'));await step(()=>button('关闭帖子举报').click());await step(()=>{visible=true;draw();});
   expect(input().value==='仅本机合成举报'&&writes().length===0,'关闭重开保留本次原因，不隐式提交');
   let reject;submit=()=>new Promise((yes,no)=>{reject=no;});await step(()=>{button('提交举报').click();button('提交举报')?.click();});
-  expect(writes().length===1&&input().disabled&&button('关闭帖子举报').disabled,'连续点击只发一次，等待锁定输入和关闭');
+  expect(writes().length===1&&writes()[0].params.p_reason==='疑似诈骗：仅本机合成举报'&&input().disabled&&button('关闭帖子举报').disabled,'连续点击只发一次，等待锁定输入和关闭');
   await step(()=>reject(Error('本机丢响应')));
   expect(input().value==='仅本机合成举报'&&input().disabled&&button('重试本次举报')&&body().includes('尚未确认'),'失败不冒充成功，原编号/原因保留并锁定');
   await step(()=>button('核对帖子举报结果').click());expect(writes().length===1&&body().includes('暂未查到'),'核对只读取，不自动重新提交');
