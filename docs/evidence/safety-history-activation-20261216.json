@@ -1,0 +1,47 @@
+{
+  "date_utc": "2026-12-16",
+  "project": "hvzsbfvbepvcmofinexr",
+  "approval": "Owner (Cara) in project chat 2026-12-16: 都批准 (merge PR 10, activate 202612160001 in Dev, build TestFlight 11); build 11 for the owner only, not the tester group",
+  "migration": {
+    "file": "202612160001_safety_history.sql",
+    "sha256": "6e39bf1e8ff79a3b743b238058d70b949d097257835b1b58db858c055b32b0bf",
+    "activation_sql_sha256": "8b570c065548f1199fc21ef0ef11082815c351fac25b96c72f61ae82286024c1",
+    "atomic_transaction": true,
+    "committed_at_utc": "2026-12-16T04:52:27.444234+00:00",
+    "in_transaction_verification": "read_my_block_details exists; storage policy 'current public avatars in my block list' exists; anon cannot and authenticated can execute read_my_block_details and read_my_report_details; dm_blocks and report row counts unchanged"
+  },
+  "preflight": {
+    "server": "PostgreSQL 17.12",
+    "read_my_block_details": false,
+    "block_list_avatar_policy": false,
+    "dm_blocks": 0,
+    "reports": 2,
+    "comment_reports": 0,
+    "dm_reports": 1,
+    "event_group_reports": 1
+  },
+  "post_commit_check": {
+    "read_my_block_details": true,
+    "block_list_avatar_policy": true,
+    "read_my_report_details_replaced": true,
+    "anon_execute_read_my_block_details": false,
+    "authenticated_execute_read_my_block_details": true,
+    "anon_execute_read_my_report_details": false,
+    "authenticated_execute_read_my_report_details": true,
+    "dm_blocks": 0,
+    "reports": 2,
+    "comment_reports": 0,
+    "dm_reports": 1,
+    "event_group_reports": 1
+  },
+  "build": {
+    "version": "1.0.0 (11)",
+    "source_commit": "7e52cdbbbb3552e3e63a362bc01b27bdc1a953c6",
+    "main_merge_commit": "554f71a8d09725b3712e8e14fdfadc25815a085e",
+    "eas_build": "https://expo.dev/accounts/carashen/projects/seaxx/builds/cad0300d-dcfd-4b8e-b55e-693741bde33d",
+    "eas_submission": "https://expo.dev/accounts/carashen/projects/seaxx/submissions/ac2d4d19-3f25-4820-9ce2-b173fd65c881",
+    "pre_build_checks": "npm run check passed; npm test 549/549 passed",
+    "distribution": "uploaded to TestFlight only; not added to any external group"
+  },
+  "phone_acceptance": "pending"
+}
