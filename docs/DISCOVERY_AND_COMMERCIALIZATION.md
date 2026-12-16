@@ -53,7 +53,7 @@ Before advertising implementation, decide eligible advertisers/content, explicit
 
 ## Acceptance / activation
 
-Local evidence is in `QA_DISCOVERY.md`. Owner-approved migration `202611100002_discovery_metrics.sql` and `mobile/scripts/discovery-activation-sql.mjs` committed once in SeaXX Dev at UTC `2026-11-11T02:30:41.428142Z`, preserving old rows, functions, raw grants and RLS. Independent read-only checks passed; new tables were empty. Receipt: `evidence/discovery-20261110.json`. No assistant-created genuine views/publications/exclusions, test-user login or AI calls. The separately authorized1.0.0(6) upload is recorded above. Ordinary eligible reads by the new client may now count; other environments require separate activation authority.
+Owner-approved migration `202611100002_discovery_metrics.sql` and `mobile/scripts/discovery-activation-sql.mjs` committed once in SeaXX Dev at UTC `2026-11-11T02:30:41.428142Z`, preserving old rows, functions, raw grants and RLS. Independent read-only checks passed; new tables were empty. Receipt: `evidence/discovery-20261110.json`. No assistant-created genuine views/publications/exclusions, test-user login or AI calls. The separately authorized1.0.0(6) upload is recorded above. Ordinary eligible reads by the new client may now count; other environments require separate activation authority.
 
 Do not replay this first-only artifact or create test views without separate authority. Native cursor/Chinese IME/keyboard, foreground cancellation, genuine two-account view behavior, error recovery and updated-phone visuals remain separate acceptance. Broader beta still needs the existing safety/feedback/account/release work; choosing this feature first does not waive those gates.
 

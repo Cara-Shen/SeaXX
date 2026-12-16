@@ -42,7 +42,24 @@
 
 建议项 S2–S7（帖子网页落地页与通用链接、首页“不感兴趣”、App 内意见反馈、最小使用统计、图片自动审核、搜索升级）已认可，可边内测边做，顺序未定。
 
+## 待真机验收
+
+以下功能已在 Dev 启用并进了安装包，但还没有在手机上逐项确认。Cara 的逐项内测清单在 [Google 文档](https://docs.google.com/document/d/1CEpYGTNbuDqUlVKkNvW70J_ACdJEa-CDsQbl2U_HrrE/edit)。
+
+- 10 号包：活动编辑和改期、举报详情回执、外观跟随系统、注册照片（D-081、D-082、D-085）。
+- 注销账号、举报与拉黑（D-083、D-084）：需要测试账号。
+- 首页推荐与本机话题偏好（D-073、D-075）的实际效果，以及“推荐只有约 4 篇”的问题。
+- 第一版基线留下的 5 项日常检查：新注册与邮件回跳、手机改图与草稿发帖、评论点赞收藏关注的保存、私信图片与帖子卡片、编辑主页与键盘手势。详见 [v1 基线](docs/releases/MVP_V1_20261015.md#evidence-and-carried-limitations)。
+- 留到阶段末（M9）：双账号互动、弱网与断网恢复、互关菜单外观。
+
+## Dev 数据现状
+
+- Dev 里有 8 个明确标注为虚构、不能登录的示例人物（`xx_0000001`–`xx_0000008`）和 24 篇示例帖。清理要按 `mobile/content/` 里的批次清单逐条做，不能按昵称批量删，也不能连带删掉真实讨论。
+- 测试账号 qa01–qa10 和管理员账号还没有在 App 里注册。
+
 ## 其他待办
+
+- 发帖不是服务端幂等的：帖子和活动不能保证一起成功或一起失败，响应丢失后也没有可靠的恢复。出错时不要自动重发，也不要删掉候选图片。
 
 - 邮箱验证落地页 `mobile/public/email-confirmed.html` 未托管；`EXPO_PUBLIC_CONFIRMATION_URL` 未配置时沿用 Supabase 默认跳转。托管后进 11 号包，步骤见 `mobile/README.md`。
 - `delete-account` 函数仍依赖 legacy `service_role` key；若以后停用 legacy API key，需改用新的 secret key。

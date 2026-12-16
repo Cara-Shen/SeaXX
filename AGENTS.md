@@ -1,11 +1,6 @@
-# ChatGPT project context
+# SeaXX agent rules
 
-This directory is a local mirror of the ChatGPT project “电商app”.
-
-- Treat every file under `sources/` as read-only reference material.
-- Do not edit, rename, move, or delete synced project files.
-- These files may be replaced the next time a task is created from this ChatGPT project.
-
+Shared by Codex and Claude (`CLAUDE.md` imports this file). Current status is in `PROGRESS.md`.
 
 ## Before Making Product or Code Changes
 
@@ -97,7 +92,7 @@ Keep the app, code and documentation lean:
   - `PROGRESS.md` holds the current stage, pending work and open questions. Keep completed items only for the last two weeks and delete older ones.
   - `docs/CHANGELOG.md` gets one or two lines for each delivered build, Dev activation or decision change, linking to evidence where it exists. Leave out implementation detail and test narratives.
   - `docs/evidence/` keeps only activation and release receipts. Do not commit screenshots or logs unless a receipt needs them.
-- Keep synced `sources/`, immutable release archives, applied migrations, user data, recovery paths and permission boundaries intact. Deleting or changing those still needs its own appropriate authority.
+- Keep immutable release records, applied migrations, user data, recovery paths and permission boundaries intact. Deleting or changing those still needs its own appropriate authority.
 
 When an important product decision changes:
 
@@ -110,4 +105,4 @@ Keep `DECISIONS.md` focused on accepted constraints and their rationale. Current
 
 ## Delivery Stage
 
-MVP v1 is recorded as the accepted baseline. Current work is bounded Phase 2 discovery and normal-use refinement; see `PROGRESS.md` for current status and to-dos, and `docs/README.md` for Dev activation and delivered-build records. Do not confuse local checks or migration activation with phone acceptance or public-release approval. Unresolved ranking, provider-verification, business-model and future-service questions remain open.
+MVP v1 is recorded as the accepted baseline. Current work is bounded Phase 2 discovery and normal-use refinement; see `PROGRESS.md` for current status and to-dos, and `docs/CHANGELOG.md` for delivered builds and Dev activations. Do not confuse local checks or migration activation with phone acceptance or public-release approval. Unresolved ranking, provider-verification, business-model and future-service questions remain open.
