@@ -69,6 +69,7 @@ The repository on GitHub (`Cara-Shen/seaxx`) is the shared record. Chat history 
 - **Before starting:** run `git fetch origin`, then read `PROGRESS.md` and `docs/DECISIONS.md`. Read the task's plan if one exists.
 - **Plans:** the planning agent pushes a branch named for the implementing agent and topic (for example `codex/push-notifications`) with the plan at `docs/handoffs/<topic>.md`, written as `step → verify: check`, and opens a draft pull request. The implementing agent checks out that branch and works on it.
 - **Implementing:** commit on the task branch and push it. If you cannot push, report the branch name and latest commit hash so that the reviewer can push it.
+- **Cross-review:** the agent that did not write a change reviews it before merging. Claude reviews Codex's changes; Codex reviews Claude's changes, including documentation and fixes Claude pushes, in `[Codex]` pull request comments.
 - **Reviews:** review findings are posted as comments on the pull request and are authoritative. Read every unresolved comment before the next change, and reply on the pull request when a finding is fixed or deliberately not followed.
 - **Comment authorship:** agents may post through the same GitHub account, so start every pull request comment with the agent's name, such as `[Codex]` or `[Claude]`.
 - **Disagreements:** an agent that disagrees with a plan or a review finding explains why in a pull request comment before changing anything.
