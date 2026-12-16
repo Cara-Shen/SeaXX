@@ -1,11 +1,12 @@
 # SeaXX Mobile
 
-## 10 号包审查与打包准备
+## 11 号包前待办：邮箱验证回跳
 
-以 `release/build-9` 为单人复测基线。[10 号包配置](app.json)已在分支中，尚未构建。合并后、打包前分别取得以下两项批准。
+1.0.0(10) 已交付，`202612140001_event_edit_receipts.sql` 已在 Dev 启用（[回执](../docs/evidence/event-edit-activation-20261214.json)），不要重放。尚待完成的是邮箱验证页：
 
-1. 在 Dev 启用[活动编辑与举报回执迁移](supabase/migrations/202612140001_event_edit_receipts.sql)。核对函数权限、活动改期保留时长、原帖与活动同时保存，以及本人回执隔离。不要重放旧迁移。
-2. 以 HTTPS 托管[邮箱验证页](public/email-confirmed.html)。将完整的 `https://域名/email-confirmed.html` 加入 Supabase Auth 的回跳允许列表，核对验证邮件模板沿用回跳地址，并在 [TestFlight 使用的 EAS preview 环境](eas.json)设置同一 `EXPO_PUBLIC_CONFIRMATION_URL`。本机 `.env` 不随包上传。
+1. 以 HTTPS 托管[邮箱验证页](public/email-confirmed.html)。
+2. 将完整的 `https://域名/email-confirmed.html` 加入 Supabase Auth 的回跳允许列表，核对验证邮件模板沿用回跳地址。
+3. 在 [TestFlight 使用的 EAS preview 环境](eas.json)设置同一 `EXPO_PUBLIC_CONFIRMATION_URL`。本机 `.env` 不随包上传。未设置时沿用 Supabase 默认跳转；格式不符时注册会被拦下（`src/auth/registration.ts:21-22`）。
 
 更换地址后使用干净的构建缓存，核对 iOS 导出资源包含预期完整地址。用新注册邮件检查电脑端验证结果、过期提示和手机登录。仅通过本机模拟或导出不能确认实际邮件回跳成功。
 

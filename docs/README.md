@@ -17,4 +17,4 @@
 
 规则见根目录 `AGENTS.md` 的 Documentation Discipline。简言之：只写现状，被推翻的设计直接改写或删除，讨论留在 PR。
 
-已执行的迁移、云端数据、权限和恢复保护不是杂物，改动仍需相应授权。第一版快照不在当前目录，见 [2026-12-13 的提交](https://github.com/Cara-Shen/seaxx/tree/6a9f7c8/deliverables/mvp-v1-20261015)。
+已执行的迁移、云端数据、权限和恢复保护不是杂物，改动仍需相应授权。第一版快照不在当前目录，见提交 [`6a9f7c8fa37f58b3a91ef21ab9892d662c583a31`](https://github.com/Cara-Shen/seaxx/tree/6a9f7c8fa37f58b3a91ef21ab9892d662c583a31/deliverables/mvp-v1-20261015)。
