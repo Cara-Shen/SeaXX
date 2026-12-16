@@ -67,7 +67,7 @@ Done means verified
 The repository on GitHub (`Cara-Shen/seaxx`) is the shared record. Chat history in any app is not.
 
 - **Before starting:** run `git fetch origin`, then read `PROGRESS.md` and `docs/DECISIONS.md`. Read the task's plan if one exists.
-- **Plans:** the planning agent pushes a branch named for the implementing agent and topic (for example `codex/push-notifications`) with the plan at `docs/handoffs/<topic>.md`, written as `step → verify: check`, and opens a draft pull request. The implementing agent checks out that branch and works on it.
+- **Plans:** the planning agent pushes a task branch with the plan at `docs/handoffs/<topic>.md`, written as `step → verify: check`, and opens a draft pull request that names the branch. The implementing agent checks out that branch and works on it.
 - **Implementing:** commit on the task branch and push it. If you cannot push, report the branch name and latest commit hash so that the reviewer can push it.
 - **Cross-review:** the agent that did not write a change reviews it before merging. Claude reviews Codex's changes; Codex reviews Claude's changes, including documentation and fixes Claude pushes, in `[Codex]` pull request comments.
 - **Reviews:** review findings are posted as comments on the pull request and are authoritative. Read every unresolved comment before the next change, and reply on the pull request when a finding is fixed or deliberately not followed.
