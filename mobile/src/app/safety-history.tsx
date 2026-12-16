@@ -1,4 +1,5 @@
 import { Brand, Night } from '@/constants/brand';
+import { UserAvatar } from '@/components/user-avatar';
 import { SocialIcon } from '@/components/social-icon';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -10,7 +11,7 @@ import { messagingRepository } from '@/data/messaging-repository';
 import { moderationRepository, reportKinds } from '@/data/moderation-repository';
 import { postReportStatusLabels, type PostReportReceipt } from '@/utils/post-report';
 
-type Row = { time?: string; reason?: string; subject?: string; id: string; title: string; detail?: string };
+type Row = { avatar?: string | null; account?: string | null; time?: string; reason?: string; subject?: string; id: string; title: string; detail?: string };
 export default function SafetyHistory() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const { session } = useAuth();
@@ -30,7 +31,7 @@ function History({ owner, blocks }: { owner?: string; blocks: boolean }) {
     if (!owner) return;
     setError(''); setRows(null);
     const fetch = async () => blocks
-      ? (await moderationRepository.blocks()).map(r => ({ id: r.profile_id, title: r.display_name?.trim() || `用户 · ${r.profile_id.slice(0, 8)}` }))
+      ? (await moderationRepository.blocks()).map(r => ({ id: r.profile_id, avatar: r.avatar_path, account: r.account_number, title: r.display_name?.trim() || '用户资料不可见' }))
       : (await moderationRepository.receipts()).map(r => ({ id: r.report_id, time: new Date(r.created_at).toLocaleString('zh-CN'), reason: r.reason, subject: r.subject, title: reportKinds[r.kind] ?? '举报', detail: r.status === 'reviewed' ? '已审核' : postReportStatusLabels[r.status as PostReportReceipt['status']] }));
     void fetch().then(items => { if (active) setRows(items); }).catch(() => { if (active) setError('加载失败，请重试。'); });
     return () => { active = false; };
@@ -48,17 +49,18 @@ function History({ owner, blocks }: { owner?: string; blocks: boolean }) {
       <ThemedText type="smallBold">{blocks ? `已拉黑 · ${rows.length} 人` : `举报记录 · ${rows.length} 条`}</ThemedText>
       {rows.map(row =>
         <View key={row.id} style={{ backgroundColor: night?.inset ?? Brand.blueTint, borderRadius: 16, padding: 14, gap: 10 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={blocks ? `解除拉黑，${row.title}` : undefined} disabled={busy} accessibilityState={{ expanded: selected === row.id }} onPress={() => select(selected === row.id ? null : row.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={blocks ? `解除拉黑，${row.title}${row.account ? '，' + row.account : ''}` : undefined} disabled={busy} accessibilityState={{ expanded: selected === row.id }} onPress={() => select(selected === row.id ? null : row.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
             <View aria-hidden style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: night?.tint ?? Brand.blueSoft }}>
-              {blocks ? <ThemedText type="smallBold" themeColor="primary" numberOfLines={1}>{Array.from(row.title)[0].toUpperCase()}</ThemedText> : <SocialIcon name="drafts" size={20} color={night?.link ?? Brand.blueStrong} />}
+              {blocks && row.avatar ? <UserAvatar profileId={row.id} avatarPath={row.avatar} size={42} /> : blocks ? <ThemedText type="smallBold" themeColor="primary" numberOfLines={1}>{Array.from(row.title)[0].toUpperCase()}</ThemedText> : <SocialIcon name="drafts" size={20} color={night?.link ?? Brand.blueStrong} />}
             </View>
             <View style={{ flex: 1, gap: 4 }}><ThemedText type="smallBold" numberOfLines={2}>{row.title}{row.subject ? ' · ' + row.subject : ''}</ThemedText>
+              {blocks && row.account && <ThemedText type="small" themeColor="textSecondary">账号号码 · {row.account}</ThemedText>}
               {row.reason && selected !== row.id ? <ThemedText type="small" numberOfLines={2}>{row.reason}</ThemedText> : null}
               {row.time && <ThemedText type="small" themeColor="textSecondary">{row.time}</ThemedText>}</View>
             <ThemedText type="smallBold" themeColor="primary">{blocks ? '解除拉黑' : row.detail ?? '查看回执'} {selected === row.id ? '⌃' : '›'}</ThemedText>
           </Pressable>
           {selected === row.id && (blocks ? <>
-            <ThemedText type="small">确认将「{row.title}」移出黑名单？</ThemedText>
+            <ThemedText type="small">确认将「{row.title}」{row.account ? `（${row.account}）` : ''}移出黑名单？</ThemedText>
             <PrimaryButton label="确认解除拉黑" disabled={busy} onPress={() => void unblock(row.id)} />
             <Pressable disabled={busy} onPress={() => select(null)} style={{ padding: 12, alignItems: 'center' }}><ThemedText>取消</ThemedText></Pressable>
           </> : <>

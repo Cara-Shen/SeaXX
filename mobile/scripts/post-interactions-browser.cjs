@@ -26,9 +26,10 @@ add('react-dom/client', 'node_modules/react-dom/cjs/react-dom-client.development
 add('scheduler', 'node_modules/scheduler/cjs/scheduler.development.js');
 for (const name of ['asyncToGenerator', 'slicedToArray']) add('@babel/runtime/helpers/' + name, 'node_modules/@babel/runtime/helpers/' + name + '.js');
 for (const name of ['arrayWithHoles', 'iterableToArrayLimit', 'unsupportedIterableToArray', 'nonIterableRest', 'arrayLikeToArray']) add('./' + name + '.js', 'node_modules/@babel/runtime/helpers/' + name + '.js');
-for (const name of ['post-interactions', 'focused-request', 'comment-extras', 'profile-edit', 'display-name', 'comment-discussion', 'post-report', 'direct-messaging', 'profile-social']) {
+for (const name of ['city-options', 'post-place', 'moderation', 'post-interactions', 'focused-request', 'comment-extras', 'profile-edit', 'display-name', 'comment-discussion', 'post-report', 'direct-messaging', 'profile-social']) {
   add('@/utils/' + name, 'src/utils/' + name + '.ts', true);
 }
+add('./city-options.ts', 'src/utils/city-options.ts', true);
 add('@/utils/home-masonry', 'src/utils/home-masonry.ts', true);
 add('@/components/home-masonry', 'src/components/home-masonry.tsx', true);
 add('@/utils/chat-content', 'src/utils/chat-content.ts', true);
@@ -66,7 +67,7 @@ const nativeText=({children,accessibilityLiveRegion})=>h('span',{'aria-live':acc
 const nativeInput=({ref,value,onChangeText,onFocus,onBlur,editable,accessibilityLabel,placeholder,onSelectionChange})=>h('textarea',{ref,value,onChange:event=>onChangeText(event.target.value),onFocus,onBlur,disabled:editable===false,'aria-label':accessibilityLabel,placeholder,onSelect:event=>onSelectionChange({nativeEvent:{selection:{start:event.target.selectionStart,end:event.target.selectionEnd}}})});
 const nativeScroll=({ref,children})=>{React.useImperativeHandle(ref,()=>({scrollTo:()=>{}}));return h('div',null,children);};
 const nativeModal=({visible,children,onDismiss})=>{const previous=React.useRef(visible);React.useEffect(()=>{if(previous.current&&!visible)onDismiss?.();previous.current=visible;},[visible,onDismiss]);return visible?h('div',{role:'dialog'},children):null;};
-mocks['react-native']={View:nativeView,ScrollView:nativeScroll,Modal:nativeModal,KeyboardAvoidingView:nativeView,Pressable:nativePress,TextInput:nativeInput,Platform:{OS:'web'},Share:{share:async value=>{shares.push(value);}},StyleSheet:{create:styles=>styles,hairlineWidth:1}};
+mocks['react-native']={useColorScheme:()=> 'light',View:nativeView,ScrollView:nativeScroll,Modal:nativeModal,KeyboardAvoidingView:nativeView,Pressable:nativePress,TextInput:nativeInput,Platform:{OS:'web'},Share:{share:async value=>{shares.push(value);}},StyleSheet:{create:styles=>styles,hairlineWidth:1}};
 mocks['react-native-safe-area-context']={SafeAreaView:nativeView,SafeAreaProvider:nativeView};
 let tokens=0;
 mocks['expo-modules-core']={uuid:{v4:()=> '99999999-9999-4999-8999-'+String(++tokens).padStart(12,'0')}};
@@ -75,6 +76,7 @@ mocks['expo-router/react-navigation']={usePreventRemove:()=>{}};
 mocks['@/hooks/use-owned-post-service']={useOwnedPostService:()=>({phase:'missing',state:null,retry(){}})};
 mocks['@/auth/auth-context']={useAuth:()=>({session:sessions[React.useContext(Context).account]??null,isConfigured:true,isLoading:false,signOut:async()=>{throw Error('Unexpected Auth write');}})};
 mocks['expo-image-picker']={launchImageLibraryAsync:async()=>{throw Error('Unexpected photo picker');}};
+mocks['@/hooks/use-home-likes']={useHomeLikes:()=>({states:new Map(),ready:false})};
 mocks['@/hooks/use-theme']={useTheme:()=>({primary:'#126bff'})};
 mocks['@/hooks/use-web-unsaved-warning']={useWebUnsavedWarning:()=>{}};
 mocks['@/utils/profile-avatar']={validateAvatarSelection:()=>{}};
@@ -97,6 +99,7 @@ mocks['@/components/post-detail-media']={hasGeneratedPostCover:post=>post.coverK
 mocks['@/components/post-view-count']={PostViewCount:()=>null}; // Isolated comment/save fixture; metrics have dedicated tests.
 mocks['@/components/post-report-panel']={PostReportPanel:({visible,commentId,onClose})=>visible?h('div',{role:'dialog'},'评论举报目标:'+commentId,h('button',{onClick:onClose},'关闭合成举报')):null};
 mocks['@/components/event-links']={EventLinks:()=>null};
+mocks['@/components/event-ticket']={EventTicket:()=>null};
 mocks['@/components/event-group-entry']={EventGroupEntry:()=>null};
 mocks['@/components/comment-extra-panel']={CommentExtraPanel:()=>null};
 mocks['@/components/product-ui']={Screen:nativeView,PageHeader:({title})=>h('h2',null,title),SectionHeader:({title})=>h('h3',null,title),PrimaryButton:({label,onPress,disabled})=>h('button',{onClick:onPress,disabled},label),FishAvatar:()=>null,Field:()=>null,LoadingState:({label})=>h('p',null,label),ErrorState:({message,onRetry})=>h('div',null,message,h('button',{'aria-label':'重新加载评论收藏',onClick:onRetry},'重试')),EmptyState:({title})=>h('p',null,title),PostCover:()=>null};

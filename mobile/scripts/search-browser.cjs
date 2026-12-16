@@ -16,10 +16,10 @@ let account='owner',route='search',calls=[],pushes=[],service=true,fail=false,sl
 const id=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0'),now=Date.now();
 const posts=[1,2,3,4].map(n=>({id:id(n),authorId:id(10),title:'仓储复盘 '+n,excerpt:'合成正文',author:'同行',type:'经验',topic:'',meta:'',publishedAt:new Date(now-n*86400000).toISOString(),coverKind:n%2?'image':'generated',coverWidth:800,coverHeight:n%2?1200:800}));
 const data=[...posts.map(post=>({id:post.id,kind:'post',title:post.title,summary:post.excerpt,meta:'',post})),{id:id(11),kind:'profile',title:'仓储同行',summary:'合成介绍',meta:'运营 · 洛杉矶'},{id:id(12),kind:'event',eventPostId:id(4),title:'仓储交流活动',summary:'合成活动',meta:'线上'}];
-function View({children,onLayout,testID}){React.useEffect(()=>{onLayout?.({nativeEvent:{layout:{width:360}}});},[]);return h('div',{'data-testid':testID},children);}
+function View({children,onLayout,testID,style}){React.useEffect(()=>{onLayout?.({nativeEvent:{layout:{width:360}}});},[]);return h('div',{'data-testid':testID,'data-width':style?.width},children);}
 function Press({children,onPress,disabled,accessibilityLabel,accessibilityRole,accessibilityState,...props}){return h('button',{onClick:onPress,disabled,'aria-label':accessibilityLabel,role:accessibilityRole,'aria-selected':props['aria-selected']??accessibilityState?.selected,'aria-pressed':props['aria-pressed'],'aria-checked':props['aria-checked']??accessibilityState?.checked},children);}
 const text=({children})=>h('span',null,children),input=React.forwardRef(({value,onChangeText,onSubmitEditing,accessibilityLabel},ref)=>h('input',{ref,value,'aria-label':accessibilityLabel,onChange:e=>onChangeText(e.target.value),onKeyDown:e=>{if(e.key==='Enter')onSubmitEditing?.();}}));
-mocks['react-native']={View,ScrollView:View,KeyboardAvoidingView:View,Pressable:Press,TextInput:input,Modal:({children,visible})=>visible?h('div',{'data-modal':true},children):null,Keyboard:{dismiss(){}},Platform:{OS:'web'},StyleSheet:{create:x=>x,hairlineWidth:1,absoluteFill:{}}};
+mocks['react-native']={useColorScheme:()=> 'light',View,ScrollView:View,KeyboardAvoidingView:View,Pressable:Press,TextInput:input,Modal:({children,visible})=>visible?h('div',{'data-modal':true},children):null,Keyboard:{dismiss(){}},Platform:{OS:'web'},StyleSheet:{create:x=>x,hairlineWidth:1,absoluteFill:{}}};
 mocks['react-native-safe-area-context']={SafeAreaView:View};
 mocks['@/auth/auth-context']={useAuth:()=>({session:account?{user:{id:account}}:null})};
 const navigate=path=>{pushes.push(path);route='detail';draw();};
@@ -41,15 +41,17 @@ async function search(term){await step(()=>fill(term));await step(()=>button('�
 document.getElementById('run').onclick=async()=>{document.getElementById('run').disabled=true;try{
  await step(draw);expect(calls.length===0&&document.getElementById('screen').textContent.includes('搜索历史'),'空入口不提交内容查询，历史与话题独立');
  await search('仓储');expect(document.querySelectorAll('[data-testid="home-column-0"]').length===1&&document.querySelectorAll('[data-testid="home-column-1"]').length===1&&document.querySelectorAll('[data-cover]').length===4,'帖子复用首页双列和完整卡片');
- expect(document.getElementById('screen').textContent.includes('用户')&&document.getElementById('screen').textContent.includes('活动'),'全部结果按帖子、用户、活动分区');
- await step(()=>button('搜索帖子').click());expect(calls.at(-1).options.sort==='relevance'&&button('筛选帖子'),'帖子分类使用受支持的全量筛选查询');
- await step(()=>button('帖子按最新排序').click());expect(calls.at(-1).options.sort==='latest','最新排序传入实际查询');
+ expect(document.getElementById('screen').textContent.includes('用户')&&document.getElementById('screen').textContent.includes('活动'),'全部显示帖子并可切换用户和活动');
+ expect(calls.at(-1).kinds.join(',')==='post'&&calls.at(-1).options.sort==='relevance'&&button('筛选帖子'),'帖子分类使用受支持的全量筛选查询');
+ await step(()=>button('筛选帖子').click());await step(()=>button('最新').click());await step(()=>button('查看结果').click());expect(calls.at(-1).options.sort==='latest','最新排序传入实际查询');
  const before=calls.length;await step(()=>button('筛选帖子').click());await step(()=>button('近7天').click());await step(()=>button('有图片').click());expect(calls.length===before&&button('近7天').getAttribute('aria-checked')==='true'&&button('不限时间').getAttribute('aria-checked')==='false','筛选草稿选择不提前查询，单选状态可被辅助功能识别');
  await step(()=>button('关闭搜索筛选').click());expect(calls.at(-1).options.days===0,'取消筛选不改已应用状态');
  await step(()=>button('筛选帖子').click());await step(()=>button('近7天').click());await step(()=>button('有图片').click());await step(()=>button('查看结果').click());expect(calls.at(-1).options.days===7&&calls.at(-1).options.media==='image'&&document.querySelectorAll('[data-cover]').length===2,'确认后时间与图片条件一起生效');
  await step(()=>button('打开帖子：仓储复盘 1').click());expect(pushes.at(-1).params.id===id(1)&&route==='detail','帖子卡片打开对应详情');await step(()=>button('返回搜索结果').click());expect(document.querySelector('input').value==='仓储'&&calls.at(-1).options.media==='image'&&calls.at(-1).options.sort==='latest','从详情返回保留关键词、分类及筛选');
- await step(()=>button('清除帖子筛选').click());expect(calls.at(-1).options.days===0&&calls.at(-1).options.media==='all'&&calls.at(-1).options.sort==='latest','清除附加条件保留所选排序');
- await step(()=>button('搜索用户').click());expect(calls.at(-1).kinds[0]==='profile'&&calls.at(-1).options===undefined&&!document.querySelector('[data-testid="home-masonry"]'),'用户结果使用清晰列表及正确类型查询');
+ await step(()=>button('清除帖子筛选').click());expect(calls.at(-1).options.days===0&&calls.at(-1).options.media==='all'&&calls.at(-1).options.sort==='relevance','清除筛选恢复默认排序');
+ const slotWidth=()=>button('搜索活动').parentElement.lastElementChild.dataset.width;
+ const width=slotWidth();
+ await step(()=>button('搜索用户').click());expect(Number(width)>=64&&slotWidth()===width&&!button('筛选帖子'),'切换分类保留筛选宽度，隐藏时无按钮');expect(calls.at(-1).kinds[0]==='profile'&&calls.at(-1).options===undefined&&!document.querySelector('[data-testid="home-masonry"]'),'用户结果使用清晰列表及正确类型查询');
  await step(()=>button('打开用户：仓储同行').click());expect(pushes.at(-1).pathname==='/person/[id]'&&pushes.at(-1).params.id===id(11),'用户结果跳转公开主页');await step(()=>button('返回搜索结果').click());
  await step(()=>button('搜索活动').click());await step(()=>button('打开活动：仓储交流活动').click());expect(pushes.at(-1).pathname==='/post/[id]'&&pushes.at(-1).params.id===id(4),'活动优先跳转对应公开帖子');await step(()=>button('返回搜索结果').click());
  await search('空');expect(document.getElementById('screen').textContent.includes('没有找到匹配内容')&&!document.querySelector('[data-loading]'),'真实空结果不显示错误或无限加载');
@@ -57,8 +59,8 @@ document.getElementById('run').onclick=async()=>{document.getElementById('run').
  await search('慢');await search('仓储');await step(()=>slowResolve([{id:id(99),kind:'profile',title:'迟到错误结果',summary:'',meta:''}]));expect(!document.getElementById('screen').textContent.includes('迟到错误结果'),'旧关键词迟到结果不覆盖新查询');
  await step(()=>button('返回搜索入口').click());await step(()=>button('清除本次搜索历史').click());expect(button('确认清除搜索历史')&&button('取消清除搜索历史'),'清空历史先确认');await step(()=>button('取消清除搜索历史').click());expect(button('搜索历史：仓储'),'取消清空保留历史');
  await step(()=>button('清除本次搜索历史').click());await step(()=>button('确认清除搜索历史').click());expect(document.getElementById('screen').textContent.includes('还没有搜索记录'),'确认后清空本账号内存历史');
- account='second';service=false;await step(draw);await search('仓储');await step(()=>button('搜索帖子').click());expect(!button('筛选帖子')&&calls.at(-1).options===undefined&&document.getElementById('screen').textContent.includes('尚待启用'),'缺新服务仍保留普通搜索，不显示无效筛选按钮');
- account='third';service='error';await step(draw);await search('仓储');await step(()=>button('搜索帖子').click());expect(button('重试')&&document.querySelector('input').value==='仓储','能力查询失败可单独重试，输入保留');service=true;const previous=retryVersion;await step(()=>button('重试').click());expect(retryVersion>previous&&button('筛选帖子'),'能力重试成功再显示有效筛选');
+ account='second';service=false;await step(draw);await search('仓储');expect(!button('筛选帖子')&&calls.at(-1).options===undefined&&document.getElementById('screen').textContent.includes('尚待启用'),'缺新服务仍保留普通搜索，不显示无效筛选按钮');
+ account='third';service='error';await step(draw);await search('仓储');expect(button('重试')&&document.querySelector('input').value==='仓储','能力查询失败可单独重试，输入保留');service=true;const previous=retryVersion;await step(()=>button('重试').click());expect(retryVersion>previous&&button('筛选帖子'),'能力重试成功再显示有效筛选');
  document.getElementById('status').textContent='全部 '+document.getElementById('results').children.length+' 项通过：实际搜索组件与焦点读取，本机边界模拟。';
 }catch(error){document.getElementById('status').textContent='失败：'+error.message;throw error;}};
 `;

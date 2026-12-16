@@ -7,14 +7,14 @@ import { Brand, byScheme } from '../src/constants/brand.ts';
 import * as presentation from '../src/utils/post-presentation.ts';
 import * as references from '../src/utils/body-references.ts';
 const require = createRequire(import.meta.url);
-function load(file) {
+function load(file, os = 'web') {
   const routes = [], offsets = [], module = { exports: {} };
   const compiled = ts.transpileModule(readFileSync(new URL('../src/components/' + file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   new Function('require', 'module', 'exports', compiled)(name => {
     if (name === '@/constants/brand') return { Brand, byScheme };
     if (name === 'react/jsx-runtime') return require(name);
     if (name === 'react') return { useState: value => [value, value => offsets.push(value)] };
-    if (name === 'react-native') return { Platform: { OS: 'web' }, Text: 'Text', TextInput: 'Input', View: 'View', useColorScheme: () => 'light', StyleSheet: { create: value => value, flatten: value => Object.assign({}, ...[value].flat(Infinity).filter(Boolean)), absoluteFill: { position: 'absolute' } } };
+    if (name === 'react-native') return { Platform: { OS: os }, Text: 'Text', TextInput: 'Input', View: 'View', useColorScheme: () => 'light', StyleSheet: { create: value => value, flatten: value => Object.assign({}, ...[value].flat(Infinity).filter(Boolean)), absoluteFill: { position: 'absolute' } } };
     if (name === 'expo-router') return { router: { push: value => routes.push(value) } };
     if (name === './themed-text') return { ThemedText: 'Text' };
     if (name === '@/utils/post-presentation') return presentation;
@@ -35,6 +35,12 @@ test('hashtags are painted inline while the real controlled input preserves exac
   assert.equal(parts.map(part => part.props.children).join(''), value);
   assert.deepEqual(parts.filter(part => part.props.style?.color === Brand.blueStrong).map(part => part.props.children), ['#出海交流']);
   input.props.onScroll({ nativeEvent: { contentOffset: { y: 27 } } }); assert.deepEqual(offsets, [27]);
+});
+test('body grows and shrinks between four and eight lines before scrolling', () => {
+  const { HashtagInput, offsets } = load('hashtag-input.tsx', 'ios');
+  const input = HashtagInput({ value: '长文', style: { lineHeight: 28 } }).props.children[1];
+  for (const height of [180, 870, 54]) input.props.onContentSizeChange({ nativeEvent: { contentSize: { height } } });
+  assert.deepEqual(offsets, [180, 232, 120]);
 });
 test('empty Web input keeps its placeholder and starts transparent before the first character', () => {
   const { HashtagInput } = load('hashtag-input.tsx');

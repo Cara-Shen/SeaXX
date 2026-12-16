@@ -26,7 +26,7 @@ let read=async ids=>new Map(ids.filter(id=>ledger.has(id)).map(id=>[id,{...ledge
 let write=async(id,desired)=>ledger.set(id,{liked:desired,count:desired?99:2});
 const view=({children})=>h('div',null,children),text=({children})=>h('span',null,children);
 const press=({children,onPress,disabled,accessibilityLabel,accessibilityRole,accessibilityState})=>h('button',{onClick:onPress,disabled,'aria-label':accessibilityLabel,role:accessibilityRole==='link'?'link':undefined,'aria-pressed':accessibilityRole==='button'?accessibilityState?.selected:undefined,'aria-busy':accessibilityState?.busy},children);
-mocks['react-native']={View:view,Pressable:press,StyleSheet:{create:value=>value}};
+mocks['react-native']={useColorScheme:()=> 'light',View:view,Pressable:press,StyleSheet:{create:value=>value}};
 mocks['expo-router']={router:{push:route=>routes.push(route)},useFocusEffect:callback=>{const focused=React.useContext(Context).focused;React.useEffect(()=>focused?callback():undefined,[callback,focused]);}};
 mocks['@/data/social-repository']={SOCIAL_UNAVAILABLE:'服务待启用',socialRepository:{feedLikes:async(ids,account)=>{reads++;return read(ids,account);},set:async(kind,id,desired)=>{if(kind!=='like')throw Error('Unexpected write');writes++;await write(id,desired);return desired;}}};
 mocks['@/utils/post-presentation']={postLabels:()=>[]};
@@ -51,7 +51,7 @@ document.getElementById('run').onclick=async()=>{
   await step(draw);expect(reads===1&&!like().disabled&&like().textContent==='2','两张卡一次批量读取，爱心是独立按钮');
   let finish;write=(id,desired)=>new Promise(resolve=>{finish=()=>{ledger.set(id,{liked:desired,count:99});resolve();};});
   await step(()=>{like().click();like().click();});
-  expect(writes===1&&like().disabled&&like().getAttribute('aria-pressed')==='false'&&like().textContent==='…'&&routes.length===0,'直接点赞不跳详情；连续点击只发一次且不提前选中');
+  expect(writes===1&&like().disabled&&like().getAttribute('aria-pressed')==='false'&&like().getAttribute('aria-busy')==='true'&&like().textContent==='2'&&routes.length===0,'直接点赞不跳详情；连续点击只发一次且不提前选中');
   await step(finish);expect(like().getAttribute('aria-pressed')==='true'&&like().textContent==='99'&&like().querySelector('[data-icon="heartFilled"]'),'选中和总数只使用确认读回值，不自行加一');
   write=async(id,desired)=>ledger.set(id,{liked:desired,count:2});await step(()=>like().click());
   expect(writes===2&&like().getAttribute('aria-pressed')==='false'&&like().textContent==='2','再次点击可取消，确认后恢复空心');

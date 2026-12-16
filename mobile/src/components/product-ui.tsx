@@ -27,13 +27,14 @@ import type { CoverStyle } from '@/utils/cover-style';
 export { FishAvatar } from './fish-avatar';
 
 export function Screen({ children, style, quiet = false, keyboardShouldPersistTaps = 'never' }: PropsWithChildren<{ style?: StyleProp<ViewStyle>; quiet?: boolean; keyboardShouldPersistTaps?: 'always' | 'never' | 'handled' }>) {
-  const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const dark = useColorScheme() === 'dark';
+  const styles = sheets[dark ? 'dark' : 'light'];
   const theme = useTheme();
 
   return (
     <ScrollView
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
-      style={{ flex: 1, backgroundColor: quiet ? '#FFFFFF' : theme.background }}
+      style={{ flex: 1, backgroundColor: quiet && !dark ? '#FFFFFF' : theme.background }}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}>
       {!quiet ? <View style={styles.ambientLayer}>

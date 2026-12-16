@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import { runMessagingRequest } from '@/utils/messaging-request';
 
 export type Membership = { status: string; admin: boolean; accepted: boolean };
+type BlockRow = { profile_id: string; display_name: string | null; account_number?: string | null; avatar_path?: string | null };
 export type ReportReceipt = { subject?: string; reason?: string; kind: string; report_id: string; status: string; created_at: string };
 export const reportKinds: Record<string, string> = {
   post: '帖子', profile: '用户', comment: '评论', direct: '私信', group_message: '群消息', group: '活动群', conversation: '私聊会话',
@@ -20,7 +21,13 @@ export async function moderationRpc<T>(name: string, params = {}): Promise<T> {
 
 export const moderationRepository = {
   membership: () => moderationRpc<Membership | null>('moderation_membership'),
-  blocks: () => moderationRpc<{ profile_id: string; display_name: string }[]>('read_my_blocks'),
+  async blocks(): Promise<BlockRow[]> {
+    if (!supabase) throw Error('服务暂时不可用。');
+    const { data, error } = await runMessagingRequest(supabase.rpc('read_my_block_details'));
+    if (error?.code === 'PGRST202') return moderationRpc<BlockRow[]>('read_my_blocks');
+    if (error) throw Error('黑名单读取失败。');
+    return data as BlockRow[];
+  },
   async receipts(): Promise<ReportReceipt[]> {
     if (!supabase) throw Error('服务暂时不可用。');
     const { data, error } = await runMessagingRequest(supabase.rpc('read_my_report_details'));

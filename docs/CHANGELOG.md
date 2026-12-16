@@ -5,6 +5,7 @@
 
 ## 2026-12-16
 
+- D-084 clarifies which public details can appear on the personal block list and report receipts. Presets and additional report details can be combined.
 - `DECISIONS.md` now holds only decisions in force, grouped by area with original IDs kept. Fully superseded entries (D-001–D-003, D-005, D-007, D-009, D-011–D-013, D-021, D-023, D-024, D-028, D-034) were removed; earlier wording is in git history.
 - Decision D-086 records the first-release gate (M1–M10), WeChat-first sign-in direction, push notifications in the first release, labeled content seeding without AI impersonation and the open functional-AI direction. `PROGRESS.md` tracks current status. Superseded plans, acceptance logs, drafts and screenshots were removed; they remain in git history at commit `6a9f7c8`. The owner chose to keep the v1 snapshot only there (D-066).
 

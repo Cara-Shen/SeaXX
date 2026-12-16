@@ -501,7 +501,7 @@ const sheets = byScheme(night => StyleSheet.create({
   mediaAction: { minWidth: 44, minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 12 },
   titleInput: { minHeight: 50, paddingVertical: 10, paddingHorizontal: 0, fontFamily: Fonts.sans, fontSize: 20, lineHeight: 30, textAlignVertical: 'center', fontWeight: '600', backgroundColor: 'transparent', outlineWidth: 0 },
   writingDivider: { height: StyleSheet.hairlineWidth, backgroundColor: night?.border ?? '#E5ECF6' },
-  bodyInput: { height: 120, paddingHorizontal: 0, paddingVertical: 3, fontFamily: Fonts.sans, fontSize: 16, lineHeight: 28, textAlignVertical: 'top', backgroundColor: 'transparent', borderBottomWidth: 1, outlineWidth: 0 },
+  bodyInput: { paddingHorizontal: 0, paddingVertical: 3, fontFamily: Fonts.sans, fontSize: 16, lineHeight: 28, textAlignVertical: 'top', backgroundColor: 'transparent', borderBottomWidth: 1, outlineWidth: 0 },
   centerAction: { textAlign: 'center' },
   previewBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(20,35,59,0.3)' },
 }));

@@ -1,5 +1,5 @@
 import { byScheme, Night } from '@/constants/brand';
-import { ReportReasons } from './report-reasons';
+import { ReportReasons, reportText } from './report-reasons';
 import { uuid } from 'expo-modules-core';
 import { useEffect, useRef, useState } from 'react';
 import { useColorScheme, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -19,7 +19,10 @@ export function PostReportPanel({ visible, subject, postId, ownerId, onClose, co
   const styles = sheets[scheme];
   const night = scheme === 'dark' ? Night : undefined;
   const targetLabel = commentId ? '评论' : '帖子';
-  const [reason, setReason] = useState('');
+  const [category, setCategory] = useState('');
+  const [supplement, setSupplement] = useState('');
+  const reason = reportText(category, supplement);
+  const count = Array.from(reason).length;
   const [intent] = useState(() => createPostReportIntent(() => uuid.v4()));
   const [actions] = useState(createInteractionGate);
   const [busy, setBusy] = useState(false);
@@ -78,12 +81,12 @@ export function PostReportPanel({ visible, subject, postId, ownerId, onClose, co
           </> : <>
             <ThemedText type="small" themeColor="textSecondary">请说明具体问题。举报原因会交给管理员审核。</ThemedText>
             {subject ? <ThemedText type="smallBold" numberOfLines={2}>{subject}</ThemedText> : null}
-            <ReportReasons value={reason} onChange={setReason} disabled={busy || !!intent.pending} />
-            <TextInput accessibilityLabel={`${targetLabel}举报原因`} value={reason} editable={!busy && !intent.pending} onChangeText={setReason} multiline placeholder="填写举报原因（1–500 字）" placeholderTextColor={night?.muted ?? "#9299A3"} style={styles.input} />
-            <ThemedText type="small" themeColor="textSecondary">{Array.from(reason.trim()).length}/500 · {!reason.trim() ? '举报原因不能为空' : Array.from(reason.trim()).length > 500 ? '请精简至 500 字以内' : '请勿填写密码或验证码'}</ThemedText>
+            <ReportReasons value={category} onChange={setCategory} disabled={busy || !!intent.pending} />
+            <TextInput accessibilityLabel={`${targetLabel}举报原因`} value={supplement} editable={!busy && !intent.pending} onChangeText={setSupplement} multiline placeholder="补充说明，如发生了什么…" placeholderTextColor={night?.muted ?? "#9299A3"} style={styles.input} />
+            <ThemedText type="small" themeColor="textSecondary">{count}/500 · {!reason ? '请选择原因或填写说明' : count > 500 ? '请精简至 500 字以内' : '请勿填写密码或验证码'}</ThemedText>
             {service === 'checking' ? <ThemedText type="small">正在检查举报服务…</ThemedText> : service === 'missing' ? <ThemedText type="small" themeColor="textSecondary">{commentId ? '评论举报尚待启用，暂时不能提交。' : postReportsUnavailable}</ThemedText> : service === 'error' ? <Pressable accessibilityRole="button" accessibilityLabel="重试举报服务检查" onPress={() => setRevision(value => value + 1)} style={styles.action}><ThemedText type="small" themeColor="primary">检查失败，点此重试</ThemedText></Pressable> : null}
             {message ? <ThemedText type="small" themeColor="error" accessibilityLiveRegion="polite">{message}</ThemedText> : null}
-            <PrimaryButton label={busy ? '正在核对…' : intent.pending ? '重试本次举报' : '提交举报'} disabled={busy || service !== 'ready' || !reason.trim() || Array.from(reason.trim()).length > 500} onPress={() => { void attempt(); }} />
+            <PrimaryButton label={busy ? '正在核对…' : intent.pending ? '重试本次举报' : '提交举报'} disabled={busy || service !== 'ready' || !reason || count > 500} onPress={() => { void attempt(); }} />
             {intent.pending ? <Pressable accessibilityRole="button" accessibilityLabel={`核对${targetLabel}举报结果`} disabled={busy || service !== 'ready'} onPress={() => { void attempt(true); }} style={styles.action}><ThemedText themeColor="primary">核对提交结果</ThemedText></Pressable> : null}
             <ThemedText type="small" themeColor="textSecondary">关闭只收起面板，不撤销举报。本次输入仅在当前帖子页面保留，离开页面后不保证保留。</ThemedText>
           </>}

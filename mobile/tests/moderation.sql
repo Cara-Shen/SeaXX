@@ -1,10 +1,14 @@
 -- Uses the complete migration history in test-account-deletion.cjs.
 grant usage on schema extensions to authenticated,anon;
+-- Mirror Storage read enforcement in this disposable fixture only.
+grant usage on schema storage to authenticated;
+grant select on storage.objects to authenticated;
+alter table storage.objects enable row level security;
 do $$
 declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); m uuid:=gen_random_uuid();
   pa uuid:=gen_random_uuid(); pb uuid:=gen_random_uuid(); cm uuid:=gen_random_uuid(); g uuid:=gen_random_uuid();
   t uuid:=gen_random_uuid(); dm uuid; gm uuid; whole uuid:=gen_random_uuid(); detail jsonb; rows jsonb; query_text text;
-  command text; rel text; caller text;
+  command text; rel text; caller text; blocked_name text;
   nearby_photo text:=b::text||'/'||gen_random_uuid()::text||'.jpg';
   reported_photo text:=b::text||'/'||gen_random_uuid()::text||'.jpg';
 begin
@@ -31,6 +35,10 @@ begin
   end loop;
   select id into dm from public.dm_messages where thread_id=t and body='seaxx://dm-image/'||reported_photo;
   select id into gm from public.event_group_messages where event_id=g and body='group 8';
+  insert into storage.objects(bucket_id,name) values
+    ('profile-avatars',b::text||'/current1.jpg'),('profile-avatars',b::text||'/previous.jpg');
+  update public.profiles set avatar_path=b::text||'/current1.jpg' where id=b;
+  assert not has_function_privilege('anon','public.read_my_block_details()', 'execute');
   insert into public.profile_follows values(a,b,now()),(b,a,now());
   perform set_config('request.jwt.claim.sub',a::text,true);
   set local role authenticated;
@@ -41,7 +49,42 @@ begin
   assert not exists(select from public.search_public_posts_v1(query_text) where post_id=pb);
   assert public.read_post_comments(pa)='[]'::jsonb;
   assert public.event_group_snapshot(g)#>>'{page,messages,0,body}'='已屏蔽该用户的消息';
-  assert exists(select from public.read_my_blocks() where profile_id=b);
+  select display_name into strict blocked_name from public.read_my_blocks() where profile_id=b;
+  assert blocked_name is not null;
+  assert exists(select from public.read_my_block_details() where profile_id=b and display_name=blocked_name and account_number is not null and avatar_path=b::text||'/current1.jpg');
+  assert not exists(select from public.profiles where id=b);
+  assert (select count(*) from storage.objects where bucket_id='profile-avatars' and name like b::text||'/%')=1;
+  assert exists(select from storage.objects where bucket_id='profile-avatars' and name=b::text||'/current1.jpg');
+  perform set_config('request.jwt.claim.sub',c::text,true);
+  assert not exists(select from public.read_my_block_details());
+  perform set_config('request.jwt.claim.sub',a::text,true);
+  reset role;
+  update public.profiles set is_public=false where id=b;
+  set local role authenticated;
+  assert exists(select from public.read_my_block_details() where profile_id=b and display_name=blocked_name and account_number is null and avatar_path is null);
+  assert not exists(select from storage.objects where bucket_id='profile-avatars' and name=b::text||'/current1.jpg');
+  reset role;
+  update public.profiles set is_public=true where id=b;
+  insert into public.dm_blocks(blocker_id,target_id) values(b,a);
+  set local role authenticated;
+  assert exists(select from public.read_my_block_details() where profile_id=b and display_name=blocked_name and account_number is null and avatar_path is null);
+  assert not exists(select from storage.objects where bucket_id='profile-avatars' and name=b::text||'/current1.jpg');
+  reset role;
+  delete from public.dm_blocks where blocker_id=b and target_id=a;
+  -- A suspended target keeps the legacy nickname but exposes no extra details.
+  update public.profiles set status='inactive' where id=b;
+  set local role authenticated;
+  assert exists(select from public.read_my_block_details() where profile_id=b and display_name=blocked_name and account_number is null and avatar_path is null);
+  reset role;
+  update public.profiles set status='active' where id=b;
+  -- Settings stay readable for suspended viewers without granting new media access.
+  update public.profiles set status='inactive' where id=a;
+  set local role authenticated;
+  assert exists(select from public.read_my_block_details() where profile_id=b and display_name=blocked_name and account_number is null and avatar_path is null);
+  assert not exists(select from storage.objects where bucket_id='profile-avatars' and name=b::text||'/current1.jpg');
+  reset role;
+  update public.profiles set status='active' where id=a;
+  set local role authenticated;
   perform set_config('request.jwt.claim.sub',b::text,true);
   foreach command in array array[
     format('select public.dm_send(%L,gen_random_uuid(),%L)',a,'text'),
@@ -57,6 +100,7 @@ begin
   assert public.read_post_comments(pa)->0->>'body'='comment';
   perform set_config('request.jwt.claim.sub',a::text,true);
   perform public.dm_set_block(b,false);
+  assert not exists(select from public.read_my_block_details());
   assert exists(select from public.posts where id=pb);
   perform public.submit_post_report(pb,gen_random_uuid(),'post reason');
   assert exists(select from public.read_my_report_details() where kind='post' and subject='Post Bravo' and reason='post reason');
@@ -67,15 +111,20 @@ begin
   assert public.read_post_comments(pa)='[]'::jsonb;
   assert not exists(select from jsonb_array_elements(public.dm_thread(t)#>'{page,messages}') x where x->>'id'=dm::text);
   assert not exists(select from jsonb_array_elements(public.event_group_snapshot(g)#>'{page,messages}') x where x->>'id'=gm::text);
+  assert exists(select from public.read_my_report_details() where kind='comment' and subject='《Post Alpha》下的评论');
+  assert exists(select from public.read_my_report_details() r join public.profiles p on p.id=b
+    where r.kind='direct' and r.subject=p.display_name || ' · ' || p.account_number);
+  assert exists(select from public.read_my_report_details() where kind='group_message' and subject='test group');
   perform public.submit_profile_report(b,gen_random_uuid(),'profile reason');
   assert exists(select from public.read_my_report_details() r join public.profiles p on p.id=b
     where r.kind='profile' and r.reason='profile reason' and r.subject=p.display_name || ' · ' || p.account_number);
   perform public.dm_set_block(b,true);
   assert exists(select from public.read_my_report_details() where kind='profile' and subject=left(b::text,8));
+  assert exists(select from public.read_my_report_details() where kind='direct' and subject=left(dm::text,8));
   assert exists(select from public.read_my_report_details() where kind='post' and subject=left(pb::text,8));
   perform public.dm_set_block(b,false);
   perform set_config('request.jwt.claim.sub',c::text,true);
-  assert not exists(select from public.read_my_report_details() where kind='post');
+  assert not exists(select from public.read_my_report_details());
   assert exists(select from public.posts where id=pb);
   perform public.submit_post_report(pb,gen_random_uuid(),'second report');
   reset role;
@@ -83,6 +132,22 @@ begin
     select id from public.dm_messages where thread_id=t and body in ('direct 9','seaxx://dm-image/'||nearby_photo,'seaxx://dm-image/'||reported_photo);
   insert into public.dm_reports(id,thread_id,reporter_id,client_token,reason) values(whole,t,a,gen_random_uuid(),'whole');
   insert into public.event_group_reports(event_id,reporter_id,client_token,reason) values(g,a,gen_random_uuid(),'whole');
+  perform set_config('request.jwt.claim.sub',a::text,true);
+  set local role authenticated;
+  assert exists(select from public.read_my_report_details() r join public.profiles p on p.id=b
+    where r.kind='conversation' and r.subject=p.display_name || ' · ' || p.account_number);
+  assert exists(select from public.read_my_report_details() where kind='group' and subject='test group');
+  reset role;
+  update public.event_group_members set status='left' where profile_id=a and event_id=g;
+  update public.posts set status='archived' where id=pa;
+  set local role authenticated;
+  assert exists(select from public.read_my_report_details() where kind='group_message' and subject=left(gm::text,8));
+  assert exists(select from public.read_my_report_details() where kind='group' and subject=left(g::text,8));
+  assert exists(select from public.read_my_report_details() where kind='comment' and subject=left(cm::text,8));
+  reset role;
+  update public.event_group_members set status='active' where profile_id=a and event_id=g;
+  update public.posts set status='published' where id=pa;
+  perform set_config('request.jwt.claim.sub',c::text,true);
   assert not exists(select from public.profile_follows);
   foreach rel in array array['app_admins','moderation_actions','blocked_terms','policy_acceptances'] loop
     foreach caller in array array['anon','authenticated'] loop
