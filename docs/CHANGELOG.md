@@ -1,7 +1,11 @@
 # Product Changelog
 
 > Record product additions, changes, and confirmations.  
-> Version: 0.3 | Last updated: 2026-12-14
+> Version: 0.3 | Last updated: 2026-12-16
+
+## 2026-12-16
+
+D-086 records the owner's 2026-12-13 first-release gate (M1–M10), WeChat-first multi-method sign-in direction, push notifications in the first release, labeled content seeding without AI impersonation and functional AI as an undecided future direction. Root `PROGRESS.md` now tracks current status for all agents. Documentation only.
 
 ## 2026-12-14
 

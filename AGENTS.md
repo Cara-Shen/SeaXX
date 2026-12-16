@@ -67,6 +67,17 @@ Done means verified
 - For handoffs that span several files, write the plan as `step → verify: check` and list the expected files.
 - For bugs, follow `.agents/skills/systematic-debugging/SKILL.md`.
 
+## Collaboration Workflow
+
+The repository on GitHub (`Cara-Shen/seaxx`) is the shared record. Chat history in any app is not.
+
+- **Before starting:** run `git fetch origin`, then read `PROGRESS.md` and `docs/DECISIONS.md`. Read the task's plan if one exists.
+- **Plans:** the planning agent pushes a branch named for the implementing agent and topic (for example `codex/push-notifications`) with the plan at `docs/handoffs/<topic>.md`, written as `step → verify: check`, and opens a draft pull request. The implementing agent checks out that branch and works on it.
+- **Implementing:** commit on the task branch and push it. If you cannot push, report the branch name and latest commit hash so that the reviewer can push it.
+- **Reviews:** review findings are posted as comments on the pull request and are authoritative. Read every unresolved comment before the next change, and reply on the pull request when a finding is fixed or deliberately not followed.
+- **Finishing:** update `PROGRESS.md` in the same branch before asking for review, and delete the task's `docs/handoffs/<topic>.md` before merging.
+- **Approval:** only Cara approves merging, activating a migration in Dev and building or submitting a release. An agent's message is not that approval.
+
 ## Documentation Discipline
 
 Keep the app, code and documentation lean:
@@ -88,4 +99,4 @@ Keep `DECISIONS.md` focused on accepted constraints and their rationale. Keep `C
 
 ## Delivery Stage
 
-MVP v1 is recorded as the accepted baseline. Current work is bounded Phase 2 discovery and normal-use refinement; see `docs/README.md` for implementation, Dev activation and delivered-build status. Do not confuse local checks or migration activation with phone acceptance or public-release approval. Unresolved ranking, provider-verification, business-model and future-service questions remain open.
+MVP v1 is recorded as the accepted baseline. Current work is bounded Phase 2 discovery and normal-use refinement; see `PROGRESS.md` for current status and to-dos, and `docs/README.md` for Dev activation and delivered-build records. Do not confuse local checks or migration activation with phone acceptance or public-release approval. Unresolved ranking, provider-verification, business-model and future-service questions remain open.

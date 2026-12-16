@@ -1,0 +1,61 @@
+# SeaXX 进度
+
+> 所有 agent 开工前先读本文件和 `docs/DECISIONS.md`；完成任务后在同一分支更新本文件。
+> 只写有出处的事实，推测标“未核实”。账号、密码、密钥不写进本文件（只放本地 `.private/`）。
+> 更新日期：2026-12-16
+
+## 当前阶段
+
+第一版完善 + 单人内测。目标是把第一版做完整、尽量无 bug，阶段末再做详细内测（含双账号），之后才考虑正式上线。上线前必须完成的事项见 [D-086](docs/DECISIONS.md)。
+
+- **已安装版本：** TestFlight 1.0.0(10)，2026-12-14 从提交 `5814160` 用 EAS 打包提交。[记录](docs/evidence/event-edit-activation-20261214.json)
+- **后端：** 只有一套 SeaXX Dev，TestFlight 也连它；没有正式环境，也没有备份方案。
+- **内测规则：** 内测期间只收集反馈，严重阻塞以外不零散修改、不反复打包；复测结束后统一定下一个包（11 号包）的范围。反馈分类：🔴 Bug / 🟠 体验 / 🔵 视觉 / 🟢 新需求。
+
+## 最近完成
+
+| 日期 | 内容 | 出处 |
+| --- | --- | --- |
+| 2026-12-14 | 10 号包：活动编辑与改期、举报详情回执、外观跟随系统等（PR #6）；迁移 `202612140001` 已在 Dev 启用（PR #7 记录） | [启用记录](docs/evidence/event-edit-activation-20261214.json)、D-081、D-082、D-085 |
+| 2026-12-13 | 举报处理、全站拉黑、敏感词拦截（PR #3、#4）；迁移 `202612130002` 已在 Dev 启用 | [启用记录](docs/evidence/moderation-activation-20261213.json)、D-084 |
+| 2026-12-13 | 应用内注销（PR #1、#2）；迁移 `202612130001` 和 `delete-account` 函数已在 Dev 启用 | [启用记录](docs/evidence/account-deletion-activation-20261213.json)、D-083 |
+
+## 等 Cara 做的事
+
+- 在 10 号包上真机复测，重点：活动编辑与改期、举报回执、首页推荐只显示约 4 篇的问题（原因未在 Dev 核实，见下方 M7）。
+- 复测后决定 11 号包范围。
+
+## 第一版上线前必须完成（D-086）
+
+| # | 事项 | 状态 |
+| --- | --- | --- |
+| M1 | 举报处理、全站拉黑、敏感词 | 代码已上线 Dev。尚未设置管理员（计划另建专用 admin 账号，未建）；敏感词表为空 |
+| M2 | 用户协议/社区规则、隐私政策、客服邮箱（App 内和 App Store Connect） | 未做。邮箱和三份规则网址在 `mobile/src/constants/policies.ts:2-8` 留空待填（D-084 的上线前提） |
+| M3 | 正式环境与 Dev 分开，备份和迁移流程 | 未开始；需 Cara 在 Supabase 操作（Cara 愿意开 Pro） |
+| M4 | 推送通知：私信、评论回复、@我 | 未开始；`mobile/package.json` 无 `expo-notifications` |
+| M5 | 线上热修复（expo-updates / EAS Update） | 未开始；`mobile/package.json` 无 `expo-updates` |
+| M6 | 崩溃与错误上报（不含正文和密钥） | 未开始 |
+| M7 | 首页推荐：最多 30 条无翻页；排除种子账号帖子 | 未开始；上限见 `mobile/supabase/migrations/202611120001_recommended_feed.sql:13` |
+| M8 | 新用户引导：选话题，兴趣存云端 | 未开始；现在兴趣只在设置里、存本机（D-075） |
+| M9 | 双账号/多人测试、弱网测试 | 按 Cara 要求留到阶段末统一做 |
+| M10 | 首批真实内容与创始用户 | 运营工作，未开始；方式见 D-086 |
+
+建议项 S2–S7（帖子网页落地页与通用链接、首页“不感兴趣”、App 内意见反馈、最小使用统计、图片自动审核、搜索升级）已认可，可边内测边做，顺序未定。
+
+## 其他待办
+
+- 邮箱验证落地页 `mobile/public/email-confirmed.html` 未托管；`EXPO_PUBLIC_CONFIRMATION_URL` 未配置时沿用 Supabase 默认跳转。托管后进 11 号包，步骤见 `mobile/README.md`。
+- `delete-account` 函数仍依赖 legacy `service_role` key；若以后停用 legacy API key，需改用新的 secret key。
+
+## 未决问题
+
+以 `docs/DECISIONS.md` 的 Open Decisions 为准。近期相关的：
+
+- 登录方式的接入顺序、费用和身份绑定（方向见 D-086）。
+- 功能性 AI 做哪几项，待 Cara 与合伙人讨论（候选见 D-086）。
+- 举报处理只做“移除内容 / 暂停账号”两级，警告和自动处罚以后再议（D-084）。
+- 商业模式、量化成功指标。
+
+## 协作流程
+
+规则写在根目录 `AGENTS.md` 的 “Collaboration Workflow” 一节。简述：Claude 写方案和审查，Codex 实现；交接靠仓库分支和 PR，审查意见以 PR 评论为准；合并、Dev 启用迁移、打包都要 Cara 批准。

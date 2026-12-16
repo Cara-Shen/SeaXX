@@ -1,7 +1,16 @@
 # Product Decisions
 
 > Record confirmed decisions that constrain design or implementation.  
-> Version: 0.3 | Last updated: 2026-12-14
+> Version: 0.3 | Last updated: 2026-12-16
+
+## D-086 — First-release readiness and growth direction
+
+- **Date / authority:** Owner confirmed on 2026-12-13 after reviewing the first-release plan. Recorded 2026-12-16.
+- **Release gate:** Complete the following before any public release: report handling, sitewide blocking and text filtering (M1); public rules, privacy policy and support email in the app and App Store Connect (M2); a production environment separate from Dev, with backups and a migration process (M3); push notifications for direct messages, comment replies and mentions (M4); over-the-air JS updates (M5); crash and error reporting that excludes content and secrets (M6); paginated Home recommendations that are not limited by excluded seed accounts (M7); onboarding topic selection stored in the account (M8); two-account, multi-user and weak-network testing (M9); and initial real content and founding users (M10). Post web pages and universal links, Home "not interested", in-app feedback, minimal usage statistics, automated image review and search upgrades are accepted follow-ups that may proceed during beta.
+- **Sign-in:** Support several sign-in methods over time (phone, email, Google, WeChat), with WeChat as the priority because many target users rely on it. App Store guideline 4.8 requires an equivalent option such as Sign in with Apple once Google or WeChat is added. Provider order, timing, credentials, SMS budget and identity linking remain open.
+- **Content seeding:** Never use AI to write posts that pose as real people. Seed content through a labeled official editorial account, posts under team members' real names, interviews written up with the subject's consent, licensed reposts and commitments from seed users.
+- **AI:** No user-visible AI in the first release and no posting assistant as a first choice. Functional AI for cross-border sellers is a future direction. Candidates (platform policy and appeal explanations, infringement and compliance pre-checks, US tax and company-registration Q&A, listing and ad diagnosis, logistics quote comparison) await the owner's discussion with partners. Any AI provider, data flow or spend still needs separate approval.
+- **Rationale:** Apple UGC and privacy requirements, recovery from data loss and the ability to fix and observe the app after release are prerequisites for real users. Community return visits depend on notifications. Labeled seeding keeps the community credible.
 
 ## D-085 — System appearance and registration photos
 
@@ -776,7 +785,7 @@ Collection-only refinement (2026-10-13, D-059): currently collect private record
 
 ## Open Decisions
 
-- Additional sign-in providers and SMS/service budget, identity linking, account closure/data/media retention, and scoped operator roles. The November16 requests are not authority to provision credentials, delete accounts or grant administrator access.
+- Sign-in provider order and timing (direction in D-086), SMS/service budget, identity linking, account closure/data/media retention, and scoped operator roles. The November16 requests are not authority to provision credentials, delete accounts or grant administrator access.
 
 - Report evaluation/adjudication mechanism, authorized operating workflow/staffing, response targets and retention; collection-only now (D-059).
 
@@ -788,7 +797,7 @@ The following are explicitly unresolved and must not be treated as approved requ
 - Search result grouping and ranking;
 - Per-post Local visibility consent, location precision/retention and fallback behavior;
 - Whether to add mutual connections later, follower-list visibility and follow notifications (the current one-way slice is accepted in D-039);
-- Messaging notifications and long-term retention/deletion (see D-037 for direct eligibility, D-043 for lightweight event membership and D-084 for sitewide blocking and content visibility);
+- Notification settings and content beyond D-086's first-release push scope, and long-term message retention/deletion (see D-037 for direct eligibility, D-043 for lightweight event membership and D-084 for sitewide blocking and content visibility);
 - Event RSVP and participant visibility;
 - Migration or reuse of the existing resource-directory data;
 - Analytics, error monitoring, administrative tooling, and remaining third-party services;
