@@ -27,13 +27,13 @@ function fixture(file, overrides = {}) {
     if (id === 'react-native') return { View: 'View', Text: 'Text', TextInput: 'TextInput', Pressable: 'Pressable', ScrollView: 'ScrollView', KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'web' }, ActivityIndicator: 'ActivityIndicator', useColorScheme: () => 'light', StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 } };
     if (id === 'expo-image') return { Image: 'Image' };
     if (id === 'expo-router') return { router: { canGoBack: () => false, replace() {}, push() {} }, Link: 'Link' };
-    if (id === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
+    if (id === 'react-native-safe-area-context') return { SafeAreaProvider: 'SafeAreaProvider', SafeAreaView: 'SafeAreaView' };
     if (id.endsWith('themed-text')) return { ThemedText: 'Text' };
     if (id.endsWith('social-icon')) return { SocialIcon: 'SocialIcon' };
     if (id.endsWith('fish-avatar')) return { FishAvatar: 'FishAvatar' };
     if (id.endsWith('user-avatar')) return { UserAvatar: 'UserAvatar' };
     if (id.endsWith('generated-post-cover')) return { GeneratedPostCover: 'GeneratedPostCover' };
-    if (id === '@/components/product-ui') return { MobileTopBar: 'MobileTopBar', EmptyState: 'EmptyState', PageHeader: 'PageHeader', PrimaryButton: 'PrimaryButton', Screen: 'Screen', ActionNotice: 'ActionNotice', LoadingState: 'LoadingState' };
+    if (id === '@/components/product-ui' || id === './product-ui') return { MobileTopBar: 'MobileTopBar', EmptyState: 'EmptyState', PageHeader: 'PageHeader', PrimaryButton: 'PrimaryButton', Screen: 'Screen', ActionNotice: 'ActionNotice', LoadingState: 'LoadingState' };
     if (id === '@/components/auth-screen') return { AuthInputField: 'AuthInputField', AuthTextAction: 'AuthTextAction', PasswordField: 'PasswordField' };
     if (id === '@/components/fish-avatar') return { FishAvatar: 'FishAvatar' };
     if (id === '@/data/supabase-storage') return { authStorage: { getItem: () => null } };
@@ -50,6 +50,64 @@ function fixture(file, overrides = {}) {
 }
 function nodes(element) { return !element || typeof element !== 'object' ? [] : [element, ...[element.props?.children].flat(Infinity).flatMap(nodes)]; }
 const find = (element, type) => nodes(element).find(node => node.type === type);
+
+const modalNative = {
+  Modal: 'Modal', View: 'View', Pressable: 'Pressable', ScrollView: 'ScrollView',
+  TextInput: 'TextInput', KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'ios' },
+  StyleSheet: { create: styles => styles, hairlineWidth: 1 }, useColorScheme: () => 'dark',
+};
+
+test('quiet pages retain white in light mode and follow the dark canvas when switched', () => {
+  let dark = false;
+  const f = fixture('components/product-ui.tsx', {
+    'react-native': { ...modalNative, useColorScheme: () => dark ? 'dark' : 'light' },
+    '@/hooks/use-theme': { useTheme: () => dark ? { ...theme, background: '#0F171E' } : theme },
+  });
+  const background = () => f.render(f.exports.Screen, { quiet: true }).props.style.backgroundColor;
+  assert.equal(background(), '#FFFFFF');
+  dark = true;
+  assert.equal(background(), '#0F171E');
+});
+
+test('about and all three policy screens own their modal safe area and close via the top bar', () => {
+  for (const file of ['app/settings.tsx', 'components/policy-links.tsx']) {
+    const f = fixture(file, {
+      'react-native': modalNative, '@/data/admin-repository': { adminRepository: {} },
+      '@/hooks/use-moderation-read': { useModerationRead: () => ({}) },
+      '@/auth/auth-context': { useAuth: () => ({ session: null }) },
+      '@/components/recommendation-preferences': { RecommendationPreferences: 'Preferences' },
+    });
+    const about = file === 'app/settings.tsx';
+    const render = () => f.render(about ? f.exports.default().type : f.exports.PolicyLinks);
+    for (const title of about ? ['关于 SeaXX'] : ['社区规则', '用户协议', '隐私政策']) {
+      nodes(render()).find(n => n.type === 'Pressable' && find(n, 'Text')?.props.children === title).props.onPress();
+      const modal = find(render(), 'Modal');
+      assert.equal(modal.props.visible, true);
+      assert.equal(modal.props.children.type, 'SafeAreaProvider');
+      const bar = find(find(modal, 'SafeAreaView'), 'MobileTopBar');
+      assert.equal(bar.props.title, title);
+      bar.props.onBack();
+      assert.ok(!find(render(), 'Modal')?.props.visible);
+    }
+  }
+});
+
+test('calendar header and each of six weeks stay on seven equal columns across year boundary', () => {
+  const f = fixture('components/event-time-picker.tsx', { 'react-native': modalNative });
+  const render = () => f.render(f.exports.EventTimePicker, { value: '2099-12-15 16:30' });
+  for (const date of ['2099-12-15', '2100-01-01', '2100-02-01']) {
+    const tree = render();
+    const rows = nodes(tree).filter(n => n.type === 'View' && n.props.style?.flexDirection === 'row' && n.props.children?.length === 7);
+    assert.equal(rows.length, 7);
+    for (const row of rows) {
+      assert.notEqual(row.props.style.flexWrap, 'wrap');
+      for (const child of row.props.children) assert.equal([child.props.style].flat()[0].flex, 1);
+    }
+    const col = (new Date(date).getUTCDay() + 6) % 7;
+    assert.ok(rows.slice(1).some(row => row.props.children[col].props.accessibilityLabel === date));
+    nodes(tree).find(n => n.props?.accessibilityLabel === '下个月').props.onPress();
+  }
+});
 
 test('password starts masked; toggles without replacing value/change handler or input identity', () => {
   const f = fixture('components/auth-screen.tsx'); let edited;

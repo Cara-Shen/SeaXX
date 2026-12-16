@@ -14,7 +14,7 @@ import { Link, router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { usePreventRemove, type NavigationAction } from 'expo-router/react-navigation';
 import { type PropsWithChildren, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useColorScheme, Keyboard, Modal, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/auth-context';
 import { ActionNotice, EmptyState, ErrorState, PostCover, LoadingState, MobileTopBar, PrimaryButton } from '@/components/product-ui';
@@ -280,7 +280,7 @@ function OwnedPostEditor({ post, authorId }: { post: PostPreview; authorId: stri
         {postService.state?.visibility !== 'only_me' && mentionsRequested && writing.references.some(ref => ref.kind === 'person') && ['missing', 'error'].includes(mentionService.phase) ? <Pressable accessibilityRole="button" onPress={mentionService.retry} style={styles.loginAction}><ThemedText themeColor="primary">重试@提醒服务</ThemedText></Pressable> : null}
       </EditScaffold>
       {event && previewDetails && <Modal visible animationType="slide" onRequestClose={() => setPreview(null)}>
-        <SafeAreaView style={[styles.root, styles.review]}>
+        <SafeAreaProvider><SafeAreaView style={[styles.root, styles.review]}>
           <MobileTopBar title="预览活动" onBack={() => setPreview(null)} />
           <ScrollView style={styles.root} contentContainerStyle={styles.content}>
             {images[0] || post.coverKind === 'generated' ? <PostCover title={title} imageUrl={images[0]?.uri} coverStyle={post.coverStyle} coverText={coverText} readingPreview /> : null}
@@ -296,7 +296,7 @@ function OwnedPostEditor({ post, authorId }: { post: PostPreview; authorId: stri
             <PrimaryButton label="确认并保存活动" disabled={isSaving} onPress={() => void save(true)} />
             <Pressable accessibilityRole="button" onPress={() => setPreview(null)} style={styles.loginAction}><ThemedText themeColor="primary">继续编辑</ThemedText></Pressable>
           </View>
-        </SafeAreaView>
+        </SafeAreaView></SafeAreaProvider>
       </Modal>}
       <UnsavedChangesDialog visible={pendingAction !== null} description={mediaIntent ? '保存结果尚未确认。离开不会撤销服务器上可能已保存的修改，请先核对。' : undefined} onContinue={() => setPendingAction(null)} onDiscard={() => {
         if (!pendingAction) return;

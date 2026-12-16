@@ -470,6 +470,6 @@ const sheets = byScheme(night => StyleSheet.create({
   signInButtonArrow: { color: night?.link ?? Brand.blueStrong, fontSize: 17, lineHeight: 20 },
   profile: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   name: { fontSize: 24, lineHeight: 32, fontWeight: '700', color: night?.ink ?? '#20252D' },
-  editRow: { minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: night?.border ?? Brand.blueBorder, backgroundColor: 'rgba(255,255,255,0.65)', flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  editRow: { minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: night?.border ?? Brand.blueBorder, backgroundColor: night?.surface ?? 'rgba(255,255,255,0.65)', flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   postTitle: { fontSize: 13, lineHeight: 20, color: night?.ink ?? '#434B58', paddingHorizontal: 2 },
 }));

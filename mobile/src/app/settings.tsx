@@ -5,7 +5,7 @@ import { Brand, byScheme, Night } from '@/constants/brand';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useColorScheme, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/auth-context';
 import { MobileTopBar } from '@/components/product-ui';
 import { SocialIcon } from '@/components/social-icon';
@@ -62,7 +62,7 @@ function SettingsAccount() {
         <View style={{ paddingHorizontal: 16 }}><PolicyLinks contact /></View>
       </View>
       <Modal visible={about} onRequestClose={() => setAbout(false)} animationType="slide">
-        <SafeAreaView style={styles.root}>
+        <SafeAreaProvider><SafeAreaView style={styles.root}>
           <MobileTopBar title="关于 SeaXX" onBack={() => setAbout(false)} />
           <ScrollView contentContainerStyle={styles.content}>
             <View style={[styles.group, styles.about]}>
@@ -71,7 +71,7 @@ function SettingsAccount() {
               <ThemedText type="small" themeColor="textSecondary">角色与公司信息由用户自述，不代表平台认证。</ThemedText>
             </View>
           </ScrollView>
-        </SafeAreaView>
+        </SafeAreaView></SafeAreaProvider>
       </Modal>
       {session ? <View style={styles.group}>{confirm ? <View style={styles.about}><ThemedText style={styles.label}>确认退出登录？</ThemedText><ThemedText style={styles.hint}>这也可能让其他设备上的当前登录失效。</ThemedText><View style={styles.confirmRow}><Pressable accessibilityRole="button" disabled={busy} onPress={() => setConfirm(false)} style={styles.button}><ThemedText style={styles.label}>暂不退出</ThemedText></Pressable><Pressable accessibilityRole="button" accessibilityLabel="确认退出登录" disabled={busy} onPress={() => { void exit(); }} style={[styles.button, styles.exit]}><ThemedText style={styles.exitText}>{busy ? '正在退出…' : '确认退出'}</ThemedText></Pressable></View></View> : <Pressable accessibilityRole="button" onPress={() => setConfirm(true)} style={styles.exitRow}><ThemedText style={styles.exitLabel}>退出登录</ThemedText></Pressable>}</View> : null}
       {typeof review.data?.pending === 'number' && <Pressable accessibilityRole="button" style={[styles.row, styles.group]} onPress={() => router.push('/moderation')}><ThemedText style={styles.label}>举报处理（{review.data.pending}）</ThemedText>{review.data.pending > 0 && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#C44343' }} />}</Pressable>}
