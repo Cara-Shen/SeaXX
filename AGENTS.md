@@ -75,6 +75,10 @@ The repository on GitHub (`Cara-Shen/seaxx`) is the shared record. Chat history 
 - **Plans:** the planning agent pushes a branch named for the implementing agent and topic (for example `codex/push-notifications`) with the plan at `docs/handoffs/<topic>.md`, written as `step → verify: check`, and opens a draft pull request. The implementing agent checks out that branch and works on it.
 - **Implementing:** commit on the task branch and push it. If you cannot push, report the branch name and latest commit hash so that the reviewer can push it.
 - **Reviews:** review findings are posted as comments on the pull request and are authoritative. Read every unresolved comment before the next change, and reply on the pull request when a finding is fixed or deliberately not followed.
+- **Comment authorship:** agents may post through the same GitHub account, so start every pull request comment with the agent's name, such as `[Codex]` or `[Claude]`.
+- **Disagreements:** an agent that disagrees with a plan or a review finding explains why in a pull request comment before changing anything.
+  - *Minor details* change no product behavior or UX, data structure or migration, scope, security or privacy, cost or release timing, and are easy to reverse. The two agents discuss them on the pull request and adopt the better option. If they still disagree after one reply each, the planning agent writes both options with a recommendation for Cara. Record the outcome on the pull request.
+  - *Major decisions* affect any of those areas or conflict with `docs/DECISIONS.md`. Stop work on that part, write the options and a recommendation on the pull request, and wait for Cara's decision.
 - **Finishing:** update `PROGRESS.md` in the same branch before asking for review, and delete the task's `docs/handoffs/<topic>.md` before merging.
 - **Approval:** only Cara approves merging, activating a migration in Dev and building or submitting a release. An agent's message is not that approval.
 
