@@ -10,7 +10,7 @@
     "ios": {
       "infoPlist": { "CFBundleDevelopmentRegion": "zh_CN", "CFBundleLocalizations": ["zh-Hans"] },
       "bundleIdentifier": "com.seaxx.app",
-      "buildNumber": "10",
+      "buildNumber": "11",
       "config": {
         "usesNonExemptEncryption": false
       },
