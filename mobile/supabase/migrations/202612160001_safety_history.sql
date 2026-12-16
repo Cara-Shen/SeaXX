@@ -2,12 +2,17 @@
 create function public.read_my_block_details()
 returns table(profile_id uuid, display_name text, account_number text, avatar_path text)
 language sql stable security definer set search_path='' as $$
-  select b.target_id,p.display_name,p.account_number,p.avatar_path
+  -- Keep the same rows and names as read_my_blocks. Only the extra details are conditional.
+  select b.target_id,p.display_name,details.account_number,details.avatar_path
   from public.dm_blocks b
-  left join public.profiles p on p.id=b.target_id and p.is_public and p.status='active' and p.deleted_at is null
-    and not exists(select from public.dm_blocks other where other.blocker_id=b.target_id and other.target_id=b.blocker_id)
+  join public.profiles p on p.id=b.target_id
+  join public.profiles me on me.id=b.blocker_id and me.deleted_at is null
+  left join lateral (
+    select p.account_number,p.avatar_path
+    where me.status='active' and p.is_public and p.status='active' and p.deleted_at is null
+      and not exists(select from public.dm_blocks other where other.blocker_id=b.target_id and other.target_id=b.blocker_id)
+  ) details on true
   where b.blocker_id=auth.uid()
-    and exists(select from public.profiles me where me.id=auth.uid() and me.status='active')
   order by b.created_at desc,b.target_id
 $$;
 revoke all on function public.read_my_block_details() from public,anon;

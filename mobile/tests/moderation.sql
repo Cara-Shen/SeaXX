@@ -8,7 +8,7 @@ do $$
 declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); m uuid:=gen_random_uuid();
   pa uuid:=gen_random_uuid(); pb uuid:=gen_random_uuid(); cm uuid:=gen_random_uuid(); g uuid:=gen_random_uuid();
   t uuid:=gen_random_uuid(); dm uuid; gm uuid; whole uuid:=gen_random_uuid(); detail jsonb; rows jsonb; query_text text;
-  command text; rel text; caller text;
+  command text; rel text; caller text; blocked_name text;
   nearby_photo text:=b::text||'/'||gen_random_uuid()::text||'.jpg';
   reported_photo text:=b::text||'/'||gen_random_uuid()::text||'.jpg';
 begin
@@ -49,8 +49,9 @@ begin
   assert not exists(select from public.search_public_posts_v1(query_text) where post_id=pb);
   assert public.read_post_comments(pa)='[]'::jsonb;
   assert public.event_group_snapshot(g)#>>'{page,messages,0,body}'='已屏蔽该用户的消息';
-  assert exists(select from public.read_my_blocks() where profile_id=b);
-  assert exists(select from public.read_my_block_details() where profile_id=b and account_number is not null and avatar_path=b::text||'/current1.jpg');
+  select display_name into strict blocked_name from public.read_my_blocks() where profile_id=b;
+  assert blocked_name is not null;
+  assert exists(select from public.read_my_block_details() where profile_id=b and display_name=blocked_name and account_number is not null and avatar_path=b::text||'/current1.jpg');
   assert not exists(select from public.profiles where id=b);
   assert (select count(*) from storage.objects where bucket_id='profile-avatars' and name like b::text||'/%')=1;
   assert exists(select from storage.objects where bucket_id='profile-avatars' and name=b::text||'/current1.jpg');
@@ -60,16 +61,29 @@ begin
   reset role;
   update public.profiles set is_public=false where id=b;
   set local role authenticated;
-  assert exists(select from public.read_my_block_details() where profile_id=b and account_number is null and avatar_path is null);
+  assert exists(select from public.read_my_block_details() where profile_id=b and display_name=blocked_name and account_number is null and avatar_path is null);
   assert not exists(select from storage.objects where bucket_id='profile-avatars' and name=b::text||'/current1.jpg');
   reset role;
   update public.profiles set is_public=true where id=b;
   insert into public.dm_blocks(blocker_id,target_id) values(b,a);
   set local role authenticated;
-  assert exists(select from public.read_my_block_details() where profile_id=b and account_number is null and avatar_path is null);
+  assert exists(select from public.read_my_block_details() where profile_id=b and display_name=blocked_name and account_number is null and avatar_path is null);
   assert not exists(select from storage.objects where bucket_id='profile-avatars' and name=b::text||'/current1.jpg');
   reset role;
   delete from public.dm_blocks where blocker_id=b and target_id=a;
+  -- A suspended target keeps the legacy nickname but exposes no extra details.
+  update public.profiles set status='inactive' where id=b;
+  set local role authenticated;
+  assert exists(select from public.read_my_block_details() where profile_id=b and display_name=blocked_name and account_number is null and avatar_path is null);
+  reset role;
+  update public.profiles set status='active' where id=b;
+  -- Settings stay readable for suspended viewers without granting new media access.
+  update public.profiles set status='inactive' where id=a;
+  set local role authenticated;
+  assert exists(select from public.read_my_block_details() where profile_id=b and display_name=blocked_name and account_number is null and avatar_path is null);
+  assert not exists(select from storage.objects where bucket_id='profile-avatars' and name=b::text||'/current1.jpg');
+  reset role;
+  update public.profiles set status='active' where id=a;
   set local role authenticated;
   perform set_config('request.jwt.claim.sub',b::text,true);
   foreach command in array array[
