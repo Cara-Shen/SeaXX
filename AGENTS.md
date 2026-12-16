@@ -90,6 +90,13 @@ Keep the app, code and documentation lean:
 - Within the area your task touches, remove confirmed-unused local code, assets and redundant explanations after checking references and relevant tests. Do not equate “not seen in use” with unused. Report dead code found elsewhere instead of deleting it in an unrelated task.
 - When direction changes, replace the affected current specification in place. Do not stack correction paragraphs or preserve obsolete alternatives in current guidance.
 - Archive only important product decisions, releases, migration/security approvals and essential verification evidence. Routine experiments, intermediate failures and minor visual changes do not need permanent narratives.
+- The repository describes the current product only. Git history and pull requests are the archive, so do not keep superseded designs, past discussions or correction notes in files.
+  - Discussions, review findings and their outcomes stay in pull request comments, never in repository files.
+  - A handoff plan in `docs/handoffs/` is deleted when its task is finished.
+  - `docs/DECISIONS.md` holds only decisions in force. When a decision changes, rewrite the affected entry in place, or delete it if nothing of it still applies. Do not add "supersedes" notes or keep the replaced wording.
+  - `PROGRESS.md` holds the current stage, pending work and open questions. Keep completed items only for the last two weeks and delete older ones.
+  - `docs/CHANGELOG.md` gets one or two lines for each delivered build, Dev activation or decision change, linking to evidence where it exists. Leave out implementation detail and test narratives.
+  - `docs/evidence/` keeps only activation and release receipts. Do not commit screenshots or logs unless a receipt needs them.
 - Keep synced `sources/`, immutable release archives, applied migrations, user data, recovery paths and permission boundaries intact. Deleting or changing those still needs its own appropriate authority.
 
 When an important product decision changes:
@@ -99,7 +106,7 @@ When an important product decision changes:
 3. Update any affected English specification.
 4. Update the corresponding management-facing file under `docs/zh-CN/` so the two document sets remain aligned.
 
-Keep `DECISIONS.md` focused on accepted constraints and their rationale. Keep `CHANGELOG.md` concise: outcome, significant impact and a link to evidence when needed. Current product summaries describe the current product, not the development chronology.
+Keep `DECISIONS.md` focused on accepted constraints and their rationale. Current product summaries describe the current product, not the development chronology.
 
 ## Delivery Stage
 
