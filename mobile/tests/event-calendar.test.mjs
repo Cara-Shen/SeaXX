@@ -16,3 +16,12 @@ test('calendar time is explicit local wall-clock input, validated by existing ti
   assert.ok(parseEventStart(eventCalendarValue('2027-02-29', '9', '5')).error);
   for (const [hour, minute] of [['24', '00'], ['-1', '00'], ['3', '60'], ['x', '2'], ['', '0']]) assert.throws(() => eventCalendarValue('2028-02-29', hour, minute));
 });
+
+test('the event year is compared in the venue timezone on both sides of New Year', async () => {
+  const { eventTime } = await import('../src/utils/event-time.ts');
+  const event = { timezone: 'America/Los_Angeles', startsAt: '2027-01-02T02:00:00Z' };
+  const before = new Date('2027-01-01T07:59:00Z');
+  assert.match(eventTime(event, before), /2027年1月1日.*18:00.*Los Angeles/);
+  assert.doesNotMatch(eventTime(event, new Date('2027-01-01T08:00:00Z')), /年/);
+  assert.match(eventTime({ ...event, startsAt: before.toISOString() }, new Date(event.startsAt)), /2026年12月31日/);
+});
