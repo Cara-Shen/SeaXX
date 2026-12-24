@@ -375,15 +375,19 @@ function AccountPostTile({ post, authorName, likes }: { likes?: ReturnType<typeo
   return (
     <View style={styles.postTile}>
       <Link href={{ pathname: '/post/[id]', params: { id: post.id } }} asChild>
-      <Pressable accessibilityRole="link" accessibilityLabel={`打开帖子：${post.title}`} style={({ pressed }) => ({ gap: 8, opacity: pressed ? 0.75 : 1 })}>
-        {post.coverUnavailable ? <View style={styles.coverMissing}><ThemedText style={styles.identityMeta}>封面暂不可用</ThemedText></View> :
-          <PostCover title={post.title} seed={post.id} imageUrl={post.coverUrl} kind={post.coverKind} coverStyle={post.coverStyle} coverText={post.coverText} thumbnail style={[styles.tileCover, { aspectRatio: homeCoverRatio(post) }]} />}
-        {caption ? <ThemedText numberOfLines={2} style={styles.postTitle}>{caption}</ThemedText> : null}
-        {post.meta === '草稿' ? <ThemedText style={styles.privacyNote}>草稿 · 仅自己可见</ThemedText> : null}
-        {post.visibility === 'only_me' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><SocialIcon name="lock" size={11} color={night?.muted ?? "#71838A"} /><ThemedText style={styles.privacyNote}>仅自己可见</ThemedText></View> : null}
-      </Pressable>
+        <Pressable accessibilityRole="link" accessibilityLabel={`打开帖子：${post.title}`}>
+          {({ pressed }) => <View style={{ opacity: pressed ? 0.75 : 1 }}>
+            {post.coverUnavailable ? <View style={styles.coverMissing}><ThemedText style={styles.identityMeta}>封面暂不可用</ThemedText></View> :
+              <PostCover title={post.title} seed={post.id} imageUrl={post.coverUrl} kind={post.coverKind} coverStyle={post.coverStyle} coverText={post.coverText} thumbnail style={[styles.tileCover, { aspectRatio: homeCoverRatio(post) }]} />}
+            {caption || post.meta === '草稿' || post.visibility === 'only_me' ? <View style={styles.tileCopy}>
+              {caption ? <ThemedText numberOfLines={2} style={styles.postTitle}>{caption}</ThemedText> : null}
+              {post.meta === '草稿' ? <ThemedText style={styles.privacyNote}>草稿 · 仅自己可见</ThemedText> : null}
+              {post.visibility === 'only_me' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><SocialIcon name="lock" size={11} color={night?.muted ?? "#71838A"} /><ThemedText style={styles.privacyNote}>仅自己可见</ThemedText></View> : null}
+            </View> : null}
+          </View>}
+        </Pressable>
       </Link>
-        <View style={styles.tileFooter}><View style={styles.tileAuthor}><UserAvatar profileId={post.authorId} size={20} /><ThemedText numberOfLines={1} style={styles.tileAuthorName}>{authorName || '用户'}</ThemedText></View><Pressable accessibilityRole="button" accessibilityLabel={like?.liked ? '取消点赞' : '点赞'} disabled={!likes?.ready || !like || Boolean(likes.pendingId)} onPress={() => { void likes?.toggle(post.id); }} style={[styles.tileLikes, { minHeight: 44, minWidth: 44 }]}><SocialIcon name={like?.liked ? 'heartFilled' : 'heart'} size={17} color={like?.liked ? night?.link ?? Brand.blueStrong : night?.muted ?? '#71838A'} /><ThemedText style={styles.tileAuthorName}>{count === undefined ? '赞' : socialCountLabel(count)}</ThemedText></Pressable></View>
+      <View style={styles.tileFooter}><View style={styles.tileAuthor}><UserAvatar profileId={post.authorId} size={20} /><ThemedText numberOfLines={1} style={styles.tileAuthorName}>{authorName || '用户'}</ThemedText></View><Pressable accessibilityRole="button" accessibilityLabel={like?.liked ? '取消点赞' : '点赞'} disabled={!likes?.ready || !like || Boolean(likes.pendingId)} onPress={() => { void likes?.toggle(post.id); }} style={[styles.tileLikes, { minHeight: 44, minWidth: 44 }]}><SocialIcon name={like?.liked ? 'heartFilled' : 'heart'} size={17} color={like?.liked ? night?.link ?? Brand.blueStrong : night?.muted ?? '#71838A'} /><ThemedText style={styles.tileAuthorName}>{count === undefined ? '赞' : socialCountLabel(count)}</ThemedText></Pressable></View>
     </View>
   );
 }
@@ -436,8 +440,10 @@ const sheets = byScheme(night => StyleSheet.create({
   savedTabs: { flexDirection: 'row', gap: 8, paddingTop: 8 }, savedTab: { minWidth: 64, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   savedTabLabel: { fontSize: 13, lineHeight: 20, color: night?.muted ?? '#8A929E' }, savedTabSelected: { color: night?.link ?? Brand.blueStrong, fontWeight: '600' },
   postGrid: { paddingVertical: 12 },
-  postTile: { width: '100%', minWidth: 0, gap: 8, backgroundColor: night?.inset ?? '#FAFBFC', borderRadius: 10, overflow: 'hidden', paddingBottom: 8 },
-  tileFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, paddingHorizontal: 7, minHeight: 36 },
+  postTile: { width: '100%', minWidth: 0, backgroundColor: night?.inset ?? '#FAFBFC', borderRadius: 10, overflow: 'hidden' },
+  tileCopy: { paddingTop: 10, paddingHorizontal: 9, gap: 4 },
+  postTitle: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: night?.ink ?? '#20252D' },
+  tileFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, paddingHorizontal: 9, minHeight: 44 },
   tileAuthor: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 }, tileAuthorName: { flexShrink: 1, fontSize: 11, lineHeight: 17, color: night?.muted ?? '#71838A' }, tileLikes: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   tileCover: { borderRadius: 12, borderWidth: 0 },
   coverMissing: { width: '100%', aspectRatio: 1, borderRadius: 12, backgroundColor: night?.inset ?? '#F3F5F8', justifyContent: 'center', alignItems: 'center' },
@@ -471,5 +477,4 @@ const sheets = byScheme(night => StyleSheet.create({
   profile: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   name: { fontSize: 24, lineHeight: 32, fontWeight: '700', color: night?.ink ?? '#20252D' },
   editRow: { minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: night?.border ?? Brand.blueBorder, backgroundColor: night?.surface ?? 'rgba(255,255,255,0.65)', flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  postTitle: { fontSize: 13, lineHeight: 20, color: night?.ink ?? '#434B58', paddingHorizontal: 2 },
 }));
