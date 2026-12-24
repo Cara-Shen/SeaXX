@@ -1,3 +1,4 @@
+import { writeDraft } from '@/utils/chat-drafts';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -13,6 +14,8 @@ export function useConversationInbox(ownerId: string, view: ConversationView) {
   const [entries, setEntries] = useState<ConversationEntry[]>([]);
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isManualRefresh, setManualRefresh] = useState(false);
+  const manual = useRef<(() => void) | null>(null);
   const [moreLoading, setMoreLoading] = useState(false);
   const [cursor, setCursor] = useState<ConversationCursor | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,16 +33,21 @@ export function useConversationInbox(ownerId: string, view: ConversationView) {
     setLoading(true); setError(null); setMoreLoading(false); setBusy(false);
     if (intentRef.current) setActionError('上次操作结果尚未确认，请核对状态；不会自动重复删除。');
     const queue = createRefreshQueue(async () => { await actions.waitForIdle(); return conversationRepository.inbox(view); }, {
-      data: page => { epoch.current++; paging.current = false; setMoreLoading(false); setEnabled(page !== null); setEntries(page?.entries ?? []); setCursor(page?.cursor ?? null); setLoading(false); setError(null); },
-      error: reason => { epoch.current++; paging.current = false; setMoreLoading(false); setLoading(false); setEntries([]); setCursor(null); setError(reason instanceof Error ? reason.message : '会话加载失败。'); },
+      data: page => { setManualRefresh(false); epoch.current++; paging.current = false; setMoreLoading(false); setEnabled(page !== null); setEntries(page?.entries ?? []); setCursor(page?.cursor ?? null); setLoading(false); setError(null); },
+      error: reason => { setManualRefresh(false); epoch.current++; paging.current = false; setMoreLoading(false); setLoading(false); setEntries([]); setCursor(null); setError(reason instanceof Error ? reason.message : '会话加载失败。'); },
     });
     const refresh = () => { if (AppState.currentState === 'active') void queue.refresh(); };
+    manual.current = () => {
+      if (actions.busy) return;
+      setManualRefresh(true); setLoading(true);
+      void queue.refresh();
+    };
     const unsubDirect = messagingRepository.subscribe(ownerId, null, refresh, () => {});
     const unsubGroup = eventGroupRepository.subscribe(ownerId, null, refresh);
     const unsubPreferences = enabled === true ? conversationRepository.subscribe(ownerId, refresh) : () => {};
     const app = AppState.addEventListener('change', value => { if (value === 'active') refresh(); });
     const timer = setInterval(refresh, 15_000); refresh();
-    return () => { focused.current = false; epoch.current++; actions.deactivate(); queue.stop(); unsubDirect(); unsubGroup(); unsubPreferences(); app.remove(); clearInterval(timer); };
+    return () => { manual.current = null; setManualRefresh(false); focused.current = false; epoch.current++; actions.deactivate(); queue.stop(); unsubDirect(); unsubGroup(); unsubPreferences(); app.remove(); clearInterval(timer); };
   }, [actions, ownerId, view, revision, enabled]));
   const loadMore = async () => {
     if (!cursor || loading || paging.current || actions.busy) return;
@@ -59,7 +67,9 @@ export function useConversationInbox(ownerId: string, view: ConversationView) {
     intentRef.current = next; setIntent(next); setActionError(null);
     await actions.run(() => conversationRepository.change(next), {
       onStart: () => { epoch.current++; paging.current = false; setMoreLoading(false); setBusy(true); },
-      onSuccess: () => { intentRef.current = null; setIntent(null); retry(); },
+      onSuccess: () => {
+        if (next.action === 'clear' && next.entry.peer_id) writeDraft(ownerId, next.entry.peer_id, '');
+        intentRef.current = null; setIntent(null); retry(); },
       onError: reason => setActionError(reason instanceof Error ? reason.message : '结果未确认，请先核对状态。'),
       onSettled: () => setBusy(false),
     });
@@ -72,6 +82,7 @@ export function useConversationInbox(ownerId: string, view: ConversationView) {
       onSuccess: state => {
         if (!state) { setActionError('会话管理暂未启用，未确认删除。'); return; }
         intentRef.current = null; setIntent(null);
+        if (current.action === 'clear' && current.entry.peer_id && confirmsConversationAction(current, state)) writeDraft(ownerId, current.entry.peer_id, '');
         setActionError(confirmsConversationAction(current, state) ? null : '服务器未确认该操作。请检查最新列表，需要时重新选择。');
         retry();
       },
@@ -79,5 +90,5 @@ export function useConversationInbox(ownerId: string, view: ConversationView) {
       onSettled: () => setBusy(false),
     });
   };
-  return { entries, enabled, loading, error, actionError, busy, intent, retry, change, checkResult, loadMore, moreLoading, hasMore: Boolean(cursor) };
+  return { entries, enabled, loading, isManualRefresh, refresh: () => manual.current?.(), error, actionError, busy, intent, retry, change, checkResult, loadMore, moreLoading, hasMore: Boolean(cursor) };
 }

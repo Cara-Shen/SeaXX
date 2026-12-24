@@ -33,13 +33,13 @@ function HomeContent({ accountId }: { accountId?: string }) {
   const started = useRef(mountedAt);
   const [view, setView] = useState<FeedView>('recommended');
   const [latest, setLatest] = useState(false);
-  const [ranked, setRanked] = useState(false);
+  const [ranked, setRanked] = useState<boolean | null>(null);
   useFocusEffect(useCallback(() => {
     try {
       const enabled = readRecommendationPreferences(authStorage, accountId).mode !== 'latest';
       setRanked(enabled);
       if (!enabled) setLatest(false);
-    } catch { setRanked(false); }
+    } catch { setRanked(false); setLatest(false); }
   }, [accountId]));
   const { city } = useHomeRegion();
   const region = city?.region ?? '';
@@ -48,7 +48,7 @@ function HomeContent({ accountId }: { accountId?: string }) {
     if (next === 'local' && !city) router.navigate('/select-city');
   }, [city]);
   const swipe = useHomeSwipe(view, selectView);
-  const { data: posts, isLoading, isRefreshing, error, retry, refresh } = useHomePosts(view, region, accountId, latest);
+  const { data: posts, isLoading, isRefreshing, isManualRefresh, error, retry, refresh } = useHomePosts(view, region, accountId, latest);
   useEffect(() => {
     if (__DEV__ && posts && started.current) {
       console.debug('首页挂载至列表就绪 ms', Date.now() - started.current);
@@ -57,6 +57,7 @@ function HomeContent({ accountId }: { accountId?: string }) {
   }, [posts]);
   const likes = useHomeLikes(posts, accountId);
   const needsSignIn = view === 'following' && !accountId;
+  const tabLabel = (item: typeof views[number]) => item.value === 'recommended' && ranked === false ? '最新发布' : item.label;
   const needsCity = view === 'local' && !region;
   const canRefresh = !needsSignIn && !needsCity && !isLoading && !isRefreshing;
   const reload = () => { if (canRefresh) { if (posts === null) retry(); else refresh(); } };
@@ -67,8 +68,8 @@ function HomeContent({ accountId }: { accountId?: string }) {
         {Platform.OS === 'web' && isRefreshing ? <ActivityIndicator color={night?.link ?? Brand.blueStrong} size="small" /> : <FishAvatar size={30} />}
       </Pressable>
       <View style={styles.tabs} accessibilityRole="tablist" accessibilityLabel="首页内容">
-      {views.map((item) => <Pressable key={item.value} accessibilityRole="tab" accessibilityLabel={item.label} aria-selected={view === item.value} accessibilityState={{ selected: view === item.value }} onPress={() => selectView(item.value)} style={styles.tab}>
-        <ThemedText numberOfLines={1} style={[styles.tabLabel, view === item.value && styles.tabSelected]}>{item.label}</ThemedText>
+      {views.map((item) => <Pressable key={item.value} accessibilityRole="tab" accessibilityLabel={tabLabel(item)} aria-selected={view === item.value} accessibilityState={{ selected: view === item.value }} onPress={() => selectView(item.value)} style={[styles.tab, item.value === 'recommended' && ranked === false && styles.latestTab]}>
+        <ThemedText numberOfLines={1} style={[styles.tabLabel, view === item.value && styles.tabSelected]}>{tabLabel(item)}</ThemedText>
         {view === item.value ? <View style={styles.underline} /> : null}
       </Pressable>)}
       </View>
@@ -83,7 +84,7 @@ function HomeContent({ accountId }: { accountId?: string }) {
     {latest ? <Pressable style={styles.cityAction} onPress={() => setLatest(false)}><ThemedText themeColor="primary">最新发布 · 返回综合推荐</ThemedText></Pressable> : null}
     <HomeSwipeArea {...swipe.panHandlers} onLayout={swipe.onLayout} shouldBlockClick={swipe.shouldBlockClick}>
     <ScrollView key={`${latest}:${view}:${view === 'local' ? region : ''}`} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.feed} alwaysBounceVertical directionalLockEnabled
-      refreshControl={Platform.OS !== 'web' && !needsSignIn && !needsCity ? <RefreshControl refreshing={isRefreshing} onRefresh={reload} tintColor={night?.link ?? Brand.blueStrong} colors={[Brand.blue]} /> : undefined}>
+      refreshControl={Platform.OS !== 'web' && !needsSignIn && !needsCity ? <RefreshControl refreshing={isManualRefresh} onRefresh={reload} tintColor={night?.link ?? Brand.blueStrong} colors={[Brand.blue]} /> : undefined}>
       {needsSignIn ? <View><EmptyState title="关注你想认识的同行" description="登录后关注同行，他们的帖子会出现在这里。" /><Link href="/sign-in" asChild><Pressable accessibilityRole="button" accessibilityLabel="登录后关注同行" style={styles.signIn}><ThemedText style={{ color: night?.link ?? Brand.blueStrong, fontWeight: '700' }}>登录</ThemedText></Pressable></Link></View> : needsCity ? <EmptyState title="选择一个城市" description="看看当地同行正在聊什么。" /> : <>
         {isLoading ? <LoadingState label="正在加载帖子…" variant="feed" /> : null}
         {error ? <ErrorState compact={posts !== null} title={posts !== null ? '刷新未完成' : undefined} message={error} onRetry={posts !== null ? refresh : retry} /> : null}
@@ -104,6 +105,7 @@ const sheets = byScheme(night => StyleSheet.create({
   search: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
   tabs: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   tab: { minHeight: 56, minWidth: 44, maxWidth: 64, flex: 1, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  latestTab: { flex: 1.5, maxWidth: 90, minWidth: 82 },
   tabLabel: { fontSize: 17, lineHeight: 24, color: night?.muted ?? '#9299A3' },
   tabSelected: { fontWeight: '700', color: night?.ink ?? '#20252D' },
   underline: { position: 'absolute', height: 3, width: 18, backgroundColor: Brand.blue, borderRadius: 2, bottom: 6 },

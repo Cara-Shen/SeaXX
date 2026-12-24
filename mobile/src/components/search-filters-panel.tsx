@@ -23,7 +23,7 @@ export function SearchFiltersPanel({ value, onApply, onClose }: { value: PostSea
           <ThemedText style={styles.groupTitle}>内容形式</ThemedText>
           <View accessibilityRole="radiogroup" accessibilityLabel="内容形式" style={styles.choices}>{searchMedia.map(item => <Pressable key={item.value} accessibilityRole="radio" accessibilityLabel={item.label} aria-checked={draft.media === item.value} accessibilityState={{ checked: draft.media === item.value }} onPress={() => setDraft({ ...draft, media: item.value })} style={[styles.choice, draft.media === item.value && styles.selected]}><ThemedText style={[styles.label, draft.media === item.value && styles.selectedLabel]}>{item.label}</ThemedText></Pressable>)}</View>
         </ScrollView>
-        <View style={styles.actions}><Pressable accessibilityRole="button" accessibilityLabel="重置搜索筛选" onPress={() => setDraft(defaultPostSearch)} style={styles.reset}><ThemedText>重置</ThemedText></Pressable><View style={styles.apply}><PrimaryButton label="查看结果" onPress={() => onApply(draft)} /></View></View>
+        <View style={styles.actions}><Pressable accessibilityRole="button" accessibilityLabel="重置搜索筛选" onPress={() => setDraft({ ...defaultPostSearch, sort: draft.sort })} style={styles.reset}><ThemedText>重置</ThemedText></Pressable><View style={styles.apply}><PrimaryButton label="查看结果" onPress={() => onApply(draft)} /></View></View>
       </SafeAreaView>
     </View>
   </Modal>;

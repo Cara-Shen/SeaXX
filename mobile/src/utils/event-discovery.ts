@@ -25,7 +25,8 @@ export function registrationDeadline(event: Pick<CommunityEvent, 'startsAt' | 'e
   return Date.parse(event.endsAt ?? event.startsAt);
 }
 
-export function eventLinks(event: Pick<CommunityEvent, 'startsAt' | 'endsAt' | 'format' | 'onlineUrl' | 'registrationUrl'>, now = Date.now()) {
+export function eventLinks(event: Pick<CommunityEvent, 'startsAt' | 'endsAt' | 'format' | 'onlineUrl' | 'registrationUrl' | 'cancelled'>, now = Date.now()) {
+  if (event.cancelled) return [];
   const online = event.format !== 'in_person' ? httpLink(event.onlineUrl) : null;
   const registration = registrationDeadline(event) > now ? httpLink(event.registrationUrl) : null;
   if (online && registration?.href === online.href) {

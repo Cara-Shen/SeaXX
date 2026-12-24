@@ -18,6 +18,10 @@ async function call(name: string, params = {}) {
   return result.data;
 }
 export const commentDiscussionRepository = {
+  async deleteOwn(commentId: string) {
+    reportUuid(commentId);
+    if (await call('delete_own_comment', { p_comment_id: commentId }) !== true) throw new Error('删除结果待核对。');
+  },
   async read(postId: string) {
     if (!supabase) return null;
     const result = await runMessagingRequest(supabase.rpc('read_comment_engagement', { p_post_id: postId }));

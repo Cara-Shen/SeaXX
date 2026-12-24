@@ -67,7 +67,7 @@ const sheets = byScheme(night => StyleSheet.create({
   action: { width: 76, alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 88 },
   pin: { backgroundColor: Brand.blue }, remove: { backgroundColor: '#DF5658' },
   actionLabel: { fontSize: 12, lineHeight: 18, color: '#FFFFFF', fontWeight: '600' },
-  front: { flexDirection: 'row', alignItems: 'center', backgroundColor: night?.surface ?? '#FFFFFF', touchAction: 'pan-y' },
+  front: { flexDirection: 'row', alignItems: 'center', backgroundColor: night?.surface ?? '#FFFFFF', ...({ touchAction: 'pan-y' } as object) }, // web-only CSS, untyped in RN
   pinned: { backgroundColor: night?.inset ?? Brand.blueTint },
   content: { flex: 1, minWidth: 0, minHeight: 88, paddingLeft: 12, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   groupAvatar: { width: 50, height: 50, borderRadius: 17, backgroundColor: night?.border ?? '#E1ECFF', alignItems: 'center', justifyContent: 'center' },

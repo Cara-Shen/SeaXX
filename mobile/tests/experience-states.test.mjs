@@ -25,6 +25,7 @@ function fixture(file, overrides = {}) {
     if (id === '@/constants/theme') return { Fonts: {}, Radius: {}, Spacing: { two: 8, three: 16, four: 20 }, MaxContentWidth: 600 };
     if (id === '@/hooks/use-theme') return { useTheme: () => theme };
     if (id === 'react-native') return { View: 'View', Text: 'Text', TextInput: 'TextInput', Pressable: 'Pressable', ScrollView: 'ScrollView', KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'web' }, ActivityIndicator: 'ActivityIndicator', useColorScheme: () => 'light', StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 } };
+    if (id === 'expo-constants') return { default: { expoConfig: {} } };
     if (id === 'expo-image') return { Image: 'Image' };
     if (id === 'expo-router') return { router: { canGoBack: () => false, replace() {}, push() {} }, Link: 'Link' };
     if (id === 'react-native-safe-area-context') return { SafeAreaProvider: 'SafeAreaProvider', SafeAreaView: 'SafeAreaView' };

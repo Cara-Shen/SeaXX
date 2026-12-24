@@ -25,7 +25,7 @@ try {
     return body.replace('create extension if not exists pgroonga with schema extensions;', '')
       .replace('using pgroonga(searchable_text)', '(searchable_text)');
   });
-  const assertions = ['account-deletion', 'moderation', 'solo-refinement'].map(name => readFileSync(path.join(__dirname, '../tests', name + '.sql'), 'utf8'));
+  const assertions = ['account-deletion', 'moderation', 'solo-refinement', 'build12'].map(name => readFileSync(path.join(__dirname, '../tests', name + '.sql'), 'utf8'));
   run('psql', connection,
     { input: ['begin;', setup, ...sql, ...assertions, 'rollback;'].join('\n'), stdio: ['pipe', 'inherit', 'inherit'] });
 } finally {

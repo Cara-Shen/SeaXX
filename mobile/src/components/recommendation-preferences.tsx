@@ -39,7 +39,7 @@ export function RecommendationPreferences({ accountId }: { accountId?: string })
   const toggle = (id: string) => {
     if (!preferences || !enabled) return;
     const selected = preferences.tagIds.includes(id);
-    if (!selected && preferences.tagIds.length >= 5) { setError('最多选择 5 个话题。'); return; }
+    if (!selected && preferences.tagIds.length >= 5) return;
     save({ ...preferences, tagIds: selected ? preferences.tagIds.filter(tag => tag !== id) : [...preferences.tagIds, id] });
   };
   return <View style={styles.panel}>
@@ -55,7 +55,7 @@ export function RecommendationPreferences({ accountId }: { accountId?: string })
         <View style={styles.choices}>{(['hybrid', 'latest'] as const).map(mode => <Pressable key={mode} accessibilityRole="radio" accessibilityLabel={mode === 'hybrid' ? '综合推荐' : '最新发布'} accessibilityState={{ checked: preferences.mode === mode, disabled: mode === 'hybrid' && !enabled }} disabled={mode === 'hybrid' && !enabled} onPress={() => save({ ...preferences, mode })} style={[styles.choice, preferences.mode === mode && styles.selected, mode === 'hybrid' && !enabled && { opacity: 0.5 }]}><ThemedText style={styles.label}>{mode === 'hybrid' ? '综合推荐' : '最新发布'}</ThemedText></Pressable>)}</View>
         {enabled === false ? <ThemedText style={styles.hint}>综合排序暂未启用，目前仍按最新发布。</ThemedText> : null}
         {preferences.mode === 'hybrid' && enabled ? <>
-          <ThemedText style={styles.hint}>可选最多 5 个话题；不选也能浏览。</ThemedText>
+          <ThemedText style={styles.hint}>{preferences.tagIds.length >= 5 ? '已选 5/5，先取消一个再换。' : '可选最多 5 个话题，不选也能浏览。'}</ThemedText>
           <View style={styles.choices}>{tags?.map(tag => <Pressable key={tag.id} accessibilityRole="checkbox" accessibilityLabel={`偏好话题 ${tag.label}`} accessibilityState={{ checked: preferences.tagIds.includes(tag.id) }} onPress={() => toggle(tag.id)} style={[styles.choice, preferences.tagIds.includes(tag.id) && styles.selected]}><ThemedText style={styles.label}>{tag.label}</ThemedText></Pressable>)}</View>
           {tags?.length === 0 ? <ThemedText style={styles.hint}>暂无可选话题，仍会推荐近期内容。</ThemedText> : null}
           {preferences.tagIds.length ? <Pressable accessibilityRole="button" onPress={() => save({ ...preferences, tagIds: [] })} style={styles.clear}><ThemedText style={styles.label}>清空话题偏好</ThemedText></Pressable> : null}

@@ -9,11 +9,15 @@ import { ActionNotice, EmptyState, ErrorState, LoadingState, MobileTopBar, Prima
 import { ThemedText } from '@/components/themed-text';
 import { SocialIcon } from '@/components/social-icon';
 import { PostVisibilityChoice } from '@/components/post-visibility-choice';
+import { publishOwnedState } from '@/hooks/use-owned-post-service';
+import { contentRepository } from '@/data/content-repository';
+import type { CommunityEvent } from '@/data/fixtures';
 import { ownedPostsRepository } from '@/data/owned-posts-repository';
 import { startFocusedRequest } from '@/utils/focused-request';
 import { ownedPostLabels, visibilityLabels, type OwnedPostAction, type OwnedPostState } from '@/utils/owned-posts';
 
 const actionCopy = {
+  cancelEvent: ['确认取消活动？', '取消后无法恢复或改期。原帖将标为已取消，关闭报名和新成员入群。原群成员仍可交流。', '确认取消活动'],
   public: ['设为公开？', '这篇帖子将可以被浏览、搜索和分享。', '设为公开'],
   only_me: ['仅自己可见？', '其他人将无法打开这篇帖子，已有点赞和收藏记录会保留。', '确认修改'],
   archive: ['存档这篇帖子？', '存档后从公开区域和发布列表移除，你可以在「我的 → 管理 → 存档」找到并恢复。', '确认存档'],
@@ -30,22 +34,49 @@ function ManagePostContent({ id, accountId, editOnly }: { id: string; editOnly?:
   const styles = sheets[scheme];
   const night = scheme === 'dark' ? Night : undefined;
   const [state, setState] = useState<OwnedPostState | null>(null), [phase, setPhase] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
-  const [revision, setRevision] = useState(0), [intent, setIntent] = useState<OwnedPostAction | null>(null), [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false), [message, setMessage] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0), [intent, setIntent] = useState<OwnedPostAction | 'cancelEvent' | null>(null), [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false), [message, setMessage] = useState<string | null>(null);
+  const [event, setEvent] = useState<CommunityEvent | null>(null);
   const [visibilityOpen, setVisibilityOpen] = useState(false);
   const working = useRef(false), live = useRef(false);
   usePreventRemove(busy, () => {});
   useFocusEffect(useCallback(() => {
     void revision; live.current = true;
+    if (accountId && editOnly === 'event') {
+      const stop = startFocusedRequest(() => contentRepository.getPost(id, false), {
+        onStart: () => setPhase('loading'),
+        onData: post => {
+          setEvent(post?.authorId === accountId ? post.event ?? null : null);
+          setPhase('ready'); setUncertain(false); setMessage(null);
+        },
+        onError: () => setPhase('error'), onSettled: () => {},
+      });
+      return () => { live.current = false; stop(); };
+    }
     if (!accountId || editOnly) { setPhase('ready'); return () => { live.current = false; }; }
     const stop = startFocusedRequest(async () => await ownedPostsRepository.enabled() ? { enabled: true, state: await ownedPostsRepository.state(id) } : { enabled: false, state: null }, {
-      onStart: () => setPhase('loading'), onData: result => { setState(result.state); setPhase(result.enabled ? 'ready' : 'missing'); setUncertain(false); setMessage(null); }, onError: () => setPhase('error'), onSettled: () => {},
+      onStart: () => setPhase('loading'), onData: result => { if (result.state) publishOwnedState(accountId, result.state); setState(result.state); setPhase(result.enabled ? 'ready' : 'missing'); setUncertain(false); setMessage(null); }, onError: () => setPhase('error'), onSettled: () => {},
     });
     return () => { live.current = false; stop(); };
   }, [accountId, id, revision, editOnly]));
   const change = async () => {
-    if (!state || !intent || working.current || uncertain) return;
+    if (!accountId || !intent || working.current || uncertain) return;
+    if (intent === 'cancelEvent') {
+      if (!event?.updatedAt || event.cancelled) return;
+      working.current = true; setBusy(true);
+      try {
+        await ownedPostsRepository.cancelEvent(id, event.id, event.updatedAt);
+        if (live.current) setEvent({ ...event, cancelled: true });
+      } catch (error) {
+        if (live.current) { setUncertain(true); setMessage(error instanceof Error ? error.message : '取消结果待核对。'); }
+      } finally {
+        working.current = false;
+        if (live.current) { setBusy(false); setIntent(null); }
+      }
+      return;
+    }
+    if (!state) return;
     working.current = true; setBusy(true); setMessage(null);
-    try { const next = await ownedPostsRepository.change(state, intent); if (live.current) { setState(next); setIntent(null); setVisibilityOpen(false); } }
+    try { const next = await ownedPostsRepository.change(state, intent); if (live.current) { publishOwnedState(accountId, next); setState(next); setIntent(null); setVisibilityOpen(false); } }
     catch (error) { if (live.current) { setUncertain(true); setIntent(null); setMessage(error instanceof Error ? error.message : '操作结果待核对。'); } }
     finally { working.current = false; if (live.current) setBusy(false); }
   };
@@ -62,7 +93,16 @@ function ManagePostContent({ id, accountId, editOnly }: { id: string; editOnly?:
     <View style={styles.handle} />
     <MobileTopBar title={editOnly === 'event' ? '管理活动' : '管理帖子'} onBack={close} />
     <ScrollView contentContainerStyle={styles.content}>
-      {!accountId ? <EmptyState title="需要登录" description="登录后管理自己的帖子。" /> : editOnly ? <View style={styles.actions}>{edit}</View> : phase === 'loading' ? <LoadingState label="正在读取帖子状态…" /> : phase === 'error' ? <ErrorState message="帖子状态加载失败，原内容未更改。" onRetry={() => setRevision(value => value + 1)} /> : phase === 'missing' ? <EmptyState title="帖子管理尚待启用" description="当前内容保持原样，请更新后再试。" /> : !state ? <EmptyState title="无法管理这篇帖子" description="它可能不存在，或不属于当前账户。" /> : <>
+      {!accountId ? <EmptyState title="需要登录" description="登录后管理自己的帖子。" /> : phase === 'loading' ? <LoadingState label="正在读取帖子状态…" /> : phase === 'error' ? <ErrorState message="帖子状态加载失败，原内容未更改。" onRetry={() => setRevision(value => value + 1)} /> : editOnly === 'event' && event ? <>
+        <ThemedText style={styles.postTitle}>{event.title}</ThemedText>
+        {event.cancelled ? <EmptyState title="活动已取消" description="原帖和群聊记录已保留。" /> : uncertain ?
+          <><ActionNotice tone="uncertain" message={message ?? '取消结果待核对。'} /><PrimaryButton label="核对活动状态" onPress={() => setRevision(value => value + 1)} /></> :
+          <View style={styles.actions}>{edit}
+            {event.cancelled === false && <Pressable accessibilityRole="button" disabled={busy || !event.updatedAt} onPress={() => setIntent('cancelEvent')} style={styles.tile}>
+              <View style={styles.icon}><SocialIcon name="hide" size={23} /></View><ThemedText style={[styles.label, { color: night?.danger ?? '#A13840' }]}>取消活动</ThemedText>
+            </Pressable>}
+          </View>}
+      </> : editOnly === 'post' ? <View style={styles.actions}>{edit}</View> : phase === 'missing' ? <EmptyState title="帖子管理尚待启用" description="当前内容保持原样，请更新后再试。" /> : !state ? <EmptyState title="无法管理这篇帖子" description="它可能不存在，或不属于当前账户。" /> : <>
         <ThemedText numberOfLines={2} style={styles.postTitle}>{state.title}</ThemedText>
         {!state.manageable ? <EmptyState title="暂不能调整" description="活动帖沿用公开发布，被限制的内容不能通过恢复重新公开。" /> : <>
           <View style={styles.actions}>
@@ -93,7 +133,7 @@ function ManagePostContent({ id, accountId, editOnly }: { id: string; editOnly?:
     </SafeAreaView>
     <Modal visible={intent !== null} transparent animationType="fade" onRequestClose={() => { if (!working.current) setIntent(null); }}>
       <SafeAreaProvider><View style={styles.backdrop}><SafeAreaView edges={['bottom']} style={styles.confirm} accessibilityViewIsModal>
-        <View style={styles.handle} /><ThemedText numberOfLines={2} style={styles.hint}>{state?.title}</ThemedText><ThemedText style={styles.confirmTitle}>{intent ? actionCopy[intent][0] : ''}</ThemedText><ThemedText style={styles.confirmHint}>{intent ? actionCopy[intent][1] : ''}</ThemedText>
+        <View style={styles.handle} /><ThemedText numberOfLines={2} style={styles.hint}>{event?.title ?? state?.title}</ThemedText><ThemedText style={styles.confirmTitle}>{intent ? actionCopy[intent][0] : ''}</ThemedText><ThemedText style={styles.confirmHint}>{intent ? actionCopy[intent][1] : ''}</ThemedText>
         <PrimaryButton label={busy ? '正在处理…' : intent ? actionCopy[intent][2] : ''} disabled={busy} onPress={() => { void change(); }} />
         <Pressable accessibilityRole="button" disabled={busy} onPress={() => setIntent(null)} style={styles.cancel}><ThemedText style={styles.hint}>保留原状态</ThemedText></Pressable>
       </SafeAreaView></View></SafeAreaProvider>

@@ -39,6 +39,7 @@ export type PublicPerson = {
 };
 
 export type CommunityEvent = {
+  cancelled?: boolean;
   updatedAt?: string;
   id: string;
   postId?: string;

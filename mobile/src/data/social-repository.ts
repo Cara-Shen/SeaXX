@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import { parseProfileSocialCounts, type ProfileSocialCounts } from '@/utils/profile-social';
 import { parsePostSaveCounts, parseReceivedSaveCount } from '@/utils/post-save-counts';
 
+export class FollowUnavailableError extends Error {}
 export const SOCIAL_UNAVAILABLE = '关注、点赞和私人隐藏暂未启用，请稍后再试。';
 const missing = (code?: string) => code === 'PGRST202' || code === 'PGRST205' || code === '42P01';
 
@@ -88,6 +89,7 @@ export const socialRepository = {
       : kind === 'like' ? { p_post_id: targetId, p_liked: desired } : { p_post_id: targetId, p_hidden: desired };
     const { data, error } = await supabase.rpc(method, params);
     if (missing(error?.code)) throw new Error(SOCIAL_UNAVAILABLE);
+    if (kind === 'follow' && error?.code === '42501') throw new FollowUnavailableError('暂时无法互动');
     if (error || data !== desired) throw new Error('结果尚未确认，请重新加载后再操作。');
     return desired;
   },

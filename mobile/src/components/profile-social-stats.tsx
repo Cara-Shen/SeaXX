@@ -23,7 +23,7 @@ function ScopedStats({ profileId, refreshKey }: { profileId: string; refreshKey:
   useFocusEffect(useCallback(() => {
     void revision; void refreshKey;
     return startFocusedRequest(() => socialRepository.receivedSaves(profileId), {
-      onStart: () => { setReceivedSaves(null); setSavePhase('loading'); },
+      onStart: () => {},
       onData: result => { setReceivedSaves(result.count); setSavePhase(!result.available ? 'missing' : result.count === null ? 'hidden' : 'ready'); },
       onError: () => { setReceivedSaves(null); setSavePhase('error'); }, onSettled: () => {},
     });
@@ -33,7 +33,7 @@ function ScopedStats({ profileId, refreshKey }: { profileId: string; refreshKey:
     // A confirmed contextual follow deliberately renews the aggregate read.
     void refreshKey;
     return startFocusedRequest(() => socialRepository.profileCounts(profileId), {
-      onStart: () => { setCounts(null); setPhase('loading'); },
+      onStart: () => {},
       onData: result => { setCounts(result.counts); setPhase(!result.available ? 'missing' : result.counts ? 'ready' : 'hidden'); },
       onError: () => { setCounts(null); setPhase('error'); },
       onSettled: () => {},

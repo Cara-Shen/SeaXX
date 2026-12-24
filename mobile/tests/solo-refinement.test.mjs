@@ -48,9 +48,12 @@ test('event footer prioritizes registration and leaves only a distinct meeting l
   assert.match(render(true, { registrationUrl: 'javascript:void(0)' }), /线上参与.*meet.example/);
   assert.equal(render(true, { format: 'in_person', registrationUrl: '' }), '');
   const started = { startsAt: '2020-01-01T12:00:00Z' };
-  assert.equal(render(true, { ...started, format: 'in_person', endsAt: '2020-01-01T13:00:00Z' }), '');
+  assert.equal(render(true, { ...started, format: 'in_person', endsAt: '2020-01-01T13:00:00Z' }), '报名已截止');
   assert.match(render(true, { ...started, endsAt: event.startsAt }), /前往报名/);
-  assert.doesNotMatch(render(true, started), /报名|signup.example/);
+  assert.match(render(true, started), /报名已截止/);
+  assert.doesNotMatch(render(true, started), /前往报名|signup.example/);
+  assert.equal(render(true, { cancelled: true }), '');
+  assert.equal(render(false, { cancelled: true }), '');
   assert.match(render(true, { ...started, ...shared }), /线上参与.*meet.example/);
   assert.equal(render(false, started), '');
 });
@@ -112,6 +115,7 @@ test('registration preview stays out of Auth and only appears for the same verif
     onAuthStateChange: callback => { watch = callback; return { data: {} }; },
   };
   const { AuthProvider } = load('auth/auth-context.tsx', {
+    '@/utils/chat-drafts': { clearChatDrafts() {} },
     react: {
       createContext: () => ({}), useMemo: fn => fn(), useEffect: fn => { if (!watch) fn(); },
       useState(initial) {

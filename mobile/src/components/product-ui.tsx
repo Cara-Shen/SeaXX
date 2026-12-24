@@ -6,6 +6,7 @@ import { postMediaRepository } from '@/data/post-media-repository';
 import { useColorScheme,
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -26,13 +27,14 @@ import { GeneratedPostCover } from './generated-post-cover';
 import type { CoverStyle } from '@/utils/cover-style';
 export { FishAvatar } from './fish-avatar';
 
-export function Screen({ children, style, quiet = false, keyboardShouldPersistTaps = 'never' }: PropsWithChildren<{ style?: StyleProp<ViewStyle>; quiet?: boolean; keyboardShouldPersistTaps?: 'always' | 'never' | 'handled' }>) {
+export function Screen({ refreshing = false, onRefresh, children, style, quiet = false, keyboardShouldPersistTaps = 'never' }: PropsWithChildren<{ refreshing?: boolean; onRefresh?: () => void; style?: StyleProp<ViewStyle>; quiet?: boolean; keyboardShouldPersistTaps?: 'always' | 'never' | 'handled' }>) {
   const dark = useColorScheme() === 'dark';
   const styles = sheets[dark ? 'dark' : 'light'];
   const theme = useTheme();
 
   return (
     <ScrollView
+      refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
       style={{ flex: 1, backgroundColor: quiet && !dark ? '#FFFFFF' : theme.background }}
       contentContainerStyle={styles.scrollContent}
@@ -177,6 +179,7 @@ export function PostCover({
   coverText,
   onCoverOverflow,
   onImageLoad,
+  onLongPress,
   onRetry,
 }: {
   title: string;
@@ -191,6 +194,7 @@ export function PostCover({
   coverStyle?: CoverStyle;
   coverText?: string;
   onCoverOverflow?: (value: boolean) => void;
+  onLongPress?: () => void;
   onImageLoad?: (width: number, height: number) => void;
   onRetry?: () => void;
 }) {
@@ -201,7 +205,7 @@ export function PostCover({
     <View style={[styles.postCover, thumbnail && styles.coverThumbnail, style]}>
       {isMedia ? (
         <>
-          <ContentImage uri={imageUrl!} label={`帖子图片：${title}`} contentFit={readingPreview ? 'contain' : 'cover'} onLoad={onImageLoad} />
+          <ContentImage uri={imageUrl!} label={`帖子图片：${title}`} contentFit={readingPreview ? 'contain' : 'cover'} onLoad={onImageLoad} onLongPress={onLongPress} />
           {kind === 'video' ? (
             <View style={styles.videoPlay}><ThemedText style={styles.videoPlayIcon}>▶</ThemedText></View>
           ) : null}
@@ -297,10 +301,11 @@ export function ErrorState({ message, onRetry, compact = false, title = '暂时�
 
 // Read-only image retry never republishes content, replaces it with invented art,
 // or lets the enclosing post-card tap swallow the retry action.
-export function ContentImage({ uri, ...props }: { uri: string; label: string; contentFit?: 'cover' | 'contain'; cachePolicy?: 'none' | 'disk' | 'memory'; onLoad?: (width: number, height: number) => void; onRetry?: () => void }) {
+type ContentImageProps = { uri: string; label: string; contentFit?: 'cover' | 'contain'; cachePolicy?: 'none' | 'disk' | 'memory'; onLoad?: (width: number, height: number) => void; onRetry?: () => void; onLongPress?: () => void };
+export function ContentImage({ uri, ...props }: ContentImageProps) {
   return <ContentImageAttempt key={uri} uri={uri} {...props} />;
 }
-function ContentImageAttempt({ uri, label, contentFit = 'cover', cachePolicy = 'disk', onLoad, onRetry }: { uri: string; label: string; contentFit?: 'cover' | 'contain'; cachePolicy?: 'none' | 'disk' | 'memory'; onLoad?: (width: number, height: number) => void; onRetry?: () => void }) {
+function ContentImageAttempt({ uri, label, contentFit = 'cover', cachePolicy = 'disk', onLoad, onRetry, onLongPress }: ContentImageProps) {
   const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [source, setSource] = useState(uri);
   const retrying = useRef(false), live = useRef(true);
@@ -317,7 +322,7 @@ function ContentImageAttempt({ uri, label, contentFit = 'cover', cachePolicy = '
       onLoad={({ source }) => { setPhase('ready'); onLoad?.(source.width, source.height); }} onError={() => setPhase('error')} />
     {phase !== 'ready' ? <View style={styles.imagePlaceholder}>
       <View style={styles.imageGlyph}><View style={styles.imageSun} /><View style={styles.imageHill} /></View>
-      {phase === 'error' ? <Pressable accessibilityRole="button" accessibilityLabel="重试加载图片" onPress={event => {
+      {phase === 'error' ? <Pressable accessibilityRole="button" accessibilityLabel="重试加载图片" onLongPress={onLongPress} delayLongPress={450} onPress={event => {
         event.stopPropagation(); if (retrying.current) return; setPhase('loading'); onRetry?.();
         if (!postMediaRepository.path(uri)) { setAttempt(value => value + 1); return; }
         retrying.current = true;
@@ -430,7 +435,7 @@ const sheets = byScheme(night => StyleSheet.create({
   imageHint: { fontSize: 11, lineHeight: 18, color: night?.muted ?? '#526E73', textAlign: 'center' },
   actionNotice: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: night?.tint ?? Brand.blueSoft },
   actionNoticeError: { backgroundColor: night?.inset ?? '#FFF4F3' }, actionNoticeUncertain: { backgroundColor: night?.warm ?? Brand.yellowSoft },
-  actionNoticeText: { color: Brand.onBlue, lineHeight: 21 },
+  actionNoticeText: { color: night?.ink ?? Brand.onBlue, lineHeight: 21 },
   emptyState: { paddingVertical: 30, overflow: 'hidden' },
   emptyOrnaments: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, pointerEvents: 'none' },
   emptyDot: { position: 'absolute', width: 58, height: 58, borderRadius: 29, right: -19, top: -20 },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
-import { Brand, byScheme } from '../src/constants/brand.ts';
+import { Brand, Night, byScheme } from '../src/constants/brand.ts';
 import ts from 'typescript';
 import { createRequire } from 'node:module';
 
@@ -41,6 +41,8 @@ test('brand fill and link text pairs meet normal text contrast without white on 
 });
 test('install assets use the new opaque square mark without changing distribution identity',()=>{
  const app=JSON.parse(read('../app.json')).expo;
+ const [,splash]=app.plugins.find(item=>item[0]==='expo-splash-screen');
+ assert.equal(splash.backgroundColor,Brand.white);assert.equal(splash.dark.backgroundColor,Night.surface);assert.equal(splash.dark.image,splash.image);
  assert.equal(app.name,'SeaXX');assert.equal(app.ios.bundleIdentifier,'com.seaxx.app');assert.match(app.ios.buildNumber,/^[1-9]\d*$/);assert.equal(app.scheme,'seaxx');
  assert.equal(app.ios.icon,'./assets/images/icon.png');assert.equal(app.android.adaptiveIcon.backgroundColor,Brand.blue);
  for(const [file,size,opaque]of [['../assets/images/icon.png',1024,true],['../assets/brand/seaxx-avatar.png',256,true],['../assets/images/favicon.png',64,true],['../assets/images/splash-icon.png',512,true],['../assets/images/android-icon-foreground.png',1024,false],['../assets/images/android-icon-monochrome.png',1024,false]]){

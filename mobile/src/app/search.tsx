@@ -33,7 +33,9 @@ function SearchContent({ account, initialQuery }: { account: string; initialQuer
   const night = scheme === 'dark' ? Night : undefined;
   const validInitial = Array.from(initialQuery.trim()).length <= 80 ? initialQuery.trim() : '';
   const [query, setQuery] = useState(initialQuery);
+  const prompts = SEARCH_PROMPTS.filter(term => !query.trim() || term.toLowerCase().includes(query.trim().toLowerCase()));
   const [submitted, setSubmitted] = useState(validInitial);
+  const lastSubmitted = useRef(validInitial);
   const [scope, setScope] = useState('全部');
   const [history, setHistory] = useState(() => validInitial ? rememberSearch(searchSession.read(account), validInitial) : searchSession.read(account));
   const [inputError, setInputError] = useState<string | null>(Array.from(initialQuery.trim()).length > 80 ? '搜索词请控制在 80 个字以内。' : null);
@@ -58,7 +60,9 @@ function SearchContent({ account, initialQuery }: { account: string; initialQuer
       const term = searchTerm(value);
       setInputError(null);
       if (!term) { input.current?.focus(); return; }
-      setQuery(term); setSubmitted(term); setScope('全部'); setOptions(defaultPostSearch); setConfirmClear(false);
+      if (term !== lastSubmitted.current) setOptions(defaultPostSearch);
+      lastSubmitted.current = term;
+      setQuery(term); setSubmitted(term); setScope('全部'); setConfirmClear(false);
       setHistory(searchSession.remember(account, term)); Keyboard.dismiss();
     } catch (reason) { setInputError(reason instanceof Error ? reason.message : '请检查搜索词。'); }
   };
@@ -78,20 +82,22 @@ function SearchContent({ account, initialQuery }: { account: string; initialQuer
       <View style={styles.filterSlot}>{scope === '全部' && filterService === 'ready' ? <Pressable accessibilityRole="button" accessibilityLabel="筛选帖子" accessibilityState={{ expanded: filtersOpen }} onPress={() => { Keyboard.dismiss(); setFiltersOpen(true); }} style={styles.filterAction}><ThemedText style={styles.filterLabel}>筛选</ThemedText><SocialIcon name="chevronDown" size={14} color={night?.link ?? Brand.blueStrong} /></Pressable> : null}</View>
     </View> : null}
     {submitted && scope === '全部' && filterService !== 'ready' ? <View style={styles.serviceNotice}>{filterService === 'error' ? <ErrorState compact message="筛选检查未完成，仍可普通搜索。" onRetry={() => setFilterCheck(value => value + 1)} /> : <ThemedText style={styles.muted}>{filterService === 'checking' ? '正在准备筛选…' : '筛选功能尚待启用，仍可普通搜索。'}</ThemedText>}</View> : null}
-    {submitted && scope === '全部' && filterService === 'ready' && (options.sort === 'latest' || options.days || options.media !== 'all') ? <View style={styles.activeFilters}><ThemedText style={styles.activeFilterText}>{[options.sort === 'latest' ? '最新' : '', options.days ? searchPeriods.find(item => item.value === options.days)?.label : '', options.media !== 'all' ? searchMedia.find(item => item.value === options.media)?.label : ''].filter(Boolean).join(' · ')}</ThemedText><Pressable accessibilityRole="button" accessibilityLabel="清除帖子筛选" onPress={() => setOptions(defaultPostSearch)} style={styles.clearFilters}><ThemedText style={styles.activeFilterText}>清除 ×</ThemedText></Pressable></View> : null}
+    {submitted && scope === '全部' && filterService === 'ready' && (options.sort === 'latest' || options.days || options.media !== 'all') ? <View style={styles.activeFilters}><ThemedText style={styles.activeFilterText}>{[options.sort === 'latest' ? '最新' : '', options.days ? searchPeriods.find(item => item.value === options.days)?.label : '', options.media !== 'all' ? searchMedia.find(item => item.value === options.media)?.label : ''].filter(Boolean).join(' · ')}</ThemedText>{options.days || options.media !== 'all' ? <Pressable accessibilityRole="button" accessibilityLabel="清除帖子筛选" onPress={() => setOptions({ ...defaultPostSearch, sort: options.sort })} style={styles.clearFilters}><ThemedText style={styles.activeFilterText}>清除 ×</ThemedText></Pressable> : null}</View> : null}
     <ScrollView key={`${submitted}:${scope}:${options.sort}:${options.days}:${options.media}`} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, Boolean(submitted) && styles.resultContent]}>
       {!submitted ? <>
         <View style={styles.sectionHeading}><ThemedText style={styles.sectionTitle}>搜索历史</ThemedText>{history.length ? <Pressable accessibilityRole="button" accessibilityLabel="清除本次搜索历史" onPress={() => setConfirmClear(true)} style={styles.historyClear}><ThemedText style={styles.muted}>清除</ThemedText></Pressable> : null}</View>
         {confirmClear ? <View style={styles.clearConfirmation}><ThemedText style={styles.clearHint}>清除当前账户本次使用的搜索历史？</ThemedText><View style={styles.clearActions}><Pressable accessibilityRole="button" accessibilityLabel="取消清除搜索历史" onPress={() => setConfirmClear(false)} style={styles.historyClear}><ThemedText style={styles.muted}>取消</ThemedText></Pressable><Pressable accessibilityRole="button" accessibilityLabel="确认清除搜索历史" onPress={clearHistory} style={styles.historyClear}><ThemedText style={styles.clearDanger}>清除</ThemedText></Pressable></View></View> : null}
         {history.length ? <View style={styles.history}>{history.map((term) => <Pressable key={term} accessibilityRole="button" accessibilityLabel={`搜索历史：${term}`} onPress={() => submit(term)} style={styles.historyTerm}><ThemedText numberOfLines={1} style={styles.historyText}>{term}</ThemedText></Pressable>)}</View> : <ThemedText style={styles.emptyHistory}>还没有搜索记录</ThemedText>}
         <DiscoveryTopics />
+        {prompts.length > 0 && <>
         <ThemedText style={[styles.sectionTitle, { marginTop: 28, marginBottom: 9 }]}>试试这些</ThemedText>
-        <View style={styles.prompts}>{SEARCH_PROMPTS.filter((term) => !query.trim() || term.toLowerCase().includes(query.trim().toLowerCase())).map((term) => <Pressable key={term} accessibilityRole="button" accessibilityLabel={`搜索提示：${term}`} onPress={() => submit(term)} style={styles.prompt}><SocialIcon name="search" size={15} color={night?.muted ?? "#9299A3"} /><ThemedText style={styles.promptText}>{term}</ThemedText></Pressable>)}</View>
+        <View style={styles.prompts}>{prompts.map((term) => <Pressable key={term} accessibilityRole="button" accessibilityLabel={`搜索提示：${term}`} onPress={() => submit(term)} style={styles.prompt}><SocialIcon name="search" size={15} color={night?.muted ?? "#9299A3"} /><ThemedText style={styles.promptText}>{term}</ThemedText></Pressable>)}</View>
+        </>}
         <ThemedText style={styles.privacy}>历史仅保留本次使用，不同步到云端。</ThemedText>
       </> : <>
         {isLoading ? <LoadingState label="正在搜索…" variant={scope === '用户' || scope === '活动' ? 'list' : 'feed'} /> : null}
         {error ? <ErrorState message={error} onRetry={retry} /> : null}
-        {!isLoading && !error && !results?.length ? <EmptyState title="没有找到匹配内容" description="试试更短的关键词，或切换帖子、用户、活动。" /> : null}
+        {!isLoading && !error && !results?.length ? <EmptyState title={`没有找到相关${scope === '全部' ? '帖子' : scope}`} description={scope === '全部' ? '试试更短的关键词，或切换到「用户」「活动」查看。' : '试试更短的关键词。'} /> : null}
         {results?.length ? <SearchResults results={results} accountId={account === 'guest' ? undefined : account} /> : null}
         {!isLoading && !error && results && results.length >= 30 ? <ThemedText style={styles.resultLimit}>先显示前30条结果，可以缩小关键词或筛选范围。</ThemedText> : null}
       </>}

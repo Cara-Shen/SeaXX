@@ -10,7 +10,7 @@
     "ios": {
       "infoPlist": { "CFBundleDevelopmentRegion": "zh_CN", "CFBundleLocalizations": ["zh-Hans"] },
       "bundleIdentifier": "com.seaxx.app",
-      "buildNumber": "10",
+      "buildNumber": "12",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -34,6 +34,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
+          "dark": { "backgroundColor": "#18232D", "image": "./assets/images/splash-icon.png" },
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

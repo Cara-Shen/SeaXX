@@ -3,7 +3,8 @@ import { createServer } from 'node:http';
 import test from 'node:test';
 import { createClient } from '@supabase/supabase-js';
 
-import { createDeliveryIntent, createRefreshQueue, mergeDirectMessages } from '../src/utils/direct-messaging.ts';
+import { cancelTextRetry, clearChatDrafts, pendingText, readDraft, reconcileDraft, sendDraft, writeDraft } from '../src/utils/chat-drafts.ts';
+import { MessageRejectedError, createDeliveryIntent, createRefreshQueue, mergeDirectMessages } from '../src/utils/direct-messaging.ts';
 import { MessagingTimeoutError, runMessagingRequest } from '../src/utils/messaging-request.ts';
 import { createInteractionGate } from '../src/utils/post-interactions.ts';
 
@@ -173,4 +174,78 @@ test('real SDK over loopback: read timeout does not strand refresh queue; next r
   assert.equal(reads, 2);
   assert.deepEqual(values[0].messages, [canonical]);
   queue.stop();
+});
+
+const draftOptions = { text: '  ' + canonical.body, contextual: true, quoteId: 'quote', makeToken: () => token };
+const owner = canonical.sender_id;
+test('leaving during a text send suppresses screen callbacks but still settles the correct draft', async t => {
+  t.after(clearChatDrafts);
+  const gate = createInteractionGate(), wire = deferred(), started = deferred();
+  writeDraft(owner, peer, draftOptions.text);
+  writeDraft(owner, 'another', draftOptions.text);
+  let callbacks = 0;
+  const run = gate.run(() => sendDraft(owner, peer, undefined, draftOptions, intent => {
+    started.resolve(intent); return wire.promise;
+  }), { onStart() {}, onSuccess() { callbacks++; }, onError() { callbacks++; }, onSettled() { callbacks++; } });
+  assert.equal((await started.promise).token, token);
+  gate.deactivate();
+  const reopening = pendingText(owner, peer);
+  assert.ok(reopening.flight);
+  await assert.rejects(sendDraft(owner, peer, reopening, draftOptions, assert.fail), /重新核对/);
+  wire.resolve(canonical); await run;
+  assert.equal(callbacks, 0);
+  assert.equal(pendingText(owner, peer), undefined);
+  assert.equal(readDraft(owner, peer), '');
+  assert.equal(readDraft(owner, 'another'), draftOptions.text);
+});
+
+test('reopening a lost text receipt checks history or receipt, and only explicit retry reuses the quote and token', async t => {
+  t.after(clearChatDrafts);
+  for (const result of ['history', 'receipt', 'retry']) {
+    writeDraft(owner, peer, draftOptions.text);
+    await assert.rejects(sendDraft(owner, peer, undefined, draftOptions, async () => { throw Error('offline'); }));
+    const attempt = pendingText(owner, peer);
+    assert.equal(attempt.flight, null);
+    assert.equal(pendingText('other', peer), undefined);
+    let reads = 0;
+    const confirmed = await reconcileDraft(owner, peer, result === 'history' ? [canonical] : [{ ...canonical, sender_id: peer }], async (id, intent) => {
+      assert.equal(id, peer); assert.equal(intent.token, token); reads++;
+      if (result === 'retry') throw Error('no receipt');
+      return true;
+    });
+    assert.equal(reads, result === 'history' ? 0 : 1);
+    assert.equal(confirmed, result !== 'retry');
+    if (result === 'retry') {
+      assert.equal(readDraft(owner, peer), draftOptions.text);
+      await sendDraft(owner, peer, attempt, { ...draftOptions, contextual: false, quoteId: null, makeToken: assert.fail }, async intent => {
+        assert.equal(intent.token, token); assert.equal(intent.body, canonical.body);
+        assert.equal(intent.contextual, true); assert.equal(intent.quoteId, 'quote');
+        return canonical;
+      });
+    }
+    assert.equal(readDraft(owner, peer), '');
+    assert.equal(pendingText(owner, peer), undefined);
+  }
+});
+
+test('late text receipts cannot remove a newer session draft, rejected and cancelled attempts unlock editing', async t => {
+  t.after(clearChatDrafts);
+  for (const reset of [clearChatDrafts, () => writeDraft(owner, peer, '')]) {
+    writeDraft(owner, peer, draftOptions.text);
+    const wire = deferred();
+    const sent = sendDraft(owner, peer, undefined, draftOptions, () => wire.promise);
+    await Promise.resolve(); reset(); writeDraft(owner, peer, draftOptions.text);
+    wire.resolve(canonical); await sent;
+    assert.equal(readDraft(owner, peer), draftOptions.text);
+  }
+  await assert.rejects(sendDraft(owner, peer, undefined, draftOptions, async () => { throw new MessageRejectedError(); }));
+  assert.equal(pendingText(owner, peer), undefined);
+  await assert.rejects(sendDraft(owner, peer, undefined, draftOptions, async () => ({ ...canonical, client_token: 'wrong' })));
+  const receipt = deferred();
+  const check = reconcileDraft(owner, peer, [], () => receipt.promise);
+  cancelTextRetry(owner, peer, pendingText(owner, peer));
+  receipt.resolve(true);
+  assert.equal(await check, false);
+  assert.equal(readDraft(owner, peer), draftOptions.text);
+  assert.equal(pendingText(owner, peer), undefined);
 });

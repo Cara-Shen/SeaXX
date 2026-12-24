@@ -10,3 +10,19 @@ export function splitPlace(body: string) {
   const city = index > 0 && cityOptions.find(item => body.slice(index) === withPlace('', item.id));
   return city ? { body: body.slice(0, index), city } : { body, city: undefined };
 }
+
+// Older event composers inserted a catalog line at the caret. Never rewrite the stored text.
+export function splitDisplayPlace(body: string, event: boolean) {
+  const parsed = splitPlace(body);
+  if (!event) return parsed;
+  if (body.split('\n📍 ').length !== 2) return { body, city: undefined };
+  if (parsed.city) return parsed;
+  for (const city of cityOptions) {
+    const marker = withPlace('', city.id) + '\n';
+    const index = body.indexOf(marker);
+    if (index > 0 && index + marker.length < body.length) {
+      return { city, body: body.slice(0, index) + '\n' + body.slice(index + marker.length) };
+    }
+  }
+  return parsed;
+}

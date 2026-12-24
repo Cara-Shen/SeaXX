@@ -17,12 +17,20 @@ export function HashtagInput({ value = '', knownLabels = [], references = [], in
   const maxHeight = 8 * (flat.lineHeight ?? 28) + 8;
   const height = flat.height ?? (value ? measured : 120);
   const resize = (size: number) => setMeasured(Math.min(maxHeight, Math.max(120, Math.ceil(size))));
-  const textStyle: TextStyle = { ...flat, height: undefined, minHeight: undefined, maxHeight: undefined,
+  // The native input and highlighted text can wrap differently. Measure the
+  // entire mirror, then clip only the viewport, never the translated text.
+  const [mirrorHeight, setMirrorHeight] = useState(0);
+  const limit = Math.max(0, mirrorHeight - (typeof height === 'number' ? height : measured));
+  const textStyle: TextStyle = { ...flat, position: 'absolute', top: 0, left: 0, right: 0, height: undefined, minHeight: undefined, maxHeight: undefined,
     borderWidth: 0, borderBottomWidth: 0, backgroundColor: 'transparent', color: flat.color ?? (night?.ink ?? '#14233B'),
-    transform: [{ translateY: -offset }] };
+    transform: [{ translateY: -Math.min(offset, limit) }] };
   return <View style={{ position: 'relative', height, minHeight: flat.minHeight }}>
     {useMirror && value ? <View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-      <Text style={textStyle} onLayout={Platform.OS === 'web' ? event => resize(event.nativeEvent.layout.height) : undefined}>{bodyReferenceSegments(value, references).flatMap(part => part.reference ? [{ text: part.text, tag: 'reference' }] : hashtagSegments(part.text, knownLabels)).map((part, index) => <Text key={index} style={part.tag ? { color: night?.link ?? Brand.blueStrong } : undefined}>{part.text}</Text>)}</Text>
+      <Text style={textStyle} onLayout={event => {
+        const fullHeight = event.nativeEvent.layout.height;
+        setMirrorHeight(fullHeight);
+        if (Platform.OS === 'web') resize(fullHeight);
+      }}>{bodyReferenceSegments(value, references).flatMap(part => part.reference ? [{ text: part.text, tag: 'reference' }] : hashtagSegments(part.text, knownLabels)).map((part, index) => <Text key={index} style={part.tag ? { color: night?.link ?? Brand.blueStrong } : undefined}>{part.text}</Text>)}</Text>
     </View> : null}
     <TextInput {...props} ref={inputRef} multiline value={value} style={[style, useMirror ? { color: 'transparent' } : null, { height }]}
       onContentSizeChange={event => {

@@ -32,7 +32,7 @@ function History({ owner, blocks }: { owner?: string; blocks: boolean }) {
     setError(''); setRows(null);
     const fetch = async () => blocks
       ? (await moderationRepository.blocks()).map(r => ({ id: r.profile_id, avatar: r.avatar_path, account: r.account_number, title: r.display_name?.trim() || '用户资料不可见' }))
-      : (await moderationRepository.receipts()).map(r => ({ id: r.report_id, time: new Date(r.created_at).toLocaleString('zh-CN'), reason: r.reason, subject: r.subject, title: reportKinds[r.kind] ?? '举报', detail: r.status === 'reviewed' ? '已审核' : postReportStatusLabels[r.status as PostReportReceipt['status']] }));
+      : (await moderationRepository.receipts()).map(r => ({ id: r.report_id, time: new Date(r.created_at).toLocaleString('zh-CN'), reason: r.reason, subject: r.kind === 'comment' && /^[0-9a-f]{8}$/i.test(r.subject ?? '') ? '原帖信息不可用 · ' + r.subject : r.subject, title: reportKinds[r.kind] ?? '举报', detail: r.status === 'reviewed' ? '已审核' : postReportStatusLabels[r.status as PostReportReceipt['status']] }));
     void fetch().then(items => { if (active) setRows(items); }).catch(() => { if (active) setError('加载失败，请重试。'); });
     return () => { active = false; };
   }, [owner, blocks, revision]));
@@ -51,7 +51,7 @@ function History({ owner, blocks }: { owner?: string; blocks: boolean }) {
         <View key={row.id} style={{ backgroundColor: night?.inset ?? Brand.blueTint, borderRadius: 16, padding: 14, gap: 10 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={blocks ? `解除拉黑，${row.title}${row.account ? '，' + row.account : ''}` : undefined} disabled={busy} accessibilityState={{ expanded: selected === row.id }} onPress={() => select(selected === row.id ? null : row.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
             <View aria-hidden style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: night?.tint ?? Brand.blueSoft }}>
-              {blocks && row.avatar ? <UserAvatar profileId={row.id} avatarPath={row.avatar} size={42} /> : blocks ? <ThemedText type="smallBold" themeColor="primary" numberOfLines={1}>{Array.from(row.title)[0].toUpperCase()}</ThemedText> : <SocialIcon name="drafts" size={20} color={night?.link ?? Brand.blueStrong} />}
+              {blocks && row.account ? <UserAvatar profileId={row.id} avatarPath={row.avatar ?? ''} size={42} /> : blocks ? <ThemedText type="smallBold" themeColor="primary" numberOfLines={1}>{Array.from(row.title)[0].toUpperCase()}</ThemedText> : <SocialIcon name="drafts" size={20} color={night?.link ?? Brand.blueStrong} />}
             </View>
             <View style={{ flex: 1, gap: 4 }}><ThemedText type="smallBold" numberOfLines={2}>{row.title}{row.subject ? ' · ' + row.subject : ''}</ThemedText>
               {blocks && row.account && <ThemedText type="small" themeColor="textSecondary">账号号码 · {row.account}</ThemedText>}

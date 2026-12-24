@@ -29,7 +29,11 @@ function Actions({ id, mode, owner, name }: { name?: string; id: string; mode?: 
   const [error, setError] = useState('');
   const lock = useRef(false);
   const [intent, setIntent] = useState<{ token: string; reason: string } | null>(null);
-  const back = () => router.canGoBack() ? router.back() : router.replace('/profile');
+  const back = () => {
+    if (step === 'blocked' && !mode && router.canDismiss()) router.dismiss(2);
+    else if (router.canGoBack()) router.back();
+    else router.replace('/profile');
+  };
   const run = async () => {
     if (lock.current || !owner || id === owner) return;
     lock.current = true; setBusy(true); setError('');

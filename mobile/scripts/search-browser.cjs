@@ -54,7 +54,9 @@ document.getElementById('run').onclick=async()=>{document.getElementById('run').
  await step(()=>button('搜索用户').click());expect(Number(width)>=64&&slotWidth()===width&&!button('筛选帖子'),'切换分类保留筛选宽度，隐藏时无按钮');expect(calls.at(-1).kinds[0]==='profile'&&calls.at(-1).options===undefined&&!document.querySelector('[data-testid="home-masonry"]'),'用户结果使用清晰列表及正确类型查询');
  await step(()=>button('打开用户：仓储同行').click());expect(pushes.at(-1).pathname==='/person/[id]'&&pushes.at(-1).params.id===id(11),'用户结果跳转公开主页');await step(()=>button('返回搜索结果').click());
  await step(()=>button('搜索活动').click());await step(()=>button('打开活动：仓储交流活动').click());expect(pushes.at(-1).pathname==='/post/[id]'&&pushes.at(-1).params.id===id(4),'活动优先跳转对应公开帖子');await step(()=>button('返回搜索结果').click());
- await search('空');expect(document.getElementById('screen').textContent.includes('没有找到匹配内容')&&!document.querySelector('[data-loading]'),'真实空结果不显示错误或无限加载');
+ await search('空');expect(document.getElementById('screen').textContent.includes('没有找到相关帖子')&&button('搜索全部').getAttribute('aria-selected')==='true'&&!document.querySelector('[data-loading]'),'「全部」空结果只说明帖子，保留分类入口');
+ await step(()=>button('搜索用户').click());expect(document.getElementById('screen').textContent.includes('没有找到相关用户'),'用户空结果说明当前分类');
+ await step(()=>button('搜索活动').click());expect(document.getElementById('screen').textContent.includes('没有找到相关活动'),'活动空结果说明当前分类');
  fail=true;await search('失败');expect(document.querySelector('input').value==='失败'&&button('重试'),'失败保留输入并提供明确重试');fail=false;await step(()=>button('重试').click());expect(document.querySelectorAll('[data-cover]').length===4,'只读重试恢复结果');
  await search('慢');await search('仓储');await step(()=>slowResolve([{id:id(99),kind:'profile',title:'迟到错误结果',summary:'',meta:''}]));expect(!document.getElementById('screen').textContent.includes('迟到错误结果'),'旧关键词迟到结果不覆盖新查询');
  await step(()=>button('返回搜索入口').click());await step(()=>button('清除本次搜索历史').click());expect(button('确认清除搜索历史')&&button('取消清除搜索历史'),'清空历史先确认');await step(()=>button('取消清除搜索历史').click());expect(button('搜索历史：仓储'),'取消清空保留历史');

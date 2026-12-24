@@ -1,10 +1,12 @@
+import { useVisibleRefresh } from '@/hooks/use-visible-refresh';
+import { cancelTextRetry, pendingText, readDraft, reconcileDraft, sendDraft, subscribeDrafts, writeDraft } from '@/utils/chat-drafts';
 import { DirectMessageActions } from '@/components/direct-message-actions';
 import { DirectRecipientPicker } from '@/components/direct-recipient-picker';
 import { Brand, byScheme, Night } from '@/constants/brand';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useColorScheme, AppState, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ViewToken } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
@@ -47,14 +49,19 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const messagesRef = useRef(messages);
   const clearedSeq = useRef('0');
-  const [draft, setDraft] = useState('');
+  const draftPeer = thread?.peer_id;
+  const draft = useSyncExternalStore(subscribeDrafts, () => readDraft(ownerId, draftPeer), () => '');
+  const setDraft = useCallback((text: string) => writeDraft(ownerId, draftPeer, text), [ownerId, draftPeer]);
   const [loading, setLoading] = useState(Boolean(ownerId));
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
-  const [busy, setBusy] = useState(false), [sending, setSending] = useState(false);
-  const [pendingSend, setPendingSend] = useState(false);
+  const [actionBusy, setBusy] = useState(false), [sending, setSending] = useState(false);
+  const [pendingMedia, setPendingMedia] = useState(false);
+  const textAttempt = useSyncExternalStore(subscribeDrafts, () => pendingText(ownerId, draftPeer), () => undefined);
+  const busy = actionBusy || Boolean(textAttempt?.flight);
+  const pendingSend = pendingMedia || Boolean(textAttempt);
   const [hasOlder, setHasOlder] = useState(false);
   const [olderLoading, setOlderLoading] = useState(false);
   const [menu, setMenu] = useState<'closed' | 'actions' | 'block' | 'report' | 'discard' | 'add' | 'posts'>('closed');
@@ -63,8 +70,8 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
   const [actionsEnabled, setActionsEnabled] = useState(false);
   const [postPickerOpen, setPostPickerOpen] = useState(false);
   const input = useRef<TextInput>(null);
-  const [quoteId, setQuoteId] = useState<string | null>(null);
-  const sendQuote = useRef<string | null>(null);
+  const [localQuote, setQuoteId] = useState<string | null>(null);
+  const quoteId = textAttempt ? textAttempt.quoteId : localQuote;
   const [forwardSource, setForwardSource] = useState<DirectMessage | null>(null);
   const [chosenMessage, setChosenMessage] = useState<DirectMessage | null>(null);
   const [photo, setPhoto] = useState<AvatarSelection | null>(null);
@@ -82,13 +89,15 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
   const [revision, setRevision] = useState(0);
   const [actions] = useState(createInteractionGate);
   const [delivery] = useState(() => createDeliveryIntent(newMessageToken));
-  const sentText = useRef(false);
   const focused = useRef(false);
   const historyLoaded = useRef(false);
   const acknowledged = useRef('0');
   const [readError, setReadError] = useState(false);
   const visibleSeen = useRef<DirectMessage | null>(null);
   const activeScope = useRef(true);
+  useVisibleRefresh(useCallback(() => {
+    if (menu === 'actions') setRelationRevision(n => n + 1);
+  }, [menu]));
   const controlsEnabled = typeof thread?.cleared_seq === 'string';
   useFocusEffect(useCallback(() => {
     if (!ownerId || !controlsEnabled) return;
@@ -97,17 +106,15 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
 
   useFocusEffect(useCallback(() => {
     void relationRevision;
-    if (menu !== 'actions' || !thread || thread.peer_deleted || !ownerId) return;
-    return startFocusedRequest(() => messagingRepository.relationship(thread.peer_id), { onStart: () => { setRelationship(null); setRelationshipFailed(false); }, onData: setRelationship, onError: () => { setRelationship(null); setRelationshipFailed(true); }, onSettled: () => {} });
+    if (menu !== 'actions' || !thread?.can_send || thread.peer_deleted || !ownerId) return;
+    return startFocusedRequest(() => messagingRepository.relationship(thread.peer_id), { onStart: () => { setRelationshipFailed(false); }, onData: setRelationship, onError: () => { setRelationship(null); setRelationshipFailed(true); }, onSettled: () => {} });
   }, [menu, thread, ownerId, relationRevision]));
 
-  const confirmDelivery = useCallback((message: DirectMessage, account: string) => {
+  const confirmMedia = useCallback((message: DirectMessage, account: string) => {
     const sent = delivery.pending;
     if (!delivery.confirm(message, account)) return false;
-    if (sent && sentText.current) { setDraft(''); setQuoteId(null); }
     if (sent && candidate.current?.body === sent.body && photoQueue.current.length) photoQueue.current.shift();
-    sendQuote.current = null;
-    setPhoto(photoQueue.current[0] ?? null); setAttachment(null); candidate.current = null; setPendingSend(false);
+    setPhoto(photoQueue.current[0] ?? null); setAttachment(null); candidate.current = null; setPendingMedia(false);
     return true;
   }, [delivery]);
 
@@ -170,9 +177,15 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
         }
         snapshot.page.messages = mergeDirectMessages(snapshot.page.messages, updates).filter(message => !hiddenIds.current.has(message.id));
       }
-      return snapshot;
+      const confirmedText = await reconcileDraft(ownerId, snapshot.peer_id, snapshot.page.messages, messagingRepository.receipt);
+      return { snapshot, confirmedText };
     }, {
-      data: snapshot => {
+      data: ({ snapshot, confirmedText }) => {
+        // Reopened before the prior screen's send finished. Re-read once
+        // after settlement even if realtime missed the insert.
+        const flight = pendingText(ownerId, snapshot.peer_id)?.flight;
+        if (flight) void flight.then(refresh, refresh);
+        if (confirmedText) { setQuoteId(null); setFeedback(null); }
         if (BigInt(snapshot.cleared_seq ?? '0') > BigInt(clearedSeq.current)) {
           clearedSeq.current = snapshot.cleared_seq!;
           messagesRef.current = visibleConversationMessages(messagesRef.current, clearedSeq.current);
@@ -181,7 +194,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
         }
         setThread(snapshot); updateMessages(snapshot.page.messages);
         if (!historyLoaded.current) setHasOlder(snapshot.page.has_older);
-        snapshot.page.messages.some(message => confirmDelivery(message, ownerId));
+        snapshot.page.messages.some(message => confirmMedia(message, ownerId));
         setReady(true); setLoading(false); setError(null);
         acknowledge(visibleSeen.current);
       },
@@ -192,7 +205,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
     const appState = AppState.addEventListener('change', state => { if (state === 'active') { refresh(); acknowledge(visibleSeen.current); } });
     refresh();
     return () => { focused.current = false; queue.stop(); unsubscribe(); appState.remove(); };
-  }, [acknowledge, actions, confirmDelivery, id, ownerId, peer, revision, updateMessages]));
+  }, [acknowledge, actions, confirmMedia, id, ownerId, peer, revision, updateMessages]));
 
   const handlers = {
     onStart: () => { setBusy(true); setFeedback(null); },
@@ -200,11 +213,19 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
     onSettled: () => setBusy(false),
   };
   const send = async (options?: { photos?: AvatarSelection[]; post?: { body: string; title: string } }) => {
-    if (!ready || !thread || !ownerId || actions.busy || picking.current || (!thread.can_send && !delivery.pending)) return;
+    if (!ready || !thread || !ownerId || actions.busy || picking.current || textAttempt?.flight || (!thread.can_send && !delivery.pending && !textAttempt)) return;
+    if (textAttempt && options) return;
+    const isText = !delivery.pending && !photo && !attachment && !options?.post && !options?.photos?.length;
     if (options?.photos?.length) { photoQueue.current = [...options.photos]; setPhoto(options.photos[0]); setAttachment(null); candidate.current = null; }
     if (options?.post) { setAttachment(options.post); setPhoto(null); photoQueue.current = []; candidate.current = null; }
     try {
       await actions.run(async () => {
+        if (isText) {
+          return sendDraft(ownerId, thread.peer_id, textAttempt, { text: draft, contextual: actionsEnabled, quoteId, makeToken: newMessageToken },
+            intent => intent.contextual
+              ? messagingRepository.sendContext(thread.peer_id, intent, { ownerId, quoteId: intent.quoteId ?? undefined })
+              : messagingRepository.send(thread.peer_id, intent));
+        }
         if (photoQueue.current.length) {
           let last: DirectMessage | null = null;
           while (photoQueue.current.length) {
@@ -213,16 +234,15 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
             if (!activeScope.current) throw Error('当前会话已关闭。');
             await chatMediaRepository.upload(candidate.current);
             if (!activeScope.current) throw Error('当前会话已关闭。');
-            sentText.current = false;
-            const intent = delivery.capture(candidate.current.body); setPendingSend(true);
+            const intent = delivery.capture(candidate.current.body); setPendingMedia(true);
             last = await (actionsEnabled ? messagingRepository.sendContext(thread.peer_id, intent, { ownerId }) : messagingRepository.send(thread.peer_id, intent));
             if (!activeScope.current) throw Error('当前会话已关闭。');
-            if (!confirmDelivery(last, ownerId)) throw Error('图片消息发送结果待核对，请先重新加载。');
+            if (!confirmMedia(last, ownerId)) throw Error('图片消息发送结果待核对，请先重新加载。');
             updateMessages([last]);
           }
           return last!;
         }
-        let body = delivery.pending?.body ?? options?.post?.body ?? attachment?.body ?? draft;
+        let body = delivery.pending?.body ?? options?.post?.body ?? attachment?.body ?? '';
         if (photo) {
           candidate.current ??= await chatMediaRepository.prepare(ownerId, newMessageToken(), photo);
           if (!activeScope.current) throw new Error('当前会话已关闭。');
@@ -231,20 +251,20 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
         }
         if (!activeScope.current) throw new Error('当前会话已关闭。');
         if ((options?.post || attachment) && !delivery.pending && !await readSharedPost(parseChatContent(body).kind === 'post' ? body.slice('seaxx://post/'.length) : '')) throw new Error('该帖子目前不能分享，请移除后重新选择。');
-        if (!delivery.pending) { sentText.current = !photo && !attachment && !options?.post; sendQuote.current = sentText.current ? quoteId : null; }
-        const intent = delivery.capture(body); setPendingSend(true);
-        return actionsEnabled ? messagingRepository.sendContext(thread.peer_id, intent, { ownerId, quoteId: sendQuote.current ?? undefined }) : messagingRepository.send(thread.peer_id, intent);
+        const intent = delivery.capture(body); setPendingMedia(true);
+        return actionsEnabled ? messagingRepository.sendContext(thread.peer_id, intent, { ownerId }) : messagingRepository.send(thread.peer_id, intent);
       }, {
         ...handlers,
         onStart: () => { handlers.onStart(); setSending(true); },
         onSettled: () => { handlers.onSettled(); setSending(false); },
-        onError: reason => { if (reason instanceof MessageRejectedError) { delivery.discard(); setPendingSend(false); } handlers.onError(reason); },
+        onError: reason => { if (reason instanceof MessageRejectedError) { delivery.discard(); setPendingMedia(false); } handlers.onError(reason); },
         onSuccess: message => {
           // A retry may confirm an old row outside the loaded window. Do not
           // prepend it across a history gap and invalidate the older-page cursor.
           const oldest = messagesRef.current[0];
           if (!oldest || BigInt(message.seq) >= BigInt(oldest.seq)) updateMessages([message]);
-          confirmDelivery(message, ownerId);
+          if (isText) setQuoteId(null);
+          else confirmMedia(message, ownerId);
           setFeedback(null); setRevision(value => value + 1);
         },
       });
@@ -304,7 +324,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
     } catch { if (activeScope.current) setFeedback('历史消息加载失败，请再试。'); }
     finally { if (activeScope.current) setOlderLoading(false); }
   };
-  const control = (label: string, onPress: () => void, disabled = busy) => <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={styles.control}><ThemedText type="smallBold" themeColor="primary">{label}</ThemedText></Pressable>;
+  const control = (label: string, onPress: () => void, disabled = busy) => <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={[styles.control, disabled && { opacity: 0.4 }]}><ThemedText type="smallBold" themeColor="primary">{label}</ThemedText></Pressable>;
   const back = () => router.canGoBack() ? router.back() : router.replace('/messages');
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: theme.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -318,9 +338,9 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
               viewabilityConfig={viewability.current} onViewableItemsChanged={onViewableItemsChanged}
               ListFooterComponent={<View><ThemedText type="small" themeColor="textSecondary" style={styles.safety}>勿发送密码、验证码或付款信息。</ThemedText>{hasOlder ? control(olderLoading ? '正在加载…' : '加载更早消息', () => { void loadOlder(); }, olderLoading) : null}</View>}
               ListEmptyComponent={<ThemedText themeColor="textSecondary" style={styles.empty}>发送第一句，开始认识彼此。</ThemedText>}
-              renderItem={({ item }) => <View style={[styles.messageRow, item.sender_id === ownerId && styles.mineRow]}>
-                {item.removed ? <ThemedText style={styles.recalled}>该消息因违反社区规则已被移除</ThemedText> : item.recalled ? <ThemedText style={styles.recalled}>消息已撤回</ThemedText> : <Pressable accessibilityRole="button" accessibilityLabel={`消息操作：${chatPreview(item.body).slice(0, 60)}`} accessibilityHint="长按打开消息菜单" accessibilityActions={[{ name: 'longpress', label: '打开消息菜单' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'longpress' && !busy && !pendingSend && actionsEnabled) setChosenMessage(item); }} onLongPress={() => { if (!busy && !pendingSend && actionsEnabled) setChosenMessage(item); }} delayLongPress={450} style={[styles.bubble, { backgroundColor: item.sender_id === ownerId ? night?.tint ?? Brand.blueSoft : '#FFFFFF' }]}>
-                  {item.quote ? <View style={styles.quotedMessage}><ThemedText numberOfLines={2} style={styles.quoteText}>{item.quote.unavailable ? '原消息已不可查看' : chatPreview(item.quote.body ?? '')}</ThemedText></View> : null}<ChatMessageContent body={item.body} mine={item.sender_id === ownerId} /></Pressable>}
+              renderItem={({ item }) => <View style={[styles.messageRow, !item.recalled && { marginVertical: 4 }, item.sender_id === ownerId && styles.mineRow]}>
+                {item.removed ? <ThemedText style={styles.recalled}>该消息因违反社区规则已被移除</ThemedText> : item.recalled ? <ThemedText style={styles.recalled}>消息已撤回</ThemedText> : <Pressable accessibilityRole="button" accessibilityLabel={`消息操作：${chatPreview(item.body).slice(0, 60)}`} accessibilityHint="长按打开消息菜单" accessibilityActions={[{ name: 'longpress', label: '打开消息菜单' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'longpress' && !busy && !pendingSend && actionsEnabled) setChosenMessage(item); }} onLongPress={() => { if (!busy && !pendingSend && actionsEnabled) setChosenMessage(item); }} delayLongPress={450} style={[styles.bubble, { backgroundColor: item.sender_id === ownerId ? night?.tint ?? Brand.blueSoft : night?.surface ?? '#FFFFFF' }]}>
+                  {item.quote ? <View style={styles.quotedMessage}><ThemedText numberOfLines={2} style={styles.quoteText}>{item.quote.unavailable ? '原消息已不可查看' : chatPreview(item.quote.body ?? '')}</ThemedText></View> : null}<ChatMessageContent onLongPress={() => { if (!busy && !pendingSend && actionsEnabled) setChosenMessage(item); }} body={item.body} mine={item.sender_id === ownerId} /></Pressable>}
                 <ThemedText type="small" themeColor="textSecondary" style={styles.time}>{new Date(item.created_at).toLocaleString('zh-CN', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' })}</ThemedText>
               </View>} />
             <Modal transparent visible={menu !== 'closed'} animationType="slide" onRequestClose={() => { if (!busy) setMenu('closed'); }} onDismiss={() => { const next = pickerAfterDismiss.current; pickerAfterDismiss.current = null; if (activeScope.current) next?.(); }}><SafeAreaProvider><KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><SafeAreaView edges={['top', 'bottom']} style={styles.sheet}><View style={styles.sheetHeading}><ThemedText style={styles.sheetTitle}>{menu === 'actions' ? '聊天资料' : menu === 'posts' ? '分享帖子' : menu === 'add' ? '添加内容' : '聊天设置'}</ThemedText>{control('关闭', () => setMenu('closed'))}</View><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.panel}>
@@ -329,9 +349,11 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
                 {thread.thread_id ? control('举报聊天', () => { setReportedMessage(null); setMenu('report'); }) : null}
               </View> : null}
               {menu === 'actions' && thread && !thread.peer_deleted ? <>
+                {!thread.can_send ? <ThemedText style={styles.peerRole}>{thread.own_block ? '已加入黑名单，解除后可重新确认互动状态。' : '当前无法互动。'}</ThemedText> : <>
                 <Pressable accessibilityRole="link" accessibilityLabel={`查看${thread.name}的主页`} onPress={() => { setMenu('closed'); router.push({ pathname: '/person/[id]', params: { id: thread.peer_id } }); }} style={styles.peerCard}><UserAvatar profileId={thread.peer_id} size={68} /><ThemedText style={styles.peerName}>{thread.name}</ThemedText>{thread.role ? <ThemedText style={styles.peerRole}>{displayRole(thread.role)}</ThemedText> : null}<ThemedText style={styles.relation}>{relationship ? relationship.following && relationship.followed_by ? '互相关注' : relationship.following ? '你已关注对方' : relationship.followed_by ? '对方关注了你' : '尚未互关' : relationshipFailed ? '关系状态暂不可用' : '正在读取关系…'}</ThemedText></Pressable>
                 {relationshipFailed ? control('重新读取关系', () => setRelationRevision(value => value + 1)) : null}
                 {relationship?.following && relationship.followed_by ? <View style={styles.mutualHint}><ThemedText style={styles.peerRole}>已经彼此关注，继续聊聊最近在做的事。</ThemedText></View> : <View style={styles.mutualHint}><ThemedText style={styles.peerRole}>无需互关也能聊天。初次交流请留意个人信息。</ThemedText><View style={styles.followRow}><PersonFollowButton profileId={thread.peer_id} accountId={ownerId ?? undefined} name={thread.name} onConfirmed={() => setRelationRevision(value => value + 1)} /></View></View>}
+                </>}
                 <View style={styles.menuGroup}>{control(thread.own_block ? '解除拉黑' : '加入黑名单', () => setMenu('block'))}{thread.thread_id ? control('举报聊天', () => { setReportedMessage(null); setMenu('report'); }) : null}</View>
               </> : null}
               {menu === 'add' ? <><View style={styles.addOptions}>
@@ -342,7 +364,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
 
               {menu === 'block' ? <><ThemedText type="small">{thread?.own_block ? '解除你设置的拉黑？对方仍可独立限制聊天。' : '拉黑后会解除双方关注、停止新私信，并屏蔽对方的帖子、评论和群消息。'}</ThemedText><View style={styles.controls}>{control('确认', () => { void block(); })}{control('取消', () => setMenu('actions'))}</View></> : null}
               {menu === 'report' ? <><TextInput accessibilityLabel="举报原因" value={reportReason} onChangeText={setReportReason} editable={!busy && !reportIntent.current} placeholder="举报原因" multiline style={[styles.reportInput, { color:theme.text, borderColor:theme.border }]} /><View style={styles.controls}>{control('提交举报', () => { void report(); })}{control('关闭', () => { reportIntent.current = null; setMenu('closed'); })}</View></> : null}
-              {menu === 'discard' ? <><ThemedText type="small">取消本地重试不会撤回可能已经发出的消息；请先重新加载核对。</ThemedText><View style={styles.controls}>{control('重新加载', () => { setMenu('closed'); setRevision(value => value + 1); })}{control('取消本地重试', () => { delivery.discard(); setPendingSend(false); photoQueue.current = []; setPhoto(null); setAttachment(null); candidate.current = null; setMenu('closed'); setFeedback('文字已保留；此操作没有撤回服务器消息。'); })}</View></> : null}
+              {menu === 'discard' ? <><ThemedText type="small">取消本地重试不会撤回可能已经发出的消息；请先重新加载核对。</ThemedText><View style={styles.controls}>{control('重新加载', () => { setMenu('closed'); setRevision(value => value + 1); })}{control('取消本地重试', () => { if (textAttempt && thread) cancelTextRetry(ownerId, thread.peer_id, textAttempt); delivery.discard(); setPendingMedia(false); photoQueue.current = []; setPhoto(null); setAttachment(null); candidate.current = null; setMenu('closed'); setFeedback('文字已保留；此操作没有撤回服务器消息。'); })}</View></> : null}
             </ScrollView></SafeAreaView></KeyboardAvoidingView></SafeAreaProvider></Modal>
             {!connected && thread ? <View style={styles.status}>{control('连接暂不可用 · 重新加载', () => setRevision(value => value + 1))}</View> : null}
             {readError ? <View style={styles.status}>{control('未读同步失败 · 重试', () => { acknowledged.current = '0'; acknowledge(visibleSeen.current); })}</View> : null}
@@ -352,7 +374,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
             {quoteId ? <View style={styles.quoteContext}><ThemedText numberOfLines={2} style={styles.quoteText}>引用：{messages.find(message => message.id === quoteId)?.recalled ? '原消息已撤回' : chatPreview(messages.find(message => message.id === quoteId)?.body ?? '原消息已不可查看')}</ThemedText>{control('取消引用', () => setQuoteId(null), busy || pendingSend)}</View> : null}
             <View style={[styles.composer, { backgroundColor: theme.backgroundElement, borderTopColor: theme.border }]}>
               <Pressable accessibilityRole="button" accessibilityLabel="添加聊天内容" disabled={!ready || busy || pendingSend || selecting || !thread?.can_send} onPress={() => setMenu('add')} style={styles.control}><SocialIcon name="plus" color={night?.muted ?? "#527198"} /></Pressable>
-              <TextInput ref={input} accessibilityLabel="聊天内容" editable={!busy && !pendingSend && !photo && !attachment} value={draft} onChangeText={setDraft} onSubmitEditing={() => { void send(); }} placeholder={photo || attachment ? '先发送所选内容…' : '说点什么…'} placeholderTextColor={theme.textSecondary} returnKeyType="send" style={[styles.input, { color:theme.text, backgroundColor:theme.background }]} />
+              <TextInput ref={input} accessibilityLabel="聊天内容" editable={Boolean(thread?.can_send) && !busy && !pendingSend && !photo && !attachment} value={draft} onChangeText={setDraft} onSubmitEditing={() => { void send(); }} placeholder={!thread?.can_send ? '暂时无法发送' : photo || attachment ? '先发送所选内容…' : '说点什么…'} placeholderTextColor={theme.textSecondary} returnKeyType="send" style={[styles.input, { color:theme.text, backgroundColor:theme.background }]} />
               <Pressable accessibilityRole="button" accessibilityLabel="发送消息" disabled={!ready || busy || pendingSend || selecting || !thread?.can_send || (!draft.trim() && !photo && !attachment)} onPress={() => { void send(); }} style={[styles.sendButton, { backgroundColor:theme.primary, opacity:ready && !busy && !pendingSend && !selecting && thread?.can_send && (draft.trim() || photo || attachment) ? 1 : 0.35 }]}><ThemedText style={styles.mineText}>{busy ? '发送中' : selecting ? '选择中' : '发送'}</ThemedText></Pressable>
             </View>
           </>
@@ -374,8 +396,8 @@ const sheets = byScheme(night => StyleSheet.create({
   followRow: { flexDirection: 'row', minHeight: 44 },
   peerCard: { alignItems: 'center', paddingVertical: 12, gap: 7 }, peerName: { fontSize: 21, lineHeight: 29, fontWeight: '700', color: night?.ink ?? '#243650' }, peerRole: { fontSize: 12, lineHeight: 20, color: night?.muted ?? '#718199' }, relation: { fontSize: 11, lineHeight: 19, color: night?.link ?? Brand.blueStrong, backgroundColor: night?.tint ?? Brand.blueSoft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 }, mutualHint: { backgroundColor: night?.tint ?? Brand.blueSoft, borderRadius: 16, padding: 14, gap: 10 }, menuGroup: { backgroundColor: night?.surface ?? '#FFFFFF', borderRadius: 16, paddingHorizontal: 8, paddingVertical: 4 },
   addOptions: { flexDirection: 'row', gap: 8 }, addOption: { flex: 1, alignItems: 'center', paddingVertical: 12, gap: 9, minHeight: 100 }, addIcon: { width: 58, height: 58, backgroundColor: night?.tint ?? Brand.blueSoft, borderRadius: 19, alignItems: 'center', justifyContent: 'center' }, optionLabel: { fontSize: 12, lineHeight: 20, color: night?.link ?? Brand.blueStrong, textAlign: 'center' }, attachment: { flexDirection: 'row', padding: 10, gap: 10, alignItems: 'center', backgroundColor: night?.tint ?? Brand.blueSoft }, attachmentPhoto: { width: 54, height: 54, borderRadius: 8 }, attachmentLabel: { flex: 1, fontSize: 12, lineHeight: 20, color: night?.link ?? Brand.blueStrong },
-  recalled: { color: night?.muted ?? '#8993A3', fontSize: 12, lineHeight: 20, paddingVertical: 4 }, quotedMessage: { borderLeftWidth: 2, borderLeftColor: Brand.blue, paddingLeft: 8, paddingVertical: 4, marginBottom: 8, opacity: 0.8 }, quoteText: { fontSize: 12, lineHeight: 19, color: night?.muted ?? '#657080', flexShrink: 1 }, quoteContext: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 8, backgroundColor: night?.inset ?? '#F4F7F8', gap: 10 },
-  root: { flex: 1 }, inset: { padding:16 }, messages: { padding:16, gap:14 },
+  recalled: { color: night?.muted ?? '#8993A3', fontSize: 12, lineHeight: 20, paddingVertical: 0 }, quotedMessage: { borderLeftWidth: 2, borderLeftColor: Brand.blue, paddingLeft: 8, paddingVertical: 4, marginBottom: 8, opacity: 0.8 }, quoteText: { fontSize: 12, lineHeight: 19, color: night?.muted ?? '#657080', flexShrink: 1 }, quoteContext: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 8, backgroundColor: night?.inset ?? '#F4F7F8', gap: 10 },
+  root: { flex: 1 }, inset: { padding:16 }, messages: { padding:16, gap:6 },
   safety: { paddingVertical:12, textAlign:'center' }, empty: { paddingVertical:32, textAlign:'center' },
   messageRow: { maxWidth:'82%', alignSelf:'flex-start', gap:4 }, mineRow: { alignSelf:'flex-end', alignItems:'flex-end' },
   bubble: { borderRadius:18, paddingHorizontal:14, paddingVertical:11 }, mineText: { color:Brand.onBlue }, time: { fontSize:11, lineHeight:14, paddingHorizontal:4 },
