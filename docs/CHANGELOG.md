@@ -5,6 +5,8 @@
 
 ## 2026-12-24
 
+- TestFlight 1.0.0(12) submitted from `515772f` (PR #11): build 11 retest fixes, event cancellation and author deletion of comments.
+- Dev: `202612240001_build12` activated. [Receipt](evidence/build12-activation-20261224.json)
 - D-043, D-058, D-060, D-064, D-075 and D-082 cover event cancellation, author deletion of comments, reply priority, saves by others, photo order and session-only direct drafts.
 
 ## 2026-12-16

@@ -1,0 +1,43 @@
+{
+  "date_utc": "2026-12-24",
+  "project": "hvzsbfvbepvcmofinexr",
+  "approval": "Owner (Cara) decision card 2026-12-24: 合并、启用迁移并打包 (merge PR 11, activate 202612240001 in Dev, build 12 and submit to TestFlight)",
+  "migration": {
+    "file": "202612240001_build12.sql",
+    "sha256": "3c6d9d39ccc3d46633c3ccb989edaa12918a9557ef7d0fab88de521d9b0eccb2",
+    "activation_sql_sha256": "e78d608f8f931348cee38b7a27591c41b58a8ba723e9ed538ff118a14e4536ba",
+    "atomic_transaction": true,
+    "committed_at_utc": "2026-12-24T08:48:47.585111+00:00",
+    "in_transaction_verification": "10 existing function hashes matched before the migration and 13 function hashes after it; 3 restrictive policies and the admission trigger present; execute grants correct; no cancelled events or author-deleted comments; row counts unchanged"
+  },
+  "preflight": {
+    "expected_function_hashes_match": true,
+    "new_columns": 0,
+    "new_policies": 0,
+    "events": 4,
+    "comments": 14,
+    "posts": 48,
+    "event_group_members": 6
+  },
+  "post_commit_check": {
+    "function_hashes_match": true,
+    "new_columns": 2,
+    "restrictive_policies": 3,
+    "admission_trigger_enabled": true,
+    "cancelled_or_author_deleted_rows": 0,
+    "events": 4,
+    "comments": 14,
+    "posts": 48,
+    "event_group_members": 6
+  },
+  "build": {
+    "version": "1.0.0 (12)",
+    "source_commit": "515772fe6a4a7303cb024cd0fb1c03c812423935",
+    "main_merge_commit": "515772fe6a4a7303cb024cd0fb1c03c812423935",
+    "eas_build": "https://expo.dev/accounts/carashen/projects/seaxx/builds/0e109c22-1451-44f7-8ba6-5e8ca6920701",
+    "eas_submission": "https://expo.dev/accounts/carashen/projects/seaxx/submissions/a024932c-59d0-45ab-b9af-9864bf50b2ae",
+    "pre_build_checks": "npm run check passed; npm test 566/566 passed",
+    "distribution": "submitted to App Store Connect; Apple processing and TestFlight group availability not verified"
+  },
+  "phone_acceptance": "pending"
+}
