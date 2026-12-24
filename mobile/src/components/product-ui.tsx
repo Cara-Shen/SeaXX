@@ -179,6 +179,7 @@ export function PostCover({
   coverText,
   onCoverOverflow,
   onImageLoad,
+  onLongPress,
   onRetry,
 }: {
   title: string;
@@ -193,6 +194,7 @@ export function PostCover({
   coverStyle?: CoverStyle;
   coverText?: string;
   onCoverOverflow?: (value: boolean) => void;
+  onLongPress?: () => void;
   onImageLoad?: (width: number, height: number) => void;
   onRetry?: () => void;
 }) {
@@ -203,7 +205,7 @@ export function PostCover({
     <View style={[styles.postCover, thumbnail && styles.coverThumbnail, style]}>
       {isMedia ? (
         <>
-          <ContentImage uri={imageUrl!} label={`帖子图片：${title}`} contentFit={readingPreview ? 'contain' : 'cover'} onLoad={onImageLoad} />
+          <ContentImage uri={imageUrl!} label={`帖子图片：${title}`} contentFit={readingPreview ? 'contain' : 'cover'} onLoad={onImageLoad} onLongPress={onLongPress} />
           {kind === 'video' ? (
             <View style={styles.videoPlay}><ThemedText style={styles.videoPlayIcon}>▶</ThemedText></View>
           ) : null}
@@ -299,10 +301,11 @@ export function ErrorState({ message, onRetry, compact = false, title = '暂时�
 
 // Read-only image retry never republishes content, replaces it with invented art,
 // or lets the enclosing post-card tap swallow the retry action.
-export function ContentImage({ uri, ...props }: { uri: string; label: string; contentFit?: 'cover' | 'contain'; cachePolicy?: 'none' | 'disk' | 'memory'; onLoad?: (width: number, height: number) => void; onRetry?: () => void }) {
+type ContentImageProps = { uri: string; label: string; contentFit?: 'cover' | 'contain'; cachePolicy?: 'none' | 'disk' | 'memory'; onLoad?: (width: number, height: number) => void; onRetry?: () => void; onLongPress?: () => void };
+export function ContentImage({ uri, ...props }: ContentImageProps) {
   return <ContentImageAttempt key={uri} uri={uri} {...props} />;
 }
-function ContentImageAttempt({ uri, label, contentFit = 'cover', cachePolicy = 'disk', onLoad, onRetry }: { uri: string; label: string; contentFit?: 'cover' | 'contain'; cachePolicy?: 'none' | 'disk' | 'memory'; onLoad?: (width: number, height: number) => void; onRetry?: () => void }) {
+function ContentImageAttempt({ uri, label, contentFit = 'cover', cachePolicy = 'disk', onLoad, onRetry, onLongPress }: ContentImageProps) {
   const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [source, setSource] = useState(uri);
   const retrying = useRef(false), live = useRef(true);
@@ -319,7 +322,7 @@ function ContentImageAttempt({ uri, label, contentFit = 'cover', cachePolicy = '
       onLoad={({ source }) => { setPhase('ready'); onLoad?.(source.width, source.height); }} onError={() => setPhase('error')} />
     {phase !== 'ready' ? <View style={styles.imagePlaceholder}>
       <View style={styles.imageGlyph}><View style={styles.imageSun} /><View style={styles.imageHill} /></View>
-      {phase === 'error' ? <Pressable accessibilityRole="button" accessibilityLabel="重试加载图片" onPress={event => {
+      {phase === 'error' ? <Pressable accessibilityRole="button" accessibilityLabel="重试加载图片" onLongPress={onLongPress} delayLongPress={450} onPress={event => {
         event.stopPropagation(); if (retrying.current) return; setPhase('loading'); onRetry?.();
         if (!postMediaRepository.path(uri)) { setAttempt(value => value + 1); return; }
         retrying.current = true;

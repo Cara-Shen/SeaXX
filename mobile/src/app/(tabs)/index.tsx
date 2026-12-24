@@ -39,7 +39,7 @@ function HomeContent({ accountId }: { accountId?: string }) {
       const enabled = readRecommendationPreferences(authStorage, accountId).mode !== 'latest';
       setRanked(enabled);
       if (!enabled) setLatest(false);
-    } catch { setRanked(null); }
+    } catch { setRanked(false); setLatest(false); }
   }, [accountId]));
   const { city } = useHomeRegion();
   const region = city?.region ?? '';

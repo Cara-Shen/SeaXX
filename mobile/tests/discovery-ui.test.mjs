@@ -150,3 +150,108 @@ test('only visible block identities get a UserAvatar, with explicit local fallba
   ]);
   stop();
 });
+
+test('inbox pull indicator ends on completion or blur and stays off on refocus and pin', async () => {
+  const subscribe = () => () => {};
+  const repo = { subscribe, inbox: async () => ({ entries: [], cursor: null }), change: async () => {} };
+  const f = fixture('../hooks/use-conversation-inbox.ts', {}, {
+    '@/data/conversation-repository': { conversationRepository: repo },
+    '@/data/messaging-repository': { messagingRepository: { subscribe } },
+    '@/data/event-group-repository': { eventGroupRepository: { subscribe } },
+    '@/utils/chat-drafts': {}, '@/utils/conversation-inbox': {},
+    '@/utils/direct-messaging': await import('../src/utils/direct-messaging.ts'),
+    '@/utils/post-interactions': await import('../src/utils/post-interactions.ts'),
+  });
+  const render = () => f.render(() => f.exports.useConversationInbox('owner', 'all'));
+  render();
+  let stop = f.focus();
+  try {
+    await turn();
+    render().refresh();
+    assert.equal(render().isManualRefresh, true);
+    await turn();
+    assert.equal(render().isManualRefresh, false);
+    render().refresh(); stop();
+    stop = f.focus();
+    assert.equal(render().isManualRefresh, false);
+    await turn();
+    await render().change({ action: 'pin', entry: { id: 'peer' } });
+    render(); stop(); stop = f.focus();
+    assert.equal(render().isManualRefresh, false);
+  } finally { stop(); }
+});
+
+test('a denied follow is neutral and disabled, an uncertain follow still offers read-back', async () => {
+  for (const code of ['42501', 'network']) {
+    const social = fixture('../data/social-repository.ts', {}, {
+      './supabase': { supabase: { rpc: async () => ({ error: { code } }) } }, '@/utils/post-save-counts': {},
+    }).exports;
+    const f = fixture('person-follow-button.tsx', {}, {
+      '@/components/themed-text': { ThemedText: 'Text' }, '@/data/social-repository': social,
+      '@/data/messaging-repository': { messagingRepository: { relationship: async () => ({ following: false, followed_by: false }) } },
+      '@/utils/post-interactions': await import('../src/utils/post-interactions.ts'),
+    });
+    const props = { accountId: 'owner', profileId: 'peer', refreshKey: 1, name: '对方' };
+    const render = () => f.render(f.exports.PersonFollowButton(props).type, props);
+    render(); const stop = f.focus();
+    try {
+      await turn();
+      nodes(render()).find(n => n.type === 'Pressable').props.onPress();
+      await turn();
+      const tree = render();
+      assert.equal(nodes(tree).find(n => n.type === 'Pressable').props.disabled, true);
+      assert.doesNotMatch(text(tree), /拉黑|黑名单/);
+      if (code === '42501') {
+        assert.match(text(tree), /暂时无法互动/);
+        assert.doesNotMatch(text(tree), /重试|尚未确认/);
+      } else assert.match(text(tree), /尚未确认.*重试/);
+    } finally { stop(); }
+  }
+});
+
+test('failed photo, post and comment bubbles keep the message menu separate from tap to retry', async () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const fail = async () => { throw Error('offline'); };
+  for (const path of ['post/' + id, 'comment/' + id + '/' + id, 'dm-image/' + id + '/' + id + '.jpg']) {
+    const f = fixture('chat-message-content.tsx', {}, {
+      '@/data/chat-media-repository': { chatMediaRepository: { url: fail } },
+      '@/data/content-repository': { contentRepository: { getPost: fail } },
+      '@/data/supabase': { supabase: { from: () => ({ select() { return this; }, eq() { return this; }, maybeSingle: fail }) } },
+      '@/utils/chat-content': await import('../src/utils/chat-content.ts'),
+      'react-native-safe-area-context': {},
+    });
+    let menus = 0;
+    const bubble = f.exports.ChatMessageContent({ body: 'seaxx://' + path, mine: true, onLongPress: () => menus++ });
+    const render = () => f.render(bubble.type, bubble.props);
+    render(); const stop = f.focus(); await turn();
+    const retry = nodes(render()).find(node => node.type === 'Pressable' && text(node).includes('重试'));
+    assert.equal(typeof retry.props.onPress, 'function');
+    retry.props.onLongPress();
+    assert.equal(menus, 1);
+    stop();
+  }
+});
+
+test('unreadable preferences label the chronological feed as latest and clear the temporary switch', async () => {
+  let readable = true;
+  const f = fixture('../app/(tabs)/index.tsx', {}, {
+    '@/auth/auth-context': { useAuth: () => ({}) },
+    '@/data/supabase-storage': { authStorage: { getItem: () => readable ? null : '{' } },
+    '@/utils/recommendation-preferences': await import('../src/utils/recommendation-preferences.ts'),
+    '@/utils/home-swipe': await import('../src/utils/home-swipe.ts'),
+    '@/components/home-region': { useHomeRegion: () => ({}) },
+    '@/hooks/use-home-swipe': { useHomeSwipe: () => ({}) },
+    '@/hooks/use-content': { useHomePosts: () => ({ data: [] }) },
+    '@/hooks/use-home-likes': { useHomeLikes: () => ({}) },
+    'react-native-safe-area-context': {}, '@/components/home-masonry': {}, '@/components/home-feed-card': {},
+    '@/components/home-swipe-area': {}, '@/components/product-ui': {}, '@/components/social-icon': {}, '@/components/themed-text': {},
+  });
+  const home = f.exports.default();
+  const render = () => f.render(home.type, home.props);
+  render(); f.focus();
+  nodes(render()).find(n => n.type === 'Pressable' && text(n).includes('查看更多最新发布')).props.onPress();
+  readable = false; f.focus();
+  const tree = render();
+  assert.equal(nodes(tree).find(n => n.props?.accessibilityRole === 'tab').props.accessibilityLabel, '最新发布');
+  assert.doesNotMatch(text(tree), /返回综合推荐|查看更多最新发布/);
+});

@@ -2,10 +2,10 @@ import { filteredContentMessage, isFiltered } from '@/utils/moderation';
 import { uuid } from 'expo-modules-core';
 
 import { supabase } from '@/data/supabase';
-import { prepareDirectMessage, prepareReport, requireUuid, type DirectMessage, type DirectThread, type InboxPage, type MessagePage } from '@/utils/direct-messaging';
+import { MessageRejectedError, prepareDirectMessage, prepareReport, requireUuid, type DirectMessage, type DirectThread, type InboxPage, type MessagePage } from '@/utils/direct-messaging';
 import { runMessagingRequest } from '@/utils/messaging-request';
 
-export class MessageRejectedError extends Error {}
+export { MessageRejectedError };
 export const messagingUnavailable = '真实私聊尚未启用，请先完成开发环境配置。';
 export const newMessageToken = () => uuid.v4();
 

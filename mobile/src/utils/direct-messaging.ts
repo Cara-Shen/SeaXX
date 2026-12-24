@@ -39,6 +39,12 @@ export function mergeDirectMessages(current: DirectMessage[], incoming: DirectMe
   });
 }
 
+export class MessageRejectedError extends Error {}
+
+export function matchesDelivery(message: DirectMessage, owner: string, intent: { token: string; body: string }) {
+  return message.sender_id === owner && message.client_token === intent.token && (message.recalled || message.body === intent.body);
+}
+
 // One account/peer-scoped intent survives a lost response. Deliberate retries
 // reuse its token and body; a successful read can confirm it without resending.
 export function createDeliveryIntent(makeToken: () => string) {
@@ -51,7 +57,7 @@ export function createDeliveryIntent(makeToken: () => string) {
       return pending ?? (pending = { token: makeToken(), body });
     },
     confirm(message: DirectMessage, ownerId: string) {
-      if (!pending || message.sender_id !== ownerId || message.client_token !== pending.token || (!message.recalled && message.body !== pending.body)) return false;
+      if (!pending || !matchesDelivery(message, ownerId, pending)) return false;
       pending = null;
       return true;
     },

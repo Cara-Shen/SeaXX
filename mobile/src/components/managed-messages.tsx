@@ -22,7 +22,7 @@ function ManagedInbox({ ownerId, fallback }: { ownerId: string; fallback: ReactN
   const [expanded, setExpanded] = useState<string | null>(null);
   const [removing, setRemoving] = useState<ConversationEntry | null>(null);
   if (inbox.enabled === false) return fallback;
-  return <Screen quiet refreshing={inbox.loading && refreshKey > 0} onRefresh={inbox.busy ? undefined : () => { setRefreshKey(n => n + 1); inbox.retry(); }}>
+  return <Screen quiet refreshing={inbox.isManualRefresh} onRefresh={inbox.busy ? undefined : () => { setRefreshKey(n => n + 1); inbox.refresh(); }}>
     <PageHeader title="消息" description="让每次相遇，都有下文。" />
     <ActivityShortcuts refreshKey={refreshKey} key={`activity:${ownerId}`} />
     {inbox.actionError ? <View style={styles.notice}><ThemedText type="small" themeColor="textSecondary">{inbox.actionError}</ThemedText>{inbox.intent ? <Pressable accessibilityRole="button" disabled={inbox.busy} onPress={() => { void inbox.checkResult(); }} style={styles.retry}><ThemedText type="smallBold" themeColor="primary">核对操作结果</ThemedText></Pressable> : null}</View> : null}

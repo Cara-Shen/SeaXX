@@ -1,5 +1,5 @@
 import { useVisibleRefresh } from '@/hooks/use-visible-refresh';
-import { readDraft, subscribeDrafts, writeDraft } from '@/utils/chat-drafts';
+import { cancelTextRetry, pendingText, readDraft, reconcileDraft, sendDraft, subscribeDrafts, writeDraft } from '@/utils/chat-drafts';
 import { DirectMessageActions } from '@/components/direct-message-actions';
 import { DirectRecipientPicker } from '@/components/direct-recipient-picker';
 import { Brand, byScheme, Night } from '@/constants/brand';
@@ -57,8 +57,11 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
-  const [busy, setBusy] = useState(false), [sending, setSending] = useState(false);
-  const [pendingSend, setPendingSend] = useState(false);
+  const [actionBusy, setBusy] = useState(false), [sending, setSending] = useState(false);
+  const [pendingMedia, setPendingMedia] = useState(false);
+  const textAttempt = useSyncExternalStore(subscribeDrafts, () => pendingText(ownerId, draftPeer), () => undefined);
+  const busy = actionBusy || Boolean(textAttempt?.flight);
+  const pendingSend = pendingMedia || Boolean(textAttempt);
   const [hasOlder, setHasOlder] = useState(false);
   const [olderLoading, setOlderLoading] = useState(false);
   const [menu, setMenu] = useState<'closed' | 'actions' | 'block' | 'report' | 'discard' | 'add' | 'posts'>('closed');
@@ -67,8 +70,8 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
   const [actionsEnabled, setActionsEnabled] = useState(false);
   const [postPickerOpen, setPostPickerOpen] = useState(false);
   const input = useRef<TextInput>(null);
-  const [quoteId, setQuoteId] = useState<string | null>(null);
-  const sendQuote = useRef<string | null>(null);
+  const [localQuote, setQuoteId] = useState<string | null>(null);
+  const quoteId = textAttempt ? textAttempt.quoteId : localQuote;
   const [forwardSource, setForwardSource] = useState<DirectMessage | null>(null);
   const [chosenMessage, setChosenMessage] = useState<DirectMessage | null>(null);
   const [photo, setPhoto] = useState<AvatarSelection | null>(null);
@@ -86,7 +89,6 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
   const [revision, setRevision] = useState(0);
   const [actions] = useState(createInteractionGate);
   const [delivery] = useState(() => createDeliveryIntent(newMessageToken));
-  const sentText = useRef(false);
   const focused = useRef(false);
   const historyLoaded = useRef(false);
   const acknowledged = useRef('0');
@@ -108,13 +110,11 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
     return startFocusedRequest(() => messagingRepository.relationship(thread.peer_id), { onStart: () => { setRelationshipFailed(false); }, onData: setRelationship, onError: () => { setRelationship(null); setRelationshipFailed(true); }, onSettled: () => {} });
   }, [menu, thread, ownerId, relationRevision]));
 
-  const confirmDelivery = useCallback((message: DirectMessage, account: string, peerId: string) => {
+  const confirmMedia = useCallback((message: DirectMessage, account: string) => {
     const sent = delivery.pending;
     if (!delivery.confirm(message, account)) return false;
-    if (sent && sentText.current) { writeDraft(account, peerId, ''); setQuoteId(null); }
     if (sent && candidate.current?.body === sent.body && photoQueue.current.length) photoQueue.current.shift();
-    sendQuote.current = null;
-    setPhoto(photoQueue.current[0] ?? null); setAttachment(null); candidate.current = null; setPendingSend(false);
+    setPhoto(photoQueue.current[0] ?? null); setAttachment(null); candidate.current = null; setPendingMedia(false);
     return true;
   }, [delivery]);
 
@@ -177,9 +177,15 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
         }
         snapshot.page.messages = mergeDirectMessages(snapshot.page.messages, updates).filter(message => !hiddenIds.current.has(message.id));
       }
-      return snapshot;
+      const confirmedText = await reconcileDraft(ownerId, snapshot.peer_id, snapshot.page.messages, messagingRepository.receipt);
+      return { snapshot, confirmedText };
     }, {
-      data: snapshot => {
+      data: ({ snapshot, confirmedText }) => {
+        // Reopened before the prior screen's send finished. Re-read once
+        // after settlement even if realtime missed the insert.
+        const flight = pendingText(ownerId, snapshot.peer_id)?.flight;
+        if (flight) void flight.then(refresh, refresh);
+        if (confirmedText) { setQuoteId(null); setFeedback(null); }
         if (BigInt(snapshot.cleared_seq ?? '0') > BigInt(clearedSeq.current)) {
           clearedSeq.current = snapshot.cleared_seq!;
           messagesRef.current = visibleConversationMessages(messagesRef.current, clearedSeq.current);
@@ -188,7 +194,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
         }
         setThread(snapshot); updateMessages(snapshot.page.messages);
         if (!historyLoaded.current) setHasOlder(snapshot.page.has_older);
-        snapshot.page.messages.some(message => confirmDelivery(message, ownerId, snapshot.peer_id));
+        snapshot.page.messages.some(message => confirmMedia(message, ownerId));
         setReady(true); setLoading(false); setError(null);
         acknowledge(visibleSeen.current);
       },
@@ -199,7 +205,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
     const appState = AppState.addEventListener('change', state => { if (state === 'active') { refresh(); acknowledge(visibleSeen.current); } });
     refresh();
     return () => { focused.current = false; queue.stop(); unsubscribe(); appState.remove(); };
-  }, [acknowledge, actions, confirmDelivery, id, ownerId, peer, revision, updateMessages]));
+  }, [acknowledge, actions, confirmMedia, id, ownerId, peer, revision, updateMessages]));
 
   const handlers = {
     onStart: () => { setBusy(true); setFeedback(null); },
@@ -207,11 +213,19 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
     onSettled: () => setBusy(false),
   };
   const send = async (options?: { photos?: AvatarSelection[]; post?: { body: string; title: string } }) => {
-    if (!ready || !thread || !ownerId || actions.busy || picking.current || (!thread.can_send && !delivery.pending)) return;
+    if (!ready || !thread || !ownerId || actions.busy || picking.current || textAttempt?.flight || (!thread.can_send && !delivery.pending && !textAttempt)) return;
+    if (textAttempt && options) return;
+    const isText = !delivery.pending && !photo && !attachment && !options?.post && !options?.photos?.length;
     if (options?.photos?.length) { photoQueue.current = [...options.photos]; setPhoto(options.photos[0]); setAttachment(null); candidate.current = null; }
     if (options?.post) { setAttachment(options.post); setPhoto(null); photoQueue.current = []; candidate.current = null; }
     try {
       await actions.run(async () => {
+        if (isText) {
+          return sendDraft(ownerId, thread.peer_id, textAttempt, { text: draft, contextual: actionsEnabled, quoteId, makeToken: newMessageToken },
+            intent => intent.contextual
+              ? messagingRepository.sendContext(thread.peer_id, intent, { ownerId, quoteId: intent.quoteId ?? undefined })
+              : messagingRepository.send(thread.peer_id, intent));
+        }
         if (photoQueue.current.length) {
           let last: DirectMessage | null = null;
           while (photoQueue.current.length) {
@@ -220,16 +234,15 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
             if (!activeScope.current) throw Error('当前会话已关闭。');
             await chatMediaRepository.upload(candidate.current);
             if (!activeScope.current) throw Error('当前会话已关闭。');
-            sentText.current = false;
-            const intent = delivery.capture(candidate.current.body); setPendingSend(true);
+            const intent = delivery.capture(candidate.current.body); setPendingMedia(true);
             last = await (actionsEnabled ? messagingRepository.sendContext(thread.peer_id, intent, { ownerId }) : messagingRepository.send(thread.peer_id, intent));
             if (!activeScope.current) throw Error('当前会话已关闭。');
-            if (!confirmDelivery(last, ownerId, thread.peer_id)) throw Error('图片消息发送结果待核对，请先重新加载。');
+            if (!confirmMedia(last, ownerId)) throw Error('图片消息发送结果待核对，请先重新加载。');
             updateMessages([last]);
           }
           return last!;
         }
-        let body = delivery.pending?.body ?? options?.post?.body ?? attachment?.body ?? draft;
+        let body = delivery.pending?.body ?? options?.post?.body ?? attachment?.body ?? '';
         if (photo) {
           candidate.current ??= await chatMediaRepository.prepare(ownerId, newMessageToken(), photo);
           if (!activeScope.current) throw new Error('当前会话已关闭。');
@@ -238,20 +251,20 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
         }
         if (!activeScope.current) throw new Error('当前会话已关闭。');
         if ((options?.post || attachment) && !delivery.pending && !await readSharedPost(parseChatContent(body).kind === 'post' ? body.slice('seaxx://post/'.length) : '')) throw new Error('该帖子目前不能分享，请移除后重新选择。');
-        if (!delivery.pending) { sentText.current = !photo && !attachment && !options?.post; sendQuote.current = sentText.current ? quoteId : null; }
-        const intent = delivery.capture(body); setPendingSend(true);
-        return actionsEnabled ? messagingRepository.sendContext(thread.peer_id, intent, { ownerId, quoteId: sendQuote.current ?? undefined }) : messagingRepository.send(thread.peer_id, intent);
+        const intent = delivery.capture(body); setPendingMedia(true);
+        return actionsEnabled ? messagingRepository.sendContext(thread.peer_id, intent, { ownerId }) : messagingRepository.send(thread.peer_id, intent);
       }, {
         ...handlers,
         onStart: () => { handlers.onStart(); setSending(true); },
         onSettled: () => { handlers.onSettled(); setSending(false); },
-        onError: reason => { if (reason instanceof MessageRejectedError) { delivery.discard(); setPendingSend(false); } handlers.onError(reason); },
+        onError: reason => { if (reason instanceof MessageRejectedError) { delivery.discard(); setPendingMedia(false); } handlers.onError(reason); },
         onSuccess: message => {
           // A retry may confirm an old row outside the loaded window. Do not
           // prepend it across a history gap and invalidate the older-page cursor.
           const oldest = messagesRef.current[0];
           if (!oldest || BigInt(message.seq) >= BigInt(oldest.seq)) updateMessages([message]);
-          confirmDelivery(message, ownerId, thread.peer_id);
+          if (isText) setQuoteId(null);
+          else confirmMedia(message, ownerId);
           setFeedback(null); setRevision(value => value + 1);
         },
       });
@@ -351,7 +364,7 @@ function ChatContent({ id, peer, ownerId, authLoading }: { id: string; peer?: st
 
               {menu === 'block' ? <><ThemedText type="small">{thread?.own_block ? '解除你设置的拉黑？对方仍可独立限制聊天。' : '拉黑后会解除双方关注、停止新私信，并屏蔽对方的帖子、评论和群消息。'}</ThemedText><View style={styles.controls}>{control('确认', () => { void block(); })}{control('取消', () => setMenu('actions'))}</View></> : null}
               {menu === 'report' ? <><TextInput accessibilityLabel="举报原因" value={reportReason} onChangeText={setReportReason} editable={!busy && !reportIntent.current} placeholder="举报原因" multiline style={[styles.reportInput, { color:theme.text, borderColor:theme.border }]} /><View style={styles.controls}>{control('提交举报', () => { void report(); })}{control('关闭', () => { reportIntent.current = null; setMenu('closed'); })}</View></> : null}
-              {menu === 'discard' ? <><ThemedText type="small">取消本地重试不会撤回可能已经发出的消息；请先重新加载核对。</ThemedText><View style={styles.controls}>{control('重新加载', () => { setMenu('closed'); setRevision(value => value + 1); })}{control('取消本地重试', () => { delivery.discard(); setPendingSend(false); photoQueue.current = []; setPhoto(null); setAttachment(null); candidate.current = null; setMenu('closed'); setFeedback('文字已保留；此操作没有撤回服务器消息。'); })}</View></> : null}
+              {menu === 'discard' ? <><ThemedText type="small">取消本地重试不会撤回可能已经发出的消息；请先重新加载核对。</ThemedText><View style={styles.controls}>{control('重新加载', () => { setMenu('closed'); setRevision(value => value + 1); })}{control('取消本地重试', () => { if (textAttempt && thread) cancelTextRetry(ownerId, thread.peer_id, textAttempt); delivery.discard(); setPendingMedia(false); photoQueue.current = []; setPhoto(null); setAttachment(null); candidate.current = null; setMenu('closed'); setFeedback('文字已保留；此操作没有撤回服务器消息。'); })}</View></> : null}
             </ScrollView></SafeAreaView></KeyboardAvoidingView></SafeAreaProvider></Modal>
             {!connected && thread ? <View style={styles.status}>{control('连接暂不可用 · 重新加载', () => setRevision(value => value + 1))}</View> : null}
             {readError ? <View style={styles.status}>{control('未读同步失败 · 重试', () => { acknowledged.current = '0'; acknowledge(visibleSeen.current); })}</View> : null}
