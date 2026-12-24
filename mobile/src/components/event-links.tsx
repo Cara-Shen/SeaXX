@@ -19,10 +19,12 @@ export function EventLinks({ event, primary = false }: { event: CommunityEvent; 
     return () => clearTimeout(timer);
   }, [deadline, now]);
   const links = eventLinks(event, now).filter(link => Boolean(link.action) === primary);
-  if (!links.length) return null;
+  const closed = primary && !event.cancelled && deadline > 0 && now >= deadline;
+  if (!links.length && !closed) return null;
 
   return (
     <View style={[styles.list, primary && styles.footer]}>
+      {closed && <ThemedText type="small" themeColor="textSecondary">报名已截止</ThemedText>}
       {links.map((link) => (
         <ExternalLink key={link.href} href={link.href} asChild onOpenError={() => setFailed(true)}>
           <Pressable
@@ -46,7 +48,7 @@ export function EventLinks({ event, primary = false }: { event: CommunityEvent; 
 
 const styles = StyleSheet.create({
   list: { gap: 8, marginTop: 6 },
-  footer: { marginHorizontal: 16, marginBottom: 6 },
+  footer: { flex: 1, minWidth: 0, marginBottom: 6 },
   link: { minHeight: 56, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1, minWidth: 0, gap: 1 },
 });

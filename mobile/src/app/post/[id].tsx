@@ -1,4 +1,4 @@
-import { splitPlace } from '@/utils/post-place';
+import { splitDisplayPlace } from '@/utils/post-place';
 import { filteredContentMessage } from '@/utils/moderation';
 import { Brand, byScheme, Night } from '@/constants/brand';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -8,6 +8,7 @@ import { useColorScheme, KeyboardAvoidingView, Platform, Pressable, ScrollView, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/auth-context';
+import { EventGroupEntry } from '@/components/event-group-entry';
 import { EventLinks } from '@/components/event-links';
 import { EventTicket } from '@/components/event-ticket';
 import { ActionNotice, EmptyState, ErrorState, LoadingState } from '@/components/product-ui';
@@ -54,7 +55,8 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
   const { data: post, isLoading, error, retry } = usePost(id);
   const { session, isConfigured } = useAuth();
   const postService = useOwnedPostService(post?.authorId === session?.user.id ? session?.user.id : undefined, id);
-  const publicPost = Boolean(post && (!post.status || post.status === 'published'));
+  const owned = postService.state?.manageable && postService.state.postId === id && post?.authorId === session?.user.id ? postService.state : null;
+  const publicPost = owned ? owned.section === 'active' && owned.visibility === 'public' : Boolean(post && (!post.status || post.status === 'published'));
   const [comments, setComments] = useState<PostComment[]>([]);
   const [commentBody, setCommentBody] = useState('');
   const [isSaved, setIsSaved] = useState(false);
@@ -132,6 +134,23 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
     onSettled: () => setIsActionPending(false),
   };
 
+  const deleteComment = async (comment: PostComment) => {
+    if (!session || session.user.id !== comment.authorId || actions.busy || replyPending) return;
+    await actions.run(() => commentDiscussionRepository.deleteOwn(comment.id), {
+      ...actionHandlers,
+      onSuccess: () => {
+        setComments(current => current.flatMap(item => {
+          if (item.id !== comment.id) return [item];
+          if (!current.some(child => child.parentId === item.id)) return [];
+          return [{ ...item, deleted: true, authorId: undefined, author: '原评论', body: '该评论已删除' }];
+        }));
+        if (replyTarget?.id === comment.id || replyTarget?.parentId === comment.id) setReplyTarget(null);
+        setActionMessage('评论已删除');
+        setEngagementRevision(value => value + 1);
+      },
+    });
+  };
+
   const toggleSave = async () => {
     if (!session || !engagementReady || actions.busy) return;
     const desired = !isSaved;
@@ -194,11 +213,33 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
   const input = useRef<TextInput>(null);
   const scroll = useRef<ScrollView>(null);
   const [commentsY, setCommentsY] = useState(0);
+  const sectionRef = useRef<View>(null), targetRef = useRef<View>(null);
+  const [highlight, setHighlight] = useState<string>();
+  const target = comments.find(row => row.id === targetComment && !row.deleted);
+  const unavailableTarget = Boolean(targetComment && (!target || commentInteractions.states.get(target.id)?.hidden ||
+    (target.parentId && commentInteractions.states.get(target.parentId)?.hidden)));
   const jumpedComment = useRef<string | null>(null);
   useEffect(() => {
-    if (!targetComment || commentsY <= 0 || isEngagementLoading || jumpedComment.current === targetComment) return;
-    jumpedComment.current = targetComment; scroll.current?.scrollTo({ y: commentsY, animated: true });
-  }, [targetComment, commentsY, isEngagementLoading]);
+    if (!targetComment || commentsY <= 0 || isEngagementLoading || engagementError || !commentInteractions.ready ||
+      jumpedComment.current === targetComment) return;
+    let active = true;
+    const jump = (offset?: number) => {
+      if (!active) return;
+      jumpedComment.current = targetComment;
+      scroll.current?.scrollTo({ y: commentsY + Math.max(0, (offset ?? 0) - 24), animated: true });
+      if (offset !== undefined) setHighlight(targetComment);
+    };
+    const frame = requestAnimationFrame(() => {
+      if (unavailableTarget || !sectionRef.current || !targetRef.current) jump();
+      else targetRef.current.measureLayout(sectionRef.current, (_, y) => jump(y), () => jump());
+    });
+    return () => { active = false; cancelAnimationFrame(frame); };
+  }, [targetComment, commentsY, isEngagementLoading, engagementError, commentInteractions.ready, unavailableTarget]);
+  useEffect(() => {
+    if (!highlight) return;
+    const timer = setTimeout(() => setHighlight(undefined), 2500);
+    return () => clearTimeout(timer);
+  }, [highlight]);
   const [reportOpen, setReportOpen] = useState(false);
 
   useFocusEffect(useCallback(() => {
@@ -248,12 +289,12 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
     if (personId && session && session.user.id !== personId) router.push({ pathname: '/person-actions', params: { id: personId, mode, name } });
   };
   const ownsPost = Boolean(post && session?.user.id === post.authorId);
-  const { body, city } = splitPlace(post ? (post.body ?? post.excerpt).replace(/\\n/g, '\n') : '');
+  const { body, city } = splitDisplayPlace(post ? (post.body ?? post.excerpt).replace(/\\n/g, '\n') : '', Boolean(post?.event));
   const writing = isComposing || Boolean(commentBody) || Boolean(extraMode) || Boolean(replyTarget);
   const replyUnavailable = Boolean(replyTarget && (!commentInteractions.ready || !commentInteractions.available || !commentInteractions.states.has(replyTarget.id)));
   const likeCount = social.likeCount ?? post?.likeCount;
   const socialDisabled = isActionPending || !social.available || (Boolean(session) && !socialReady);
-  const commentsCount = isEngagementLoading ? '…' : String(comments.length);
+  const commentsCount = isEngagementLoading ? '…' : String(comments.filter(item => !item.deleted).length);
   const jumpToComments = () => { scroll.current?.scrollTo({ y: commentsY, animated: true }); };
   const insertExtra = (result: SearchResult) => {
     if (actions.busy || replyPending) return;
@@ -274,7 +315,7 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
             <UserAvatar profileId={post.authorId} size={34} /><ThemedText numberOfLines={1} style={styles.authorName}>{post.author}</ThemedText>
           </Pressable> : <View style={{ flex: 1 }} />}
           {!ownsPost && post?.authorId ? <Pressable accessibilityRole="button" accessibilityLabel={social.following ? '取消关注作者' : '关注作者'} accessibilityState={{ selected: social.following, disabled: socialDisabled }} disabled={socialDisabled} onPress={() => { void changeSocial('follow'); }} style={[styles.followButton, social.following && styles.followingButton, { opacity: socialDisabled ? 0.5 : 1 }]}><ThemedText style={[styles.followLabel, social.following && { color: night?.muted ?? '#87909D' }]}>{social.following ? '已关注' : '关注'}</ThemedText></Pressable> : null}
-          {ownsPost && post ? <Link href={{ pathname: '/post/[id]/manage', params: { id, ...(post.event ? { editOnly: 'event' } : postService.phase === 'missing' ? { editOnly: 'post' } : {}) } }} asChild><Pressable accessibilityRole="button" accessibilityLabel={post.event ? "管理活动" : "管理帖子"} style={styles.iconButton}><SocialIcon name="more" size={23} /></Pressable></Link> : null}
+          {ownsPost && post && !post.event?.cancelled ? <Link href={{ pathname: '/post/[id]/manage', params: { id, ...(post.event ? { editOnly: 'event' } : postService.phase === 'missing' ? { editOnly: 'post' } : {}) } }} asChild><Pressable accessibilityRole="button" accessibilityLabel={post.event ? "管理活动" : "管理帖子"} style={styles.iconButton}><SocialIcon name="more" size={23} /></Pressable></Link> : null}
           {publicPost ? <Pressable accessibilityRole="button" accessibilityLabel="分享帖子" onPress={() => { void sharePost(); }} style={styles.iconButton}><SocialIcon name="share" size={23} /></Pressable> : null}
         </View>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -301,13 +342,14 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
               </View>
               {social.hidden ? <ThemedText style={styles.commentTime}>已从你的首页隐藏，可在这里恢复。</ThemedText> : null}
             </View>
-            {publicPost ? <View onLayout={(event) => setCommentsY(event.nativeEvent.layout.y)} style={styles.commentsSection}>
+            {publicPost ? <View ref={sectionRef} collapsable={false} onLayout={(event) => setCommentsY(event.nativeEvent.layout.y)} style={styles.commentsSection}>
               <ThemedText style={styles.commentsTitle}>共 {commentsCount} 条评论</ThemedText>
               <Pressable accessibilityRole="button" accessibilityLabel="写评论" onPress={() => session ? input.current?.focus() : router.push('/sign-in')} style={styles.commentPrompt}><UserAvatar profileId={session?.user.id} size={32} /><View style={styles.promptInput}><ThemedText style={styles.promptLabel}>留下你的想法吧</ThemedText></View></Pressable>
               {isEngagementLoading ? <LoadingState label="正在加载评论…" /> : null}
               {!isEngagementLoading && !engagementError && comments.length === 0 ? <ThemedText style={styles.noComments}>还没有评论，来聊第一句。</ThemedText> : null}
               {comments.length > 0 && commentInteractions.ready && !commentInteractions.available ? <ThemedText style={styles.commentTime}>{commentInteractions.unavailable}</ThemedText> : null}
-              <CommentThreadList accountId={session?.user.id} onBlock={comment => personAction(comment.authorId, 'block', comment.author)} targetId={targetComment} comments={comments} postAuthorId={post.authorId} states={commentInteractions.states} pendingId={commentInteractions.pendingId}
+              {unavailableTarget && !isEngagementLoading && !engagementError && <ThemedText style={styles.commentTime}>这条评论暂不可见</ThemedText>}
+              <CommentThreadList onDelete={deleteComment} targetRef={targetRef} highlight={highlight} accountId={session?.user.id} onBlock={comment => personAction(comment.authorId, 'block', comment.author)} targetId={targetComment} comments={comments} postAuthorId={post.authorId} states={commentInteractions.states} pendingId={commentInteractions.pendingId}
                 onMenuOpen={() => { input.current?.blur(); setExtraMode(null); }}
                 ready={commentInteractions.ready && commentInteractions.available} canReply={!isActionPending && !replyPending}
                 onReply={replyTo} onLike={comment => { void commentInteractions.set(comment.id, 'like'); }} onHide={comment => { void commentInteractions.set(comment.id, 'hide'); }}
@@ -318,7 +360,10 @@ function PostDetailContent({ id, targetComment }: { id: string; targetComment?: 
             </View> : null}
           </> : null}
         </ScrollView>
-        {post?.event && !isComposing && !extraMode && !replyTarget ? <EventLinks key={post.event.id} event={post.event} primary /> : null}
+        {post?.event && !isComposing && !extraMode && !replyTarget ? <View style={styles.eventActions}>
+          <EventGroupEntry eventId={post.event.id} />
+          <EventLinks key={post.event.id} event={post.event} primary />
+        </View> : null}
         {publicPost ? <View style={[styles.composerSafeArea, { paddingBottom: bottomInset }]}>
           {replyTarget ? <View style={styles.replyContext}><ThemedText numberOfLines={1} style={styles.replyLabel}>回复 {replyTarget.author}{replyPending ? ' · 待确认' : ''}</ThemedText><Pressable accessibilityRole="button" accessibilityLabel="取消回复对象" disabled={replyPending || isActionPending} onPress={() => { setReplyTarget(null); setActionError(null); }} style={styles.retryButton}><ThemedText style={styles.replyLabel}>×</ThemedText></Pressable></View> : null}
           <CommentExtraPanel mode={isActionPending || replyPending ? null : extraMode} error={actionError} onMode={setExtraMode} onSelect={insertExtra} onDismiss={() => input.current?.focus()} onClose={() => { setExtraMode(null); input.current?.focus(); }} />
@@ -359,6 +404,7 @@ const sheets = byScheme(night => StyleSheet.create({
   followButton: { minWidth: 62, minHeight: 44, borderWidth: 1, borderColor: night?.border ?? '#8BB5F9', borderRadius: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   followingButton: { borderColor: night?.border ?? '#E5E7EB' },
   followLabel: { fontSize: 13, lineHeight: 20, color: night?.link ?? Brand.blueStrong },
+  eventActions: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 48 },
   scrollContent: { paddingBottom: 24, width: '100%', maxWidth: 650, alignSelf: 'center' },
   stateInset: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
   postContent: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 8, gap: 12 },

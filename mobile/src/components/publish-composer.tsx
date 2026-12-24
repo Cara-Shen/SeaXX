@@ -337,7 +337,7 @@ function PublishWorkspace({ mode, entry, draftId }: { mode: PublishMode; entry?:
       <ScrollView ref={formScroll} onLayout={() => { if (mentionVisible || focusedInput === 'body') formScroll.current?.scrollTo({ y: bodyLayout.current.writing + bodyLayout.current.body, animated: false }); }} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
       {draftLoading ? <LoadingState label="正在读取本机草稿…" /> : null}
       {draftError ? <ErrorState message={draftError} onRetry={() => { setDraftLoading(true); setDraftError(null); setDraftRevision(value => value + 1); }} /> : null}
-      {savedRecord?.publication && !pendingPublication ? <Link href="/profile" asChild><Pressable style={styles.mediaAction}><ThemedText themeColor="primary">先查看我的发布，勿重复提交</ThemedText></Pressable></Link> : null}
+      {savedRecord?.publication && !pendingPublication && !isSubmitting ? <Link href="/profile" asChild><Pressable style={styles.mediaAction}><ThemedText themeColor="primary">先查看我的发布，勿重复提交</ThemedText></Pressable></Link> : null}
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
       {!selectedImage ? <Pressable accessibilityRole="button" accessibilityLabel="编辑文字封面" disabled={locked} style={styles.coverButton} onPress={editCover}>{title.trim() || body.trim() || coverText?.trim() ? <PostCover title={title.trim() || derivePublishTitle(body)} coverText={coverText} coverStyle={coverStyle} thumbnail style={styles.mediaThumbnail} /> : <ThemedText type="small" themeColor="primary">文字封面</ThemedText>}</Pressable> : null}
         <View style={{ flex: 1 }}>

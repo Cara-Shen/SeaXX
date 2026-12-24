@@ -3,7 +3,6 @@ import { Brand, Night } from '@/constants/brand';
 import type { CommunityEvent } from '@/data/fixtures';
 import { eventDateBadge, eventFormatLabels, eventTime } from '@/utils/event-time';
 import { EventLinks } from './event-links';
-import { EventGroupEntry } from './event-group-entry';
 import { SocialIcon } from './social-icon';
 import { ThemedText } from './themed-text';
 
@@ -19,7 +18,7 @@ export function EventTicket({ event, title, preview = false }: { event: Communit
         <ThemedText style={{ fontWeight: '700', fontSize: 24, lineHeight: 38 }}>{badge.day}</ThemedText>
       </View>}
       <View style={{ flex: 1, gap: 4 }}>
-        <ThemedText type="smallBold" themeColor="primary">活动 · {eventFormatLabels[event.format]}</ThemedText>
+        <ThemedText type="smallBold" themeColor="primary">{event.cancelled ? '已取消' : '活动'} · {eventFormatLabels[event.format]}</ThemedText>
         <ThemedText style={{ fontSize: 21, lineHeight: 30, fontWeight: '700' }}>{title}</ThemedText>
       </View>
     </View>
@@ -35,9 +34,6 @@ export function EventTicket({ event, title, preview = false }: { event: Communit
     {preview ? <>
       {event.onlineUrl && <ThemedText type="small">参与链接 · {event.onlineUrl}</ThemedText>}
       {event.registrationUrl && <ThemedText type="small">报名链接 · {event.registrationUrl}</ThemedText>}
-    </> : <>
-      <EventLinks key={event.id} event={event} />
-      <EventGroupEntry eventId={event.id} />
-    </>}
+    </> : <EventLinks key={event.id} event={event} />}
   </View>;
 }

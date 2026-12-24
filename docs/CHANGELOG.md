@@ -1,7 +1,11 @@
 # Changelog
 
 > One or two lines per delivered build, Dev activation or decision change. Implementation detail lives in git history and pull requests.
-> Last updated: 2026-12-16
+> Last updated: 2026-12-24
+
+## 2026-12-24
+
+- D-043, D-058, D-060, D-064, D-075 and D-082 cover event cancellation, author deletion of comments, reply priority, saves by others, photo order and session-only direct drafts.
 
 ## 2026-12-16
 

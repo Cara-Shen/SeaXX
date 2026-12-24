@@ -143,7 +143,7 @@ Canonical facts:
 - start/end timestamp and timezone;
 - online, physical, or hybrid format;
 - venue/address or online location metadata;
-- region, registration URL, and lifecycle status;
+- region, registration URL, lifecycle status and organizer cancellation time (`events.cancelled_at` in the build 12 migration). Cancellation is independent of publication and closes admissions and links.
 - source and last-updated time.
 
 An Event-type post references an Event record and adds editorial presentation. Search and Resources reference the same Event.
@@ -182,7 +182,7 @@ Core fields include name, description, website, owning organization where known,
 
 ### Engagement
 
-- `comments`: authored, timestamped, moderation-aware public discussion.
+- `comments`: authored, timestamped, moderation-aware public discussion. The build 12 migration records author deletion in `comments.author_deleted_at`. Normal reads exclude deleted text. Only the thread projection can include a masked root for visible replies.
 - `saves`: unique profile/post relation.
 - `reports`: reporter, target, reason, status, and administrative resolution metadata.
 

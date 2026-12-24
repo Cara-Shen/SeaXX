@@ -4,18 +4,21 @@ import { useCallback, useEffect, useState } from 'react';
 import { useColorScheme, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { messagingRepository } from '@/data/messaging-repository';
 import { socialRepository } from '@/data/social-repository';
 import { startFocusedRequest } from '@/utils/focused-request';
 import { createInteractionGate } from '@/utils/post-interactions';
 
-type Props = { profileId: string; accountId?: string; name: string; onConfirmed: () => void };
+type Props = { refreshKey?: number; profileId: string; accountId?: string; name: string; onConfirmed: () => void };
 
 export function PersonFollowButton(props: Props) {
   if (props.accountId === props.profileId) return null;
   return <ScopedFollow key={`${props.accountId ?? 'guest'}:${props.profileId}`} {...props} />;
 }
 
-function ScopedFollow({ profileId, accountId, name, onConfirmed }: Props) {
+function ScopedFollow({ profileId, accountId, name, onConfirmed, refreshKey }: Props) {
+  'use no memo';
+  const [mutual, setMutual] = useState(false);
   const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [following, setFollowing] = useState(false);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
@@ -29,14 +32,20 @@ function ScopedFollow({ profileId, accountId, name, onConfirmed }: Props) {
     void revision;
     return startFocusedRequest(async () => {
       await actions.waitForIdle();
-      return socialRepository.readFollowing(profileId, accountId);
+      if (refreshKey !== undefined && accountId) {
+        try {
+          const state = await messagingRepository.relationship(profileId);
+          return { available: true, following: state.following, mutual: state.following && state.followed_by };
+        } catch { /* Older environments can still confirm the outgoing follow. */ }
+      }
+      return { ...await socialRepository.readFollowing(profileId, accountId), mutual: false };
     }, {
-      onStart: () => { setPhase('loading'); setError(null); },
-      onData: next => { setFollowing(next.following); setPhase(next.available ? 'ready' : 'missing'); },
+      onStart: () => { setError(null); },
+      onData: next => { setFollowing(next.following); setMutual(next.mutual); setPhase(next.available ? 'ready' : 'missing'); },
       onError: () => { setPhase('error'); setError('关注状态未确认，请重新加载。'); },
       onSettled: () => {},
     });
-  }, [profileId, accountId, actions, revision]));
+  }, [profileId, accountId, actions, revision, refreshKey]));
 
   const toggle = async () => {
     if (!accountId) { router.push('/sign-in'); return; }
@@ -48,7 +57,7 @@ function ScopedFollow({ profileId, accountId, name, onConfirmed }: Props) {
       return next.following;
     }, {
       onStart: () => { setPending(true); setError(null); },
-      onSuccess: next => { setFollowing(next); onConfirmed(); },
+      onSuccess: next => { setFollowing(next); setMutual(false); onConfirmed(); },
       // An uncertain write cannot be retried as a second toggle without reading.
       onError: () => { setPhase('error'); setError('关注结果尚未确认，请重新加载后再操作。'); },
       onSettled: () => setPending(false),
@@ -57,7 +66,7 @@ function ScopedFollow({ profileId, accountId, name, onConfirmed }: Props) {
 
   const disabled = pending || (Boolean(accountId) && phase !== 'ready');
   const confirmed = phase === 'ready';
-  const label = pending ? '处理中…' : !accountId ? '关注' : !confirmed ? '关注' : following ? '已关注' : '关注';
+  const label = pending ? '处理中…' : !accountId ? '关注' : !confirmed ? '关注' : mutual ? '互相关注' : following ? '已关注' : '关注';
   return <View style={styles.root}>
     <Pressable accessibilityRole="button" accessibilityLabel={`${confirmed && following ? '取消关注' : '关注'}${name}`}
       accessibilityState={{ selected: confirmed && following, disabled, busy: pending }} disabled={disabled}

@@ -56,7 +56,7 @@ export default function CommunityScreen() {
             style={({ pressed }) => [styles.eventCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border, opacity: pressed ? 0.8 : 1 }]}>
             <View style={[styles.dateCard, { backgroundColor: theme.primarySoft }]}>
               <ThemedText themeColor="primary" style={styles.dateNumber}>◎</ThemedText>
-              <ThemedText themeColor="primary" style={styles.dateMonth}>{eventFormatLabels[event.format]}</ThemedText>
+              <ThemedText themeColor="primary" style={styles.dateMonth}>{event.cancelled ? '已取消' : eventFormatLabels[event.format]}</ThemedText>
             </View>
             <View style={styles.eventCopy}>
               <View style={styles.eventTitleRow}>

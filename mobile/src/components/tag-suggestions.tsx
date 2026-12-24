@@ -43,7 +43,7 @@ export function TagSuggestions({ title, body, references = [], tags, cursor, dis
     </Pressable>
     {visible ? <>
       {choices.length ? <View style={styles.choices}>{choices.map(tag => <Pressable key={tag.id} accessibilityRole="button" accessibilityLabel={`加入标签 ${tag.label}`} disabled={disabled} onPress={() => onChoose(tag)} style={styles.choice}><ThemedText style={styles.label}>#{tag.label}</ThemedText><ThemedText style={styles.plus}>＋</ThemedText></Pressable>)}</View>
-        : <ThemedText style={styles.hint}>{query && search?.query === query && search.phase === 'loading' ? '正在查找标签…' : query ? '暂无匹配，你也可以继续输入自定义标签。' : '写下内容后可查看相关标签建议。'}</ThemedText>}
+        : <ThemedText style={styles.hint}>{query && search?.query === query && search.phase === 'loading' ? '正在查找标签…' : query ? '暂无匹配，你也可以继续输入自定义标签。' : body.trim() ? '暂时没有相关标签。' : '写下内容后可查看相关标签建议。'}</ThemedText>}
       {query && search?.query === query && search.phase === 'error' ? <Pressable accessibilityRole="button" accessibilityLabel="重试标签搜索" disabled={disabled} onPress={() => setRevision(value => value + 1)} style={styles.retry}><ThemedText style={styles.action}>查找失败，点击重试；正文仍保留</ThemedText></Pressable> : null}
       {choices.length ? <ThemedText style={styles.hint}>按内容匹配 · 点击加入，可在正文修改或删除</ThemedText> : null}
     </> : null}

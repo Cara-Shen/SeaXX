@@ -143,7 +143,7 @@ begin
   set local role authenticated;
   assert exists(select from public.read_my_report_details() where kind='group_message' and subject=left(gm::text,8));
   assert exists(select from public.read_my_report_details() where kind='group' and subject=left(g::text,8));
-  assert exists(select from public.read_my_report_details() where kind='comment' and subject=left(cm::text,8));
+  assert exists(select from public.read_my_report_details() where kind='comment' and subject='原帖已不可见 · '||left(cm::text,8));
   reset role;
   update public.event_group_members set status='active' where profile_id=a and event_id=g;
   update public.posts set status='published' where id=pa;

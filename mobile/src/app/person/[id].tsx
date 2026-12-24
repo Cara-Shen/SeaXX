@@ -1,3 +1,4 @@
+import { useVisibleRefresh } from '@/hooks/use-visible-refresh';
 import { HomeMasonry } from '@/components/home-masonry';
 import { HomeFeedCard } from '@/components/home-feed-card';
 import { useHomeLikes } from '@/hooks/use-home-likes';
@@ -37,6 +38,7 @@ export default function PersonScreen() {
   const extra = data?.person.expertise?.trim();
   const introExpanded = expandedIntroId === id;
   const refreshSocial = useCallback(() => setSocialRevision(value => value + 1), []);
+  useVisibleRefresh(refreshSocial);
   const likes = useHomeLikes(data?.posts ?? null, session?.user.id);
   const back = () => router.canGoBack() ? router.back() : router.replace('/community');
 
@@ -84,7 +86,7 @@ export default function PersonScreen() {
               </> : null}
               {isConfigured && !authLoading && session?.user.id !== id ? (
                 <View style={styles.actions}>
-                  <PersonFollowButton profileId={id} accountId={session?.user.id} name={data.person.name} onConfirmed={refreshSocial} />
+                  <PersonFollowButton refreshKey={socialRevision} profileId={id} accountId={session?.user.id} name={data.person.name} onConfirmed={refreshSocial} />
                   <View style={styles.actionSlot}>
                     <Pressable accessibilityRole="button" accessibilityLabel={`与${data.person.name}聊聊`}
                       onPress={() => session ? router.push({ pathname: '/chat/[id]', params: { id: 'new', peer: id } }) : router.push('/sign-in')}

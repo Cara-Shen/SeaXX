@@ -10,7 +10,7 @@ import { Field, PrimaryButton } from '@/components/product-ui';
 import { ThemedText } from '@/components/themed-text';
 
 export default function ForgotPasswordScreen() {
-  const { requestPasswordReset, isConfigured } = useAuth();
+  const { session, requestPasswordReset, isConfigured } = useAuth();
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string>();
   const [message, setMessage] = useState<string | null>(null);
@@ -63,7 +63,7 @@ export default function ForgotPasswordScreen() {
       {!isConfigured ? <ThemedText themeColor="error">开发数据库尚未配置，暂时无法发送邮件。</ThemedText> : null}
       {message ? <ThemedText type="small" themeColor="error" accessibilityLiveRegion="polite">{message}</ThemedText> : null}
       <PrimaryButton label={busy ? '发送中…' : remaining > 0 ? `${remaining} 秒后可重新发送` : sent ? '重新发送' : '发送重置链接'} busy={busy} disabled={remaining > 0 || !isConfigured} onPress={submit} />
-      <AuthTextAction label="返回登录" disabled={busy} onPress={() => router.replace('/sign-in')} />
+      <AuthTextAction label={session ? '返回设置' : '返回登录'} disabled={busy} onPress={session ? back : () => router.replace('/sign-in')} />
     </AuthScreen>
   );
 }

@@ -32,7 +32,7 @@ function History({ owner, blocks }: { owner?: string; blocks: boolean }) {
     setError(''); setRows(null);
     const fetch = async () => blocks
       ? (await moderationRepository.blocks()).map(r => ({ id: r.profile_id, avatar: r.avatar_path, account: r.account_number, title: r.display_name?.trim() || '用户资料不可见' }))
-      : (await moderationRepository.receipts()).map(r => ({ id: r.report_id, time: new Date(r.created_at).toLocaleString('zh-CN'), reason: r.reason, subject: r.subject, title: reportKinds[r.kind] ?? '举报', detail: r.status === 'reviewed' ? '已审核' : postReportStatusLabels[r.status as PostReportReceipt['status']] }));
+      : (await moderationRepository.receipts()).map(r => ({ id: r.report_id, time: new Date(r.created_at).toLocaleString('zh-CN'), reason: r.reason, subject: r.kind === 'comment' && /^[0-9a-f]{8}$/i.test(r.subject ?? '') ? '原帖信息不可用 · ' + r.subject : r.subject, title: reportKinds[r.kind] ?? '举报', detail: r.status === 'reviewed' ? '已审核' : postReportStatusLabels[r.status as PostReportReceipt['status']] }));
     void fetch().then(items => { if (active) setRows(items); }).catch(() => { if (active) setError('加载失败，请重试。'); });
     return () => { active = false; };
   }, [owner, blocks, revision]));

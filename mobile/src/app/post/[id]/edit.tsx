@@ -58,6 +58,7 @@ export default function EditPostScreen() {
   if (error) return <EditScaffold><ErrorState message={error} onRetry={retry} /></EditScaffold>;
   if (!post || post.authorId !== session.user.id) return <EditScaffold><EmptyState title="无法编辑这篇内容" description="它可能不存在，或不属于当前账户。" /></EditScaffold>;
 
+  if (post.event?.cancelled) return <EditScaffold><EmptyState title="活动已取消" description="原帖已保留，无法再编辑或改期。" /></EditScaffold>;
   return <OwnedPostEditor key={post.id} post={post} authorId={session.user.id} />;
 }
 
@@ -129,7 +130,7 @@ function OwnedPostEditor({ post, authorId }: { post: PostPreview; authorId: stri
   });
 
   useEffect(() => {
-    if (saved) router.replace({ pathname: '/post/[id]', params: { id: post.id } });
+    if (saved) router.dismissTo({ pathname: '/post/[id]', params: { id: post.id } });
   }, [saved, post.id]);
 
   useWebUnsavedWarning(!saved && (dirty || isSaving));

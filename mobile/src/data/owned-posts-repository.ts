@@ -11,6 +11,12 @@ function rpc(name: string, params?: Record<string, unknown>) {
   return requestOnce(signal => db.rpc(name, params).retry(false).abortSignal(signal));
 }
 export const ownedPostsRepository = {
+  async cancelEvent(postId: string, eventId: string, revision: string) {
+    const { data, error } = await rpc('cancel_owned_event', { p_post_id: postId, p_event_id: eventId, p_revision: revision });
+    if (missing(error?.code)) throw Error('取消活动功能尚未启用。');
+    if (error?.code === '40001') throw Error('活动信息已更新，请重新核对后再操作。');
+    if (error || data !== true) throw Error('取消结果尚未确认，请先核对活动状态。');
+  },
   async enabled() {
     if (!supabase) return false;
     if (ready) return true;

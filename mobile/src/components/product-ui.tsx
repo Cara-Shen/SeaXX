@@ -6,6 +6,7 @@ import { postMediaRepository } from '@/data/post-media-repository';
 import { useColorScheme,
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -26,13 +27,14 @@ import { GeneratedPostCover } from './generated-post-cover';
 import type { CoverStyle } from '@/utils/cover-style';
 export { FishAvatar } from './fish-avatar';
 
-export function Screen({ children, style, quiet = false, keyboardShouldPersistTaps = 'never' }: PropsWithChildren<{ style?: StyleProp<ViewStyle>; quiet?: boolean; keyboardShouldPersistTaps?: 'always' | 'never' | 'handled' }>) {
+export function Screen({ refreshing = false, onRefresh, children, style, quiet = false, keyboardShouldPersistTaps = 'never' }: PropsWithChildren<{ refreshing?: boolean; onRefresh?: () => void; style?: StyleProp<ViewStyle>; quiet?: boolean; keyboardShouldPersistTaps?: 'always' | 'never' | 'handled' }>) {
   const dark = useColorScheme() === 'dark';
   const styles = sheets[dark ? 'dark' : 'light'];
   const theme = useTheme();
 
   return (
     <ScrollView
+      refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
       style={{ flex: 1, backgroundColor: quiet && !dark ? '#FFFFFF' : theme.background }}
       contentContainerStyle={styles.scrollContent}
@@ -430,7 +432,7 @@ const sheets = byScheme(night => StyleSheet.create({
   imageHint: { fontSize: 11, lineHeight: 18, color: night?.muted ?? '#526E73', textAlign: 'center' },
   actionNotice: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: night?.tint ?? Brand.blueSoft },
   actionNoticeError: { backgroundColor: night?.inset ?? '#FFF4F3' }, actionNoticeUncertain: { backgroundColor: night?.warm ?? Brand.yellowSoft },
-  actionNoticeText: { color: Brand.onBlue, lineHeight: 21 },
+  actionNoticeText: { color: night?.ink ?? Brand.onBlue, lineHeight: 21 },
   emptyState: { paddingVertical: 30, overflow: 'hidden' },
   emptyOrnaments: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, pointerEvents: 'none' },
   emptyDot: { position: 'absolute', width: 58, height: 58, borderRadius: 29, right: -19, top: -20 },

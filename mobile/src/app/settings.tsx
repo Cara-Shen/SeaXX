@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { PolicyLinks } from '@/components/policy-links';
 import { adminRepository } from '@/data/admin-repository';
 import { useModerationRead } from '@/hooks/use-moderation-read';
@@ -23,6 +24,7 @@ function SettingsAccount() {
   const night = scheme === 'dark' ? Night : undefined;
   const { session, signOut } = useAuth();
   const [about, setAbout] = useState(false);
+  const list = useRef<ScrollView>(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +43,7 @@ function SettingsAccount() {
   };
   return <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
     <MobileTopBar title="设置" onBack={() => { if (locked.current) return; if (router.canGoBack()) router.back(); else router.replace('/profile'); }} />
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView ref={list} onContentSizeChange={() => { if (confirm) list.current?.scrollToEnd({ animated: true }); }} contentContainerStyle={styles.content}>
       <ThemedText style={styles.section}>账号与安全</ThemedText>
       <View style={styles.group}>
         <View style={styles.row}><View style={styles.icon}><SocialIcon name="person" color={night?.link ?? Brand.blueStrong} size={21} /></View><View style={styles.copy}><ThemedText style={styles.label}>登录账号</ThemedText><ThemedText style={styles.hint}>{session?.user.email ?? '尚未登录'}</ThemedText></View></View>
@@ -67,6 +69,7 @@ function SettingsAccount() {
           <ScrollView contentContainerStyle={styles.content}>
             <View style={[styles.group, styles.about]}>
               <ThemedText type="subtitle">SeaXX</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">版本 {Constants.expoConfig?.version ?? '—'}{Constants.platform?.ios?.buildNumber ? ' (' + Constants.platform.ios.buildNumber + ')' : ''}</ThemedText>
               <ThemedText>一起分享经验、认识同行</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">角色与公司信息由用户自述，不代表平台认证。</ThemedText>
             </View>

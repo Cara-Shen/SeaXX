@@ -1,3 +1,4 @@
+import { clearChatDrafts } from '@/utils/chat-drafts';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, type PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -55,6 +56,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!bootstrap.active) return;
       const nextViewer = nextSession?.user.id ?? null;
       if (nextViewer !== avatarViewer || event === 'SIGNED_OUT') {
+        clearChatDrafts();
         profileAvatarCache.invalidate();
         postMediaRepository.resetViewer();
       }

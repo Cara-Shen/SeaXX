@@ -4,7 +4,7 @@ import { useColorScheme, Pressable, StyleSheet, View } from 'react-native';
 
 import type { PostPreview } from '@/data/fixtures';
 import type { FeedLikeState } from '@/data/social-repository';
-import { postLabels } from '@/utils/post-presentation';
+import { missingPostLabels, postLabels } from '@/utils/post-presentation';
 import { PostCover } from './product-ui';
 import { UserAvatar } from './user-avatar';
 import { PostHashtags, PostText } from './post-text';
@@ -18,6 +18,7 @@ export function HomeFeedCard({ post, like, likeDisabled, likePending, onLike, co
   const styles = sheets[scheme];
   const night = scheme === 'dark' ? Night : undefined;
   const generated = !post.coverUrl || post.coverKind === 'generated';
+  const tags = compact ? [] : generated ? missingPostLabels(post, post.excerpt) : postLabels(post);
   const open = () => router.push({ pathname: '/post/[id]', params: { id: post.id } });
 
   const count = like?.count ?? post.likeCount;
@@ -29,7 +30,7 @@ export function HomeFeedCard({ post, like, likeDisabled, likePending, onLike, co
         {!compact && generated ? <PostText text={post.excerpt} labels={postLabels(post)} numberOfLines={2} style={styles.summary} /> : null}
       </View>
     </Pressable>
-    {!compact ? <View style={styles.metadata}><PostHashtags labels={postLabels(post)} numberOfLines={1} /></View> : null}
+    {!compact && tags.length ? <View style={styles.metadata}><PostHashtags labels={tags} numberOfLines={1} /></View> : null}
     <View style={[styles.footer, compact && styles.compactFooter]}>
       <Pressable accessibilityRole="link" accessibilityLabel={`查看${post.author}的主页`} disabled={!post.authorId} onPress={() => post.authorId && router.push({ pathname: '/person/[id]', params: { id: post.authorId } })} style={styles.author}>
         <UserAvatar profileId={post.authorId} size={compact ? 20 : 27} />

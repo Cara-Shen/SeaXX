@@ -196,3 +196,49 @@ test('comment menu waits for iOS dismissal and Web focus-trap release, while And
     assert.equal(replies, 1);
   }
 });
+
+test('a targeted third reply expands, but a deleted root has no actions and closes all reply targets', () => {
+  const root = { id: 'root', deleted: true };
+  const replies = ['one', 'two', 'three'].map(id => ({ id, parentId: root.id, body: id, author: '甲' }));
+  const { CommentThreadList } = load('components/comment-thread-list.tsx', {
+    react: { useState: initial => [initial, () => {}], useEffect() {}, useRef: current => ({ current }) },
+    'react-native': { Modal: 'Modal', View: 'View', ScrollView: 'ScrollView', Pressable: 'Pressable', Platform: { OS: 'ios' }, useColorScheme: () => 'light', StyleSheet: { create: value => value } },
+    'react-native-safe-area-context': { SafeAreaProvider: 'Provider', SafeAreaView: 'SafeArea' },
+    '@/utils/comment-discussion': { commentThreads: () => [{ root, replies }] }, '@/utils/profile-social': { socialCountLabel: String },
+    './comment-text': { CommentText: 'Content' }, './social-icon': {}, './themed-text': { ThemedText: 'Text' },
+  });
+  const props = { comments: [root, ...replies], states: new Map(), ready: true, canReply: true, onReply: assert.fail };
+  const rows = targetId => nodes(CommentThreadList({ ...props, targetId })).filter(n => n.type.name === 'CommentRow');
+  assert.equal(rows(undefined).length, 2);
+  const expanded = rows('three');
+  assert.deepEqual(expanded.map(row => row.props.comment.id), ['one', 'two', 'three']);
+  for (const row of expanded) {
+    assert.equal(row.props.canReply, false);
+    nodes(row.type(row.props)).find(n => n.props.accessibilityHint === '长按打开评论菜单').props.onPress();
+  }
+});
+
+test('rich messages use the same long press on the inner target and keep opening separate', () => {
+  let kind, values, menus = 0, opens = 0;
+  const { ChatMessageContent } = load('components/chat-message-content.tsx', {
+    react: { useCallback: fn => fn, useState: initial => [values.length ? values.shift() : initial, () => {}] },
+    'react-native': { Modal: 'Modal', View: 'View', Pressable: 'Pressable', useColorScheme: () => 'dark', StyleSheet: { create: value => value } },
+    'react-native-safe-area-context': { SafeAreaProvider: 'Provider', SafeAreaView: 'SafeArea' },
+    'expo-router': { useFocusEffect() {}, router: { push() { opens++; } } },
+    '@/data/chat-media-repository': {}, '@/data/content-repository': {}, '@/data/supabase': {},
+    '@/utils/chat-content': { parseChatContent: () => ({ kind, id: 'a', postId: 'b' }) },
+    './product-ui': { ContentImage: 'Image', PostCover: 'Cover' }, './themed-text': { ThemedText: 'Text' },
+  });
+  const props = { body: 'test', mine: true, onLongPress() { menus++; } };
+  kind = 'text';
+  assert.equal(ChatMessageContent(props).props.style.color, require('../src/constants/brand.ts').Night.ink);
+  for (kind of ['post', 'comment', 'image']) {
+    values = kind === 'image' ? ['https://fixture.invalid', false] : [{ title: 'title', body: 'body' }, 'ready'];
+    const content = ChatMessageContent(props);
+    const target = nodes(content.type(content.props)).find(n => n.type === 'Pressable');
+    target.props.onLongPress();
+    assert.equal(target.props.delayLongPress, 450);
+  }
+  assert.equal(menus, 3);
+  assert.equal(opens, 0);
+});

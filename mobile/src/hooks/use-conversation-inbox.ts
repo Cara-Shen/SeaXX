@@ -1,3 +1,4 @@
+import { writeDraft } from '@/utils/chat-drafts';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -59,7 +60,9 @@ export function useConversationInbox(ownerId: string, view: ConversationView) {
     intentRef.current = next; setIntent(next); setActionError(null);
     await actions.run(() => conversationRepository.change(next), {
       onStart: () => { epoch.current++; paging.current = false; setMoreLoading(false); setBusy(true); },
-      onSuccess: () => { intentRef.current = null; setIntent(null); retry(); },
+      onSuccess: () => {
+        if (next.action === 'clear' && next.entry.peer_id) writeDraft(ownerId, next.entry.peer_id, '');
+        intentRef.current = null; setIntent(null); retry(); },
       onError: reason => setActionError(reason instanceof Error ? reason.message : '结果未确认，请先核对状态。'),
       onSettled: () => setBusy(false),
     });
@@ -72,6 +75,7 @@ export function useConversationInbox(ownerId: string, view: ConversationView) {
       onSuccess: state => {
         if (!state) { setActionError('会话管理暂未启用，未确认删除。'); return; }
         intentRef.current = null; setIntent(null);
+        if (current.action === 'clear' && current.entry.peer_id && confirmsConversationAction(current, state)) writeDraft(ownerId, current.entry.peer_id, '');
         setActionError(confirmsConversationAction(current, state) ? null : '服务器未确认该操作。请检查最新列表，需要时重新选择。');
         retry();
       },

@@ -84,6 +84,7 @@ type PersonRow = {
 };
 
 type EventRow = {
+  cancelled_at?: string | null;
   updated_at?: string;
   id: string;
   title: string;
@@ -103,7 +104,7 @@ function mapPerson(row: PersonRow): PublicPerson {
 }
 
 function mapEvent(row: EventRow, postId?: string): CommunityEvent {
-  return { id: row.id, postId, updatedAt: row.updated_at, title: row.title, startsAt: row.starts_at, endsAt: row.ends_at ?? undefined, timezone: row.timezone, format: row.format, location: row.location_name ?? '', region: row.region ?? '', onlineUrl: row.online_url ?? undefined, registrationUrl: row.registration_url ?? undefined };
+  return { id: row.id, postId, cancelled: row.cancelled_at === undefined ? undefined : Boolean(row.cancelled_at), updatedAt: row.updated_at, title: row.title, startsAt: row.starts_at, endsAt: row.ends_at ?? undefined, timezone: row.timezone, format: row.format, location: row.location_name ?? '', region: row.region ?? '', onlineUrl: row.online_url ?? undefined, registrationUrl: row.registration_url ?? undefined };
 }
 
 type PostMediaRow = {
@@ -289,6 +290,11 @@ const fixtureRepository: ContentRepository = {
 
 const postSelection = 'id, author_id, status, content_type, title, body, published_at, updated_at, profiles!posts_author_id_fkey(display_name, region), topics!posts_primary_topic_code_fkey(label_zh), post_tags(tags(label))';
 const personSelection = 'id, display_name, role_title, region, industry, bio, expertise_summary';
+// Read-only compatibility with environments awaiting the build 12 migration.
+async function withEventState<T extends { error: { code: string } | null }>(read: (fields: string) => PromiseLike<T>) {
+  const result = await read(eventSelection + ', cancelled_at');
+  return result.error?.code === '42703' ? await read(eventSelection) : result;
+}
 const eventSelection = 'id, updated_at, title, starts_at, ends_at, timezone, format, location_name, region, online_url, registration_url';
 const eventPostSelection = 'posts!posts_event_id_fkey(id, status, published_at)';
 const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -330,7 +336,7 @@ const supabaseRepository: ContentRepository = {
   async getCommunity() {
     const [peopleResult, eventsResult] = await Promise.all([
       supabase!.from('profiles').select(personSelection).eq('is_public', true).eq('status', 'active').order('created_at', { ascending: false }).limit(12),
-      supabase!.from('events').select(`${eventSelection}, ${eventPostSelection}`).eq('status', 'published').gte('starts_at', new Date().toISOString()).order('starts_at', { ascending: true }).limit(8),
+      withEventState(fields => supabase!.from('events').select(`${fields}, ${eventPostSelection}`).eq('status', 'published').gte('starts_at', new Date().toISOString()).order('starts_at', { ascending: true }).limit(8)),
     ]);
     if (peopleResult.error) throw new Error(peopleResult.error.message);
     if (eventsResult.error) throw new Error(eventsResult.error.message);
@@ -383,7 +389,7 @@ const supabaseRepository: ContentRepository = {
     return attachPostCovers(((data ?? []) as unknown as PostRow[]).map(mapPost));
   },
   async getPost(id, withMedia = true) {
-    const { data, error } = await supabase!.from('posts').select(`${postSelection}, events!posts_event_id_fkey(${eventSelection})`).eq('id', id).maybeSingle();
+    const { data, error } = await withEventState(fields => supabase!.from('posts').select(`${postSelection}, events!posts_event_id_fkey(${fields})`).eq('id', id).maybeSingle());
     if (error) throw new Error(error.message);
     if (!data) return null;
     const [post] = await attachPostCovers([mapPost(data as unknown as PostRow)], withMedia);
@@ -425,8 +431,8 @@ const supabaseRepository: ContentRepository = {
     const eventIds = [...new Set(rows.filter((row) => row.kind === 'event' && row.event_id).map((row) => row.event_id!))];
     const events = new Map<string, CommunityEvent>();
     if (eventIds.length) {
-      const { data: eventRows, error: eventError } = await supabase!.from('events')
-        .select(`${eventSelection}, ${eventPostSelection}`).in('id', eventIds).eq('status', 'published');
+      const { data: eventRows, error: eventError } = await withEventState(fields => supabase!.from('events')
+        .select(`${fields}, ${eventPostSelection}`).in('id', eventIds).eq('status', 'published'));
       if (eventError) throw new Error(eventError.message);
       for (const event of (eventRows ?? []) as unknown as EventRow[]) {
         events.set(event.id, mapEvent(event, publishedEventPostId(event.posts)));
@@ -441,7 +447,7 @@ const supabaseRepository: ContentRepository = {
         kind: row.kind,
         title: row.title,
         summary: row.kind === 'post' ? parseBodyReferences(postPreviews.get(sourceId(row))?.excerpt ?? row.summary ?? '暂无摘要').text : row.summary ?? '暂无摘要',
-        meta: event ? [eventFormatLabels[event.format], eventTime(event), event.location || event.region].filter(Boolean).join(' · ') : [resourceKindLabels[row.kind], ...(row.facet_codes ?? []).slice(0, 2)].join(' · '),
+        meta: event ? [event.cancelled ? '已取消' : eventFormatLabels[event.format], eventTime(event), event.location || event.region].filter(Boolean).join(' · ') : [resourceKindLabels[row.kind], ...(row.facet_codes ?? []).slice(0, 2)].join(' · '),
       };
     });
   },

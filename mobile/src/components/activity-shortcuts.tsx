@@ -1,3 +1,4 @@
+import { useVisibleRefresh } from '@/hooks/use-visible-refresh';
 import { Brand, byScheme } from '@/constants/brand';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -12,20 +13,21 @@ export const ACTIVITY_ENTRIES: { id: ActivityCategory; label: string; icon: Soci
   { id: 'followers', label: '新增关注', icon: 'person', color: Brand.blueStrong, background: Brand.blueSoft },
   { id: 'discussion', label: '评论与 @', icon: 'comment', color: Brand.onYellow, background: Brand.yellowSoft },
 ];
-export function ActivityShortcuts() {
+export function ActivityShortcuts({ refreshKey = 0 }: { refreshKey?: number }) {
   'use no memo';
   const styles = sheets[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [summary, setSummary] = useState<Partial<Record<ActivityCategory, string>> | null>(null);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [revision, setRevision] = useState(0);
+  useVisibleRefresh(useCallback(() => setRevision(n => n + 1), []));
   useFocusEffect(useCallback(() => {
-    void revision;
+    void revision; void refreshKey;
     return startFocusedRequest(() => activityRepository.summary(), {
-      onStart: () => { setPhase('loading'); setSummary(null); },
+      onStart: () => {},
       onData: result => { setSummary(result); setPhase(result === null ? 'missing' : 'ready'); },
       onError: () => setPhase('error'), onSettled: () => {},
     });
-  }, [revision]));
+  }, [revision, refreshKey]));
   return <View>
     <View style={styles.row}>{ACTIVITY_ENTRIES.map(entry => <Pressable key={entry.id} accessibilityRole="button" accessibilityLabel={entry.label} onPress={() => router.push({ pathname: '/activity/[category]', params: { category: entry.id } })} style={({ pressed }) => [styles.entry, { opacity: pressed ? 0.65 : 1 }]}>
       <View style={[styles.icon, { backgroundColor: entry.background }]}><SocialIcon name={entry.icon} color={entry.color} size={28} /></View>

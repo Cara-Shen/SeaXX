@@ -33,13 +33,13 @@ function HomeContent({ accountId }: { accountId?: string }) {
   const started = useRef(mountedAt);
   const [view, setView] = useState<FeedView>('recommended');
   const [latest, setLatest] = useState(false);
-  const [ranked, setRanked] = useState(false);
+  const [ranked, setRanked] = useState<boolean | null>(null);
   useFocusEffect(useCallback(() => {
     try {
       const enabled = readRecommendationPreferences(authStorage, accountId).mode !== 'latest';
       setRanked(enabled);
       if (!enabled) setLatest(false);
-    } catch { setRanked(false); }
+    } catch { setRanked(null); }
   }, [accountId]));
   const { city } = useHomeRegion();
   const region = city?.region ?? '';
@@ -57,6 +57,7 @@ function HomeContent({ accountId }: { accountId?: string }) {
   }, [posts]);
   const likes = useHomeLikes(posts, accountId);
   const needsSignIn = view === 'following' && !accountId;
+  const tabLabel = (item: typeof views[number]) => item.value === 'recommended' && ranked === false ? '最新发布' : item.label;
   const needsCity = view === 'local' && !region;
   const canRefresh = !needsSignIn && !needsCity && !isLoading && !isRefreshing;
   const reload = () => { if (canRefresh) { if (posts === null) retry(); else refresh(); } };
@@ -67,8 +68,8 @@ function HomeContent({ accountId }: { accountId?: string }) {
         {Platform.OS === 'web' && isRefreshing ? <ActivityIndicator color={night?.link ?? Brand.blueStrong} size="small" /> : <FishAvatar size={30} />}
       </Pressable>
       <View style={styles.tabs} accessibilityRole="tablist" accessibilityLabel="首页内容">
-      {views.map((item) => <Pressable key={item.value} accessibilityRole="tab" accessibilityLabel={item.label} aria-selected={view === item.value} accessibilityState={{ selected: view === item.value }} onPress={() => selectView(item.value)} style={styles.tab}>
-        <ThemedText numberOfLines={1} style={[styles.tabLabel, view === item.value && styles.tabSelected]}>{item.label}</ThemedText>
+      {views.map((item) => <Pressable key={item.value} accessibilityRole="tab" accessibilityLabel={tabLabel(item)} aria-selected={view === item.value} accessibilityState={{ selected: view === item.value }} onPress={() => selectView(item.value)} style={[styles.tab, item.value === 'recommended' && ranked === false && styles.latestTab]}>
+        <ThemedText numberOfLines={1} style={[styles.tabLabel, view === item.value && styles.tabSelected]}>{tabLabel(item)}</ThemedText>
         {view === item.value ? <View style={styles.underline} /> : null}
       </Pressable>)}
       </View>
@@ -104,6 +105,7 @@ const sheets = byScheme(night => StyleSheet.create({
   search: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
   tabs: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   tab: { minHeight: 56, minWidth: 44, maxWidth: 64, flex: 1, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  latestTab: { flex: 1.5, maxWidth: 90, minWidth: 82 },
   tabLabel: { fontSize: 17, lineHeight: 24, color: night?.muted ?? '#9299A3' },
   tabSelected: { fontWeight: '700', color: night?.ink ?? '#20252D' },
   underline: { position: 'absolute', height: 3, width: 18, backgroundColor: Brand.blue, borderRadius: 2, bottom: 6 },

@@ -59,7 +59,7 @@ function cardFixture() {
   const dependency = name => name === '@/constants/brand' ? require('../src/constants/brand.ts') : name === 'react/jsx-runtime' ? require(name)
     : name === 'expo-router' ? { router: { push: value => routes.push(value) } }
     : name === 'react-native' ? { Pressable: 'Pressable', View: 'View', useColorScheme: () => 'light', StyleSheet: { create: value => value } }
-    : name === '@/utils/post-presentation' ? { postLabels: () => [] }
+    : name === '@/utils/post-presentation' ? { postLabels: () => [], missingPostLabels: () => [] }
     : name === '@/utils/profile-social' ? require('../src/utils/profile-social.ts')
     : Object.fromEntries(['PostCover','HomePostCover','UserAvatar','PostHashtags','PostText','SocialIcon','ThemedText'].map(key => [key, key]));
   new Function('require', 'module', 'exports', compiled)(dependency, module, module.exports);

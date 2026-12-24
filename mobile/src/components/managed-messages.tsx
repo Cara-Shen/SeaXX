@@ -18,12 +18,13 @@ function ManagedInbox({ ownerId, fallback }: { ownerId: string; fallback: ReactN
   const styles = sheets[scheme];
   const night = scheme === 'dark' ? Night : undefined;
   const inbox = useConversationInbox(ownerId, 'all');
+  const [refreshKey, setRefreshKey] = useState(0);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [removing, setRemoving] = useState<ConversationEntry | null>(null);
   if (inbox.enabled === false) return fallback;
-  return <Screen quiet>
+  return <Screen quiet refreshing={inbox.loading && refreshKey > 0} onRefresh={inbox.busy ? undefined : () => { setRefreshKey(n => n + 1); inbox.retry(); }}>
     <PageHeader title="消息" description="让每次相遇，都有下文。" />
-    <ActivityShortcuts key={`activity:${ownerId}`} />
+    <ActivityShortcuts refreshKey={refreshKey} key={`activity:${ownerId}`} />
     {inbox.actionError ? <View style={styles.notice}><ThemedText type="small" themeColor="textSecondary">{inbox.actionError}</ThemedText>{inbox.intent ? <Pressable accessibilityRole="button" disabled={inbox.busy} onPress={() => { void inbox.checkResult(); }} style={styles.retry}><ThemedText type="smallBold" themeColor="primary">核对操作结果</ThemedText></Pressable> : null}</View> : null}
     {inbox.error ? <ErrorState compact={Boolean(inbox.entries.length)} message={inbox.error} onRetry={inbox.retry} /> : null}
     {inbox.loading && !inbox.error && !inbox.entries.length ? <LoadingState label="正在加载消息…" variant="list" /> : !inbox.loading && !inbox.error && !inbox.entries.length ? <EmptyState title="还没有聊天" description="从同行主页开始，或加入一场活动讨论。" /> : null}

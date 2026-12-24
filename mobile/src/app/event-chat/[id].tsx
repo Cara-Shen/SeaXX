@@ -198,10 +198,11 @@ function EventChat({ id, ownerId, authLoading }: { id: string; ownerId: string |
   return <KeyboardAvoidingView style={[styles.root, { backgroundColor: theme.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.root, { paddingBottom: bottom }]}>
       <MobileTopBar title={snapshot?.title ?? '活动讨论'} onBack={() => router.canGoBack() ? router.back() : router.replace('/messages')} action={member && ready ? <GroupControl label="成员" disabled={busy} onPress={() => { void loadMembers(); }} /> : ownerId ? <GroupControl label="刷新" disabled={busy} onPress={() => setRevision(value => value + 1)} /> : undefined} />
+      {member && snapshot?.cancelled && <ThemedText type="small" style={{ paddingHorizontal: 16 }}>活动已取消，现有成员仍可交流。退出后无法再次加入。</ThemedText>}
       {authLoading ? <LoadingState label="正在加载账户…" /> : !ownerId ? <View style={styles.panel}><EmptyState title="登录后加入活动讨论" description="加入前不会展示成员和聊天记录。" /><PrimaryButton label="登录" onPress={() => router.push('/sign-in')} /></View> : error ? <View style={styles.panel}><ErrorState message={error} onRetry={() => setRevision(value => value + 1)} /></View> : loading && !snapshot ? <LoadingState label="正在加载活动群…" /> : !member ? <View style={styles.panel}>
         <EmptyState title={snapshot?.title ?? '活动讨论'} description={snapshot ? groupAccessLabel(snapshot) : '请重新加载。'} />
         {snapshot && canJoinGroup(snapshot) ? <PrimaryButton label="加入活动群" disabled={busy || !ready} onPress={() => { void run(() => groups.join(id), () => setFeedback('已加入活动群。')); }} /> : null}
-        {snapshot && !snapshot.enabled && snapshot.organizer_id === ownerId ? <GroupControl label="开启活动群" disabled={busy} onPress={() => setMenu('enable')} /> : null}
+        {snapshot && !snapshot.cancelled && !snapshot.enabled && snapshot.organizer_id === ownerId ? <GroupControl label="开启活动群" disabled={busy} onPress={() => setMenu('enable')} /> : null}
       </View> : <>
         <FlatList style={styles.root} inverted data={[...messages].reverse()} keyExtractor={item => item.id} contentContainerStyle={styles.list}
           viewabilityConfig={viewConfig} onViewableItemsChanged={onVisible} keyboardShouldPersistTaps="handled"
@@ -229,7 +230,7 @@ function EventChat({ id, ownerId, authLoading }: { id: string; ownerId: string |
           {membersMore ? <GroupControl label="更多成员" disabled={busy} onPress={() => { void loadMembers(true); }} /> : null}
           <View style={styles.controls}><GroupControl label="举报群聊" disabled={busy} onPress={() => { setReportedMessage(null); setMenu('report'); }} /><GroupControl label="退出活动群" disabled={busy} onPress={() => setMenu('leave')} /><GroupControl label="重新加载" disabled={busy} onPress={() => { setMenu('closed'); setRevision(value => value + 1); }} /></View>
         </> : null}
-        {menu === 'leave' ? <><ThemedText type="small">退出后不可查看成员及历史，再次加入可恢复。不会删除你已发出的消息。</ThemedText><GroupControl label="确认退出" disabled={busy} onPress={() => { void run(() => groups.leave(id), () => { clearPrivate(); setMenu('closed'); setReady(false); }); }} /></> : null}
+        {menu === 'leave' ? <><ThemedText type="small">{snapshot?.cancelled ? '活动已取消，退出后无法重新加入或查看历史。' : '退出后不可查看成员及历史，再次加入可恢复。'}不会删除你已发出的消息。</ThemedText><GroupControl label="确认退出" disabled={busy} onPress={() => { void run(() => groups.leave(id), () => { clearPrivate(); setMenu('closed'); setReady(false); }); }} /></> : null}
         {menu === 'remove' && target ? <><ThemedText type="small">将 {target.name} 移出？对方不能自行重新加入，已有消息保留。</ThemedText><GroupControl label="确认移出" disabled={busy} onPress={() => { void run(() => groups.remove(id, target.profile_id), () => { setMembers([]); setMenu('closed'); setFeedback('已移出该成员。'); }); }} /></> : null}
         {menu === 'report' ? <><TextInput accessibilityLabel="活动群举报原因" value={reason} editable={!busy && !reportLocked} onChangeText={setReason} multiline placeholder="填写 1–500 字原因" style={[styles.report, { color: theme.text, borderColor: theme.border }]} /><GroupControl label="提交举报" disabled={busy} onPress={() => { void report(); }} /></> : null}
         {menu === 'discard' ? <><ThemedText type="small">取消本地重试不会撤回可能已发出的消息，请先重新加载核对。</ThemedText><GroupControl label="确认取消本地重试" disabled={busy} onPress={() => { delivery.discard(); setPending(false); setMenu('closed'); }} /></> : null}

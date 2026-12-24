@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { destination, moveImage, thumbnailStride } from '@/utils/media-order';
+import { useEffect, useRef, useState } from 'react';
 import { useColorScheme, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Brand, byScheme } from '@/constants/brand';
 import { PostCover } from './product-ui';
@@ -16,11 +17,71 @@ export function PostMediaSelection({ images, disabled = false, onChange, onAdd, 
   const [selected, setSelected] = useState(-1), [editing, setEditing] = useState(false);
   const [undo, setUndo] = useState<{ before: EditablePostImage[]; after: EditablePostImage[] } | null>(null);
   const change = (after: EditablePostImage[]) => { setUndo({ before: images, after }); onChange(after); setSelected(-1); };
+  const strip = useRef<ScrollView>(null);
+  const viewport = useRef({ width: 0, offset: 0 });
+  const gesture = useRef<{ from: number; start: number; offset: number; delta: number; to: number; images: EditablePostImage[] } | null>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number; delta: number } | null>(null);
+  const dragging = Boolean(drag);
+  useEffect(() => {
+    if (!dragging) return;
+    // Scroll the strip under a stationary finger so distant slots can be reached in one drag.
+    const timer = setInterval(() => {
+      const current = gesture.current;
+      const { width, offset } = viewport.current;
+      if (!current || !current.delta || !width) return;
+      const center = current.from * thumbnailStride + 41 + current.delta - current.offset;
+      const direction = center < 42 ? -1 : center > width - 42 ? 1 : 0;
+      const max = Math.max(0, current.images.length * thumbnailStride - 10 - width);
+      const x = Math.max(0, Math.min(max, offset + direction * 12));
+      if (!direction || x === offset) return;
+      strip.current?.scrollTo({ x, animated: false });
+      viewport.current.offset = x;
+      const delta = current.delta + x - current.offset;
+      current.to = destination(current.from, delta, current.images.length);
+      setDrag({ from: current.from, to: current.to, delta });
+    }, 50);
+    return () => clearInterval(timer);
+  }, [dragging]);
+  const reorder = (from: number, to: number) => {
+    const next = moveImage(images, from, to);
+    if (next !== images && !editing && !disabled) change(next);
+  };
+  const finishDrag = (cancel: boolean) => {
+    const current = gesture.current;
+    gesture.current = null; setDrag(null);
+    if (current && !cancel && current.images === images) reorder(current.from, current.to);
+  };
   const index = Math.min(selected, Math.max(0, images.length - 1)), image = images[index];
   const finish = () => { setEditing(false); onBusyChange?.(false); };
   return <View style={styles.root}>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
-      {images.map((item, position) => <Pressable key={`${position}:${item.uri}`} accessibilityRole="button" accessibilityLabel={`选择第 ${position + 1} 张图片${position === 0 ? '，封面' : ''}`} accessibilityState={{ selected: index === position }} disabled={disabled || editing} onPress={() => setSelected(position === index ? -1 : position)} style={[styles.thumbnail, index === position && styles.active]}>
+    {images.length > 1 && <ThemedText type="small" themeColor="textSecondary">{drag ? `移到第 ${drag.to + 1} 张${drag.to === 0 ? '（封面）' : ''}` : '长按图片拖动排序，第一张是封面'}</ThemedText>}
+    <ScrollView ref={strip} horizontal scrollEnabled={!drag} scrollEventThrottle={16}
+      onLayout={event => { viewport.current.width = event.nativeEvent.layout.width; }}
+      onScroll={event => { viewport.current.offset = event.nativeEvent.contentOffset.x; }}
+      onTouchMove={event => {
+        const current = gesture.current;
+        if (!current) return;
+        current.delta = event.nativeEvent.pageX - current.start;
+        const delta = current.delta + viewport.current.offset - current.offset;
+        current.to = destination(current.from, delta, images.length);
+        setDrag({ from: current.from, to: current.to, delta });
+      }}
+      onTouchEnd={() => finishDrag(false)} onTouchCancel={() => finishDrag(true)}
+      showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+      {images.map((item, position) => <Pressable key={`${position}:${item.uri}`} accessibilityRole="button" accessibilityLabel={`选择第 ${position + 1} 张图片${position === 0 ? '，封面' : ''}`} accessibilityState={{ selected: index === position }} disabled={disabled || editing} onPress={() => setSelected(position === index ? -1 : position)}
+        accessibilityActions={[{ name: 'decrement', label: '向前移动' }, { name: 'increment', label: '向后移动' }]}
+        onAccessibilityAction={({ nativeEvent }) => {
+          if (nativeEvent.actionName === 'increment') reorder(position, position + 1);
+          if (nativeEvent.actionName === 'decrement') reorder(position, position - 1);
+        }}
+        onLongPress={images.length < 2 ? undefined : event => {
+          gesture.current = { from: position, start: event.nativeEvent.pageX, offset: viewport.current.offset, delta: 0, to: position, images };
+          setDrag({ from: position, to: position, delta: 0 });
+        }}
+        style={[styles.thumbnail, (index === position || drag?.from === position) && styles.active,
+          drag && drag.from === position ? { zIndex: 1, opacity: 0.85, transform: [{ translateX: drag.delta }] } :
+          drag && position >= Math.min(drag.from, drag.to) && position <= Math.max(drag.from, drag.to) ?
+            { transform: [{ translateX: drag.from < drag.to ? -thumbnailStride : thumbnailStride }] } : null]}>
         <PostCover title="" imageUrl={item.uri} thumbnail style={styles.cover} />
         <View style={styles.badge}><ThemedText style={styles.badgeText}>{position === 0 ? '封面' : position + 1}</ThemedText></View>
       </Pressable>)}
